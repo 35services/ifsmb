@@ -3,10 +3,7 @@ title: German RepRap X400
 category: Großformat-3D-Drucker (FDM)
 status: im-test
 summary: Ein großer 3D-Drucker mit Alu-Rahmen, der sich vielleicht zur Fräsmaschine umbauen lässt – den bekommen wir vielleicht.
-owner_name: ["Ralf, Falko, Anton - Klärung "]
-image: /assets/images/ausstattung/german-reprap-x400/01.jpg
 thumb: /assets/images/ausstattung/german-reprap-x400/01-600w.jpg
-image_alt: "Der German RepRap X400: ein großer Rahmen aus Aluprofilen auf einem blauen Acrylsockel, oben der Druckkopf mit Energieketten, darunter die Druckplatte"
 gallery:
   - image: /assets/images/ausstattung/german-reprap-x400/02.jpg
     thumb: /assets/images/ausstattung/german-reprap-x400/02-600w.jpg
@@ -22,6 +19,8 @@ gallery:
     alt: "Logo der German RepRap GmbH auf dem blauen Acrylsockel"
 tags: [german-reprap-x400, 3d-drucker, 35services]
 location_partner: Zazza Moabit / Pajas Kaffee
+owner_team: [falko-richter]
+linked: [/projects/keramik-drucken-und-brennen/]
 uuid: 1ccf68cc-fc2e-4c40-a2e6-83c6ab52fb7d
 ---
 
@@ -57,3 +56,6 @@ Unsere Einschätzung: **sehr wahrscheinlich ja.** Der X400 ist ein offenes RepRa
 ## Idee: Fräse
 
 Ralfs Bekannter meinte, solche Drucker würden sich – geeignet umgebaut – als **Fräsmaschine** eignen. Der stabile Rahmen und der große Arbeitsbereich sprechen dafür. Ob wir ihn als Drucker weiterbetreiben oder zur Fräse umbauen, entscheiden wir, wenn er da ist.
+
+![Der German RepRap X400: ein großer Rahmen aus Aluprofilen auf einem blauen Acrylsockel, oben der Druckkopf mit Energieketten, darunter die Druckplatte](/assets/images/ausstattung/german-reprap-x400/01.jpg)
+{: .gallery}
