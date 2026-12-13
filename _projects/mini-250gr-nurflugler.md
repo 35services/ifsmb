@@ -12,6 +12,9 @@ social_media_preview_image: /assets/images/projekte/mini-250gr-nurflugler/08-soc
 uuid: 6335ecb7-5aa3-4d5d-a9aa-0e2bb0879f18
 ---
 
+- Ein [Flik Wing von alightwing](https://alightwing.com/)
+- be Kickstater [unterstützt](https://www.kickstarter.com/projects/164488684/mini-fpv-airframe-kit-thinkflight-rctestflight)
+
 ![Motor](/assets/images/projekte/mini-250gr-nurflugler/07.jpg)
 ![Controller](/assets/images/projekte/mini-250gr-nurflugler/06.jpg)
 ![Motor](/assets/images/projekte/mini-250gr-nurflugler/05.jpg)
