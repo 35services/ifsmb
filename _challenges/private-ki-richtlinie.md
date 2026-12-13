@@ -26,6 +26,8 @@ KI sollte nur selbsgehostet von Kindern benutzt werden. Cloud KI ist kritisch zu
 - programmiere mit KI, meistens reicht ein 20€ claude Abo
 - programmiere mit lokaler KI
 - nutze KI für Analysen von Code
+- Nutze KI für anonymsierung (siehe [35services.de/2026/rahmenbau-bei-35services](https://35services.de/2026/rahmenbau-bei-35services-%e2%9d%a4%ef%b8%8f/))
+- Verstecke die KI nicht (siehe [35services.de/2026/rahmenbau-bei-35services](https://35services.de/2026/rahmenbau-bei-35services-%e2%9d%a4%ef%b8%8f/)) - make it obvious that AI was used to hide the faces
 
 ![Plakat](/assets/images/herausforderungen/private-ki-richtlinie/01.jpg)
 ![AG 2025](/assets/images/herausforderungen/private-ki-richtlinie/02.jpg)

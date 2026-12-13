@@ -72,3 +72,4 @@ Falko will gerne noch mal verstehen, was der Unterschied zwischen owncloud und N
 ![Android Integration](/assets/images/projekte/owncloud-integration/20.jpg)
 ![Android Integration](/assets/images/projekte/owncloud-integration/21.jpg)
 ![Android Integration](/assets/images/projekte/owncloud-integration/22.jpg)
+{: .gallery}

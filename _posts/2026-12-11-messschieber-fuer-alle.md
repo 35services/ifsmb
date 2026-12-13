@@ -1,7 +1,7 @@
 ---
 title: "Warum hat nicht jedes Schulkind einen Messschieber?"
 date: 2026-12-11 09:30:00 +0100
-author: falko-richter
+author: [falko-richter, gregor-dill]
 tags: [messschieber, schule]
 uuid: e0917215-716f-45fd-88a4-b19176681043
 ---

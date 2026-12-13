@@ -6,12 +6,12 @@ tags: [rosalind-franklin-gym, junior1stein]
 location: "Rosalind-Franklin-Gymnasium, Turmstraße 75A, 10551 Berlin"
 location_url: https://rosalind-franklin-gymnasium.de/
 summary: Die 6 Drucker sind seit Beginn des Schuljahres im Einsatz, die 3D-Druck-AG läuft (an) – im Januar feiern wir das mit Gästen.
-team: [falko-richter, frieder-euteneuer]
+team: [falko-richter, frieder-euteneuer, alexander-riedel, gregor-dill]
 partners: [Siebdruck Sebastian]
 uuid: 9c813306-de63-4f75-81f0-0e2e76baf476
 ---
 
-Im Januar feiern wir den Makespace am [Rosalind-Franklin-Gymnasium](https://rosalind-franklin-gymnasium.de/) mit einer kleinen feierlichen Eröffnung. Genutzt wird er schon längst: Die 6 Drucker sind seit Beginn des Schuljahres 2026/27 da und im Einsatz, die 3D-Druck-AG findet statt, dazu gibt es 2 Schneidplotter. Details zur Feier folgen.
+Am 19. Januar von 16-18 Uhr feiern wir den Makespace am [Rosalind-Franklin-Gymnasium](https://rosalind-franklin-gymnasium.de/) mit einer kleinen feierlichen Eröffnung. Genutzt wird er schon längst: Die 6 Drucker sind seit Beginn des Schuljahres 2026/27 da und im Einsatz, die 3D-Druck-AG findet statt, dazu gibt es 2 Schneidplotter. Wir beginnen 16:00 und bis ca 17:00 erzählen wir ein bisschen wie es zustande gekommen ist, ab 17:00 darf sich dann noch gerne bis 18:00 weiter unterhalten werden, dann müssen wir die Schule abschließen.
 
 Wir stellen uns das ähnlich vor wie an der KTG, als [Schulstadtrat Benjamin Fritz zu Besuch bei der 3D-Druck AG]({{ '/calendar/2026-03-09-schulstadtrat-benjamin-fritz-zu-besuch-bei-der-3d-druck-ag/' | relative_url }}) war: Die AG zeigt, was sie mit den Druckern macht, Gäste schauen vorbei, und es bleibt Zeit zum Netzwerken.
 
