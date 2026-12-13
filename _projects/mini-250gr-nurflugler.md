@@ -14,6 +14,8 @@ uuid: 6335ecb7-5aa3-4d5d-a9aa-0e2bb0879f18
 
 - Ein [Flik Wing von alightwing](https://alightwing.com/)
 - be Kickstater [unterstützt](https://www.kickstarter.com/projects/164488684/mini-fpv-airframe-kit-thinkflight-rctestflight)
+- spannend: [community build](https://alightwing.com/community/share-your-build/adaae942-2386-4229-acb2-1922e6f1a3fc)
+- irgendwo habe ich noch einen Autopiloten... Den muss ich finden und das mal an den Start bringen... Oder ohne Autopilot fliegen?
 
 ![Motor](/assets/images/projekte/mini-250gr-nurflugler/07.jpg)
 ![Controller](/assets/images/projekte/mini-250gr-nurflugler/06.jpg)
