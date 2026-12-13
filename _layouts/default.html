@@ -160,6 +160,7 @@
 
   {%- assign schmale_layouts = "post,project,member,event,equipment,press" | split: "," -%}
   {%- assign md_narrow = false -%}{%- if schmale_layouts contains page.layout -%}{%- assign md_narrow = true -%}{%- endif %}
+  {% include comment-button.html page=page narrow=md_narrow %}
   {% include microdata-info.html page=page narrow=md_narrow og_src=og_src og_abs=og_abs og_desc=og_desc og_source=og_source %}
 
   {% if site.repository and page.path %}

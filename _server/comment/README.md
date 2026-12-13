@@ -1,0 +1,36 @@
+# Kommentar-Endpunkt (PHP)
+
+Überblick, Tests und Fehlersuche: [`COMMENTS.md`](../../COMMENTS.md). Dieses Skript nimmt die Nachrichten aus „💬 Frage oder Kommentar?“ (`_includes/comment-button.html`, `assets/js/comment.js`) an und schickt sie per E-Mail weiter – auf einem eigenen PHP-Webspace, ohne Datenbank und ohne fremden Dienst. Jekyll veröffentlicht diesen Ordner nicht (Unterstrich am Anfang).
+
+## Schutz gegen Spam
+
+Alles auf dem eigenen Server, kein Captcha-Anbieter:
+
+- **Rechenaufgabe (Proof of Work):** Der Browser holt eine signierte Aufgabe und sucht eine Zahl, deren SHA-256-Hash mit `difficulty` Null-Bits beginnt (bei 16 etwa eine Sekunde, läuft, während man tippt). Für Massenversand teuer.
+- **Zeitfenster:** Die Aufgabe ist frühestens nach `min_seconds` (3 s) und höchstens `max_age` (2 h) gültig und nur einmal verwendbar.
+- **Honigtopf:** Das unsichtbare Feld `website` muss leer bleiben (sonst „Erfolg“, aber keine Mail).
+- **Herkunft:** Nur Seiten aus `allowed_origins` (CORS + `Origin`-Kopf, die Seiten-Adresse muss dazu passen).
+- **Links:** höchstens `max_links` Links in der Nachricht.
+- **Rate-Limit:** höchstens `rate_limit` Nachrichten pro Stunde und IP; gespeichert wird nur ein Hash der IP mit dem Geheimnis, nach einer Stunde gelöscht.
+
+## Einrichten
+
+Beispiel ifsmb.de: Endpunkt `https://deadfalkon.de/formsubmit/`.
+
+1. Auf den Webspace in den Ordner `/formsubmit/` kopieren: `comment.php` **als `index.php`** (dann ist die Ordner-Adresse der Endpunkt) und `config.example.php` als `config.php`.
+2. `config.php` ausfüllen: Empfänger `to`, Absender `from` (eine Adresse der eigenen Domain des Webspace, sonst landen die Mails im Spam), `allowed_origins` (`['https://ifsmb.de']`), `secret` (`php -r 'echo bin2hex(random_bytes(32)), "\n";'`).
+3. `data_dir`: am besten außerhalb des Web-Ordners. Liegt er darin (Standard `data/` neben dem Skript), legt das Skript selbst eine `.htaccess` mit `Require all denied` hinein – das wirkt nur bei Apache; bei nginx den Ordner in der Server-Konfiguration sperren.
+4. In `_config.yml` der Website `comments.endpoint` auf die Adresse setzen (`https://deadfalkon.de/formsubmit/`).
+5. Prüfen: `curl -s 'https://deadfalkon.de/formsubmit/?action=challenge'` (ohne Origin) antwortet `{"ok":false,"error":"origin"}` – richtig so. Mit `-H 'Origin: https://ifsmb.de'` kommt eine Aufgabe zurück. Dann auf der Website einen Kommentar absenden und das Postfach ansehen. `https://deadfalkon.de/formsubmit/data/` muss 403 oder 404 liefern.
+
+## Testen
+
+```bash
+php _server/comment/test_endpoint.php
+```
+
+Startet das Skript mit einer Test-Konfiguration in einem temporären Ordner und prüft alle Regeln (20 Fälle). Mehr – Browser-Test, Test von Hand, Prüfen auf dem Webspace, Fehlersuche – in [`COMMENTS.md`](../../COMMENTS.md).
+
+## Antworten
+
+`{"ok": true}` oder `{"ok": false, "error": …}` mit `origin`, `invalid`, `too_fast`, `expired`, `email`, `spam`, `rate_limited`, `server`. `assets/js/comment.js` zeigt bei `rate_limited` einen eigenen Hinweis, sonst einen allgemeinen mit Verweis auf GitHub.

@@ -1,0 +1,23 @@
+<?php
+// Copy to config.php next to comment.php and fill in. config.php is never committed (.gitignore).
+return [
+    // Who gets the comments – stays on the server, never on the website
+    'to' => 'comments@example.org',
+    // Sender address: must belong to the webspace's own domain, otherwise mails land in spam
+    'from' => 'website@example.org',
+    'subject_prefix' => 'Kommentar: ',
+    // Pages that may send comments (scheme + host, no trailing slash)
+    'allowed_origins' => ['https://example.org'],
+    // Long random string for signing challenges and hashing IP addresses: php -r 'echo bin2hex(random_bytes(32)), "\n";'
+    'secret' => '',
+    // Where used challenges and the hourly rate limit are kept – best outside the web root
+    'data_dir' => __DIR__ . '/data',
+    // Proof of work in zero bits: 16 ≈ under a second in a browser, each +1 doubles it
+    'difficulty' => 16,
+    'min_seconds' => 3,
+    'max_age' => 7200,
+    'rate_limit' => 5,
+    'max_links' => 3,
+    // "mail" = PHP mail(); "log" = append to data_dir/mail.log (local tests)
+    'transport' => 'mail',
+];

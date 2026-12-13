@@ -748,3 +748,27 @@ diashow:
   logo: Logo ein/aus (L)
   link: Link zu diesem Foto kopieren
   copied: Link kopiert
+
+# „💬 Frage oder Kommentar?“ under content pages (_includes/comment-button.html, assets/js/comment.js)
+comment:
+  button: 💬 Frage oder Kommentar?
+  title: Frage oder Kommentar zu „{name}“
+  intro: Fehlt etwas, stimmt etwas nicht oder ist unklar? Du hast eine Idee oder willst mitmachen? Schreib uns!
+  form_heading: Per Formular
+  form_text: Ohne Anmeldung – deine Nachricht kommt per E-Mail bei uns an und ist nicht öffentlich. Mit E-Mail-Adresse können wir dir antworten.
+  name: Name (freiwillig)
+  email: E-Mail (freiwillig, für eine Antwort)
+  message: Nachricht
+  send: Absenden
+  privacy: "Die Nachricht geht an unseren eigenen Server und von dort per E-Mail an uns – ohne fremde Dienste, ohne Captcha. Gegen Spam rechnet dein Browser vorher kurz eine kleine Aufgabe. Mitgeschickt werden die Adresse dieser Seite und ihre maschinenlesbare Beschreibung. {0}"
+  privacy_link: Mehr dazu im Datenschutz
+  github_heading: Öffentlich auf GitHub
+  github_text: Mit einem GitHub-Konto legst du ein Issue an – Adresse und Kennung dieser Seite sind schon eingetragen. Alle können es lesen und mitdiskutieren.
+  github_button: Issue auf GitHub anlegen ↗
+  sending: Wird gesendet …
+  error: Das hat leider nicht geklappt. Bitte später noch einmal versuchen – oder über GitHub schreiben.
+  rate_limited: Gerade kamen zu viele Nachrichten von hier – bitte in einer Stunde noch einmal versuchen.
+  thanks: Danke! Deine Nachricht ist bei uns angekommen.
+  subject: "Kommentar: {name}"
+  issue_title: "Frage/Kommentar: {name}"
+  issue_body: "Seite: {url}\nArt: {type}\nKennung (uuid): {uuid}\n\n"
