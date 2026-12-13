@@ -64,7 +64,7 @@ layout: default
     {% if member_posts.size > 0 %}
     <h2 id="persoenlicher-blog" data-i18n="team.personal_blog">{{ "team.personal_blog" | t }}</h2>
     <ul class="post-list">
-      {% for po in member_posts %}<li><span class="meta">{{ po.date | i18n_date }}</span> <a href="{{ po.url | relative_url }}">{{ po.title }}</a></li>{% endfor %}
+      {% for po in member_posts %}<li><span class="meta">{{ po.date | i18n_date }}</span> <a href="{{ po.url | relative_url }}">{{ po.title }}</a>{% include zugehoerigkeit.html post=po %}</li>{% endfor %}
     </ul>
     {% endif %}
     {% if member_projects.size > 0 %}

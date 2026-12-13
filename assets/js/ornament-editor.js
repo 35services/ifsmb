@@ -456,29 +456,50 @@
   }
 
   // ---------- connector geometry ----------
-  function rectPoly(p, q, w) {
-    const d = sub(q, p), L = len(d) || 1e-9, u = [d[0] / L, d[1] / L], n = [-u[1] * w / 2, u[0] * w / 2];
-    return [[p[0] + n[0], p[1] + n[1]], [q[0] + n[0], q[1] + n[1]], [q[0] - n[0], q[1] - n[1]], [p[0] - n[0], p[1] - n[1]]];
+  // A connector is one straight bar of width w from tip to tip. Each end reaches l mm into the body: the first half
+  // as a rectangle, then (with a dovetail) widening to w + dovetail at the tip. The bar is not clipped to the outline
+  // (clipping left notches and slivers that print badly); an end that would stick out of its island is shortened
+  // instead, with its dovetail scaled along (fitEnd).
+  function connFrame(c) {
+    const d = sub(c.b, c.a), L = len(d) || 1e-9, u = [d[0] / L, d[1] / L], v = [-u[1], u[0]];
+    return (p, s, h) => [p[0] + u[0] * s + v[0] * h, p[1] + u[1] * s + v[1] * h];   // s along a→b, h across
   }
-  function connRects(c) {
-    const d = sub(c.b, c.a), L = len(d) || 1e-9, u = [d[0] / L, d[1] / L], e = 0.02;
-    const ext = (k) => [[c.a[0] - u[0] * k, c.a[1] - u[1] * k], [c.b[0] + u[0] * k, c.b[1] + u[1] * k]];
-    const [a1, b1] = ext(c.l), [a0, b0] = ext(e);
-    // the ends inside the body widen from w at the body edge to w + dovetail at the tip
-    const n = (w) => [-u[1] * w / 2, u[0] * w / 2], add = (p, v, k) => [p[0] + k * v[0], p[1] + k * v[1]];
-    const na = n(c.w + (c.ds || 0)), nb = n(c.w + (c.de || 0)), nw = n(c.w);
-    const full = [add(a1, na, 1), add(c.a, nw, 1), add(c.b, nw, 1), add(b1, nb, 1),
-                  add(b1, nb, -1), add(c.b, nw, -1), add(c.a, nw, -1), add(a1, na, -1)];
-    return { full, core: rectPoly(a0, b0, c.w) };
+  // outline for end lengths la/lb (into the body behind a / beyond b) and dovetails da/db
+  function connShape(c, la = c.l, lb = c.l, da = c.ds || 0, db = c.de || 0) {
+    const at = connFrame(c), h = c.w / 2;
+    la = Math.max(la, 0.05); lb = Math.max(lb, 0.05);
+    return [at(c.a, -la, h + da / 2), at(c.a, -la / 2, h), at(c.b, lb / 2, h), at(c.b, lb, h + db / 2),
+            at(c.b, lb, -h - db / 2), at(c.b, lb / 2, -h), at(c.a, -la / 2, -h), at(c.a, -la, -h - da / 2)];
   }
-  // exact: (full ∩ islands it may touch) ∪ core, keeping only pieces attached to the core
+  // the part of one end deeper than `from` (the first bit next to the gap may overhang a corner of the outline)
+  function endPiece(c, end, l, dt, from) {
+    const at = connFrame(c), h = c.w / 2, p = end === 'a' ? c.a : c.b, k = end === 'a' ? -1 : 1;
+    return [at(p, k * from, h), at(p, k * l / 2, h), at(p, k * l, h + dt / 2),
+            at(p, k * l, -h - dt / 2), at(p, k * l / 2, -h), at(p, k * from, -h)];
+  }
+  function nearRings(pts) {
+    const b = bboxOf(pts);
+    return S.islands.filter(is => is.bbox[0] <= b[2] && is.bbox[2] >= b[0] && is.bbox[1] <= b[3] && is.bbox[3] >= b[1]).map(is => is.rings);
+  }
+  // longest end (and widest dovetail) that stays inside its island
+  function fitEnd(c, end) {
+    const l = c.l, dt = (end === 'a' ? c.ds : c.de) || 0, i = end === 'a' ? c.ia : c.ib;
+    const rings = i >= 0 && S.islands[i] ? [S.islands[i].rings] : null;
+    const fits = (l, dt) => {
+      const piece = endPiece(c, end, l, dt, Math.min(c.w / 2, l / 2)), area = Math.abs(ringArea(piece));
+      const rs = rings || nearRings(piece);
+      const outside = area - (rs.length ? mpArea(pc.intersection([piece], rs)) : 0);
+      return outside <= 0.02 + 0.03 * area;
+    };
+    for (const dtk of dt > 0 ? [1, 0] : [0])
+      for (const k of [1, 0.75, 0.5, 0.3])
+        if (fits(l * k, dt * k * dtk)) return { l: l * k, dt: dt * k * dtk };
+    return { l: 0.3 * l, dt: 0 };
+  }
   function connGeometry(c) {
-    const { full, core } = connRects(c), fb = bboxOf(full);
-    const near = S.islands.filter(is => is.bbox[0] <= fb[2] && is.bbox[2] >= fb[0] && is.bbox[1] <= fb[3] && is.bbox[3] >= fb[1]).map(is => is.rings);
-    const inside = near.length ? pc.intersection([full], near) : [];
-    const all = pc.union([core], ...(inside.length ? [inside] : []));
-    const kept = all.filter(poly => pc.intersection(poly, [core]).length > 0);
-    return { poly: kept.length ? kept : [[core]], inside };
+    const fa = fitEnd(c, 'a'), fb = fitEnd(c, 'b');
+    const shape = connShape(c, fa.l, fb.l, fa.dt, fb.dt), near = nearRings(shape);
+    return { poly: pc.union([shape]), inside: near.length ? pc.intersection([shape], near) : [], fit: { a: fa, b: fb } };
   }
 
   // ---------- hook (hanging loop, its own part) ----------
@@ -594,12 +615,8 @@
     conns.forEach((c, i) => {
       const g = el('g', { 'data-i': i }, gConn);
       const cls = 'oe-conn' + (i === sel ? ' oe-selected' : '');
-      if (i === dragging || !exact[i]) {          // fast preview: clip the full rectangle to body ∪ core
-        const { full, core } = connRects(c);
-        const cp = el('clipPath', { id: 'oe-clip' + i }, g);
-        el('use', { href: '#oe-body-shape' }, cp);
-        el('path', { d: ringsD([core]) }, cp);
-        el('path', { d: ringsD([full]), class: cls, 'clip-path': `url(#oe-clip${i})`, 'stroke-width': 2 * px, 'data-i': i }, g);
+      if (i === dragging || !exact[i]) {          // fast preview: the requested shape, before fitting the ends
+        el('path', { d: ringsD([connShape(c)]), class: cls, 'stroke-width': 2 * px, 'data-i': i }, g);
       } else {
         el('path', { d: exact[i].poly.map(ringsD).join(''), 'fill-rule': 'evenodd', class: cls, 'stroke-width': 2 * px, 'data-i': i }, g);
         if (exact[i].inside.length) el('path', { d: exact[i].inside.map(ringsD).join(''), class: 'oe-inside', 'stroke-width': px, 'stroke-dasharray': `${3 * px} ${2 * px}` }, g);
