@@ -30,11 +30,21 @@ file_put_contents($dir . '/config.php', '<?php return ' . var_export([
 $sock = stream_socket_server('tcp://127.0.0.1:0');
 $port = (int) substr(strrchr(stream_socket_get_name($sock, false), ':'), 1);
 fclose($sock);
-// a string command (PHP 7.3 has no array form); `exec` so that proc_terminate stops the server, not a shell
-$server = proc_open('exec ' . escapeshellarg(PHP_BINARY) . " -S 127.0.0.1:$port -t " . escapeshellarg($dir),
-    [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
 $base = "http://127.0.0.1:$port/";
-for ($i = 0; $i < 50 && @file_get_contents($base . 'config.php') === false; $i++) { usleep(100000); }
+$server = null;
+// (re)starts PHP's built-in server; $ini = extra -d settings (sendmail_path can only be set at startup, like on the webspace)
+function start_server(array $ini = [])
+{
+    global $server, $dir, $port, $base;
+    if (is_resource($server)) { proc_terminate($server); proc_close($server); usleep(200000); }
+    $d = '';
+    foreach ($ini as $k => $v) { $d .= ' -d ' . escapeshellarg("$k=$v"); }
+    // a string command (PHP 7.3 has no array form); `exec` so that proc_terminate stops the server, not a shell
+    $server = proc_open('exec ' . escapeshellarg(PHP_BINARY) . $d . " -S 127.0.0.1:$port -t " . escapeshellarg($dir),
+        [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
+    for ($i = 0; $i < 50 && @file_get_contents($base . 'config.php') === false; $i++) { usleep(100000); }
+}
+start_server();
 
 function cleanup()
 {
@@ -149,6 +159,45 @@ list($s, $j) = comment($c);
 check('6. Nachricht in der Stunde: 429 „rate_limited“', $s === 429 && ($j['error'] ?? '') === 'rate_limited', [$s, $j]);
 check('genau 5 Mails verschickt', $mails() === 5, $mails());
 check('data/.htaccess sperrt den Ordner (Apache)', trim((string) @file_get_contents($dir . '/data/.htaccess')) === 'Require all denied');
+
+// ---- real mail() via sendmail (on the webspace: transport "mail") ----
+// fake sendmail programs: record arguments and mail, or fail
+$bin = $dir . '/bin';
+mkdir($bin);
+$record = $bin . '/sendmail-ok';
+file_put_contents($record, "#!/bin/sh\necho \"ARGS: \$*\" >> " . escapeshellarg($dir . '/sendmail.out') . "\ncat >> " . escapeshellarg($dir . '/sendmail.out') . "\nexit 0\n");
+$no_f = $bin . '/sendmail-no-f'; // like hosters that refuse a foreign envelope sender
+file_put_contents($no_f, "#!/bin/sh\ncase \"\$*\" in *-f*) cat > /dev/null; exit 1;; esac\necho \"ARGS: \$*\" >> " . escapeshellarg($dir . '/sendmail.out') . "\ncat >> " . escapeshellarg($dir . '/sendmail.out') . "\nexit 0\n");
+$broken = $bin . '/sendmail-broken';
+file_put_contents($broken, "#!/bin/sh\ncat > /dev/null\nexit 1\n");
+chmod($record, 0755); chmod($no_f, 0755); chmod($broken, 0755);
+$config = require $dir . '/config.php';
+$config['transport'] = 'mail';
+$config['rate_limit'] = 100;
+file_put_contents($dir . '/config.php', '<?php return ' . var_export($config, true) . ';');
+$out = function () use ($dir) { return (string) @file_get_contents($dir . '/sendmail.out'); };
+$errors = function () use ($dir) { return (string) @file_get_contents($dir . '/data/error.log'); };
+
+start_server(['sendmail_path' => $record . ' -t -i']);
+$x = solved(); $wait(); list($s, $j) = comment($x, ['message' => 'Über mail() verschickt.']);
+check('mail(): ok, mit Absender-Umschlag (-f)', $s === 200 && ($j['ok'] ?? false) === true && strpos($out(), '-fwebsite@example.org') !== false, [$s, $j, $out()]);
+check('mail(): Empfänger, Betreff (UTF-8), Text', strpos($out(), 'To: empfang@example.org') !== false && strpos($out(), 'Subject: =?UTF-8?B?') !== false
+    && strpos($out(), 'Über mail() verschickt.') !== false, $out());
+
+@unlink($dir . '/sendmail.out');
+start_server(['sendmail_path' => $no_f . ' -t -i']);
+$x = solved(); $wait(); list($s, $j) = comment($x);
+check('Hoster verbietet -f: zweiter Versuch ohne, ok', ($j['ok'] ?? false) === true && strpos($out(), 'ARGS: -t -i') !== false && strpos($out(), '-f') === false, [$j, $out()]);
+check('… und Fehlerprotokoll nennt den ersten Versuch', strpos($errors(), 'mail() with -f failed') !== false, $errors());
+
+@unlink($dir . '/data/error.log');
+start_server(['sendmail_path' => $broken . ' -t -i']);
+$x = solved(); $wait(); list($s, $j) = comment($x, ['email' => 'antwort@example.org', 'message' => 'Geheimer Text der Nachricht']);
+check('sendmail kaputt: 500 „mail“', $s === 500 && ($j['error'] ?? '') === 'mail', [$s, $j]);
+check('… Fehlerprotokoll mit PHP-Version und sendmail_path', strpos($errors(), 'mail() failed') !== false && strpos($errors(), 'sendmail_path=' . $broken) !== false, $errors());
+check('… ohne Nachricht und Adressen im Protokoll', strpos($errors(), 'Geheimer Text') === false && strpos($errors(), '@example.org') === false, $errors());
+list(, $j) = comment($x);
+check('… Aufgabe bleibt nutzbar (nicht verbraucht)', ($j['error'] ?? '') === 'mail', $j);
 
 echo "\n" . ($failed ? "✗ $failed Fälle fehlgeschlagen" : '✓ Alle Fälle bestanden') . ' (PHP ' . PHP_VERSION . ")\n";
 exit($failed ? 1 : 0);

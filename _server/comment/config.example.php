@@ -20,4 +20,6 @@ return [
     'max_links' => 3,
     // "mail" = PHP mail(); "log" = append to data_dir/mail.log (local tests)
     'transport' => 'mail',
+    // Pass `from` as envelope sender (sendmail -f) – many hosters only deliver with it; without it on failure
+    'envelope_from' => true,
 ];

@@ -32,7 +32,17 @@ $config += [
     'rate_limit' => 5,
     'max_links' => 3,
     'transport' => 'mail', // "mail" (PHP mail()) or "log" (append to data_dir/mail.log – for local tests)
+    'envelope_from' => true, // pass `from` as envelope sender (sendmail -f) – many hosters require it
 ];
+
+// Writes a line to data_dir/error.log – only technical details, never the message or addresses
+function log_error(array $config, string $what)
+{
+    $last = error_get_last();
+    @file_put_contents($config['data_dir'] . '/error.log', date('c') . ' ' . $what
+        . ($last ? ' | ' . preg_replace('/\s+/', ' ', $last['message']) : '')
+        . ' | PHP ' . PHP_VERSION . ' | sendmail_path=' . ini_get('sendmail_path') . "\n", FILE_APPEND | LOCK_EX);
+}
 
 function respond(int $status, array $body)
 {
@@ -194,7 +204,20 @@ if ($config['transport'] === 'log') {
         '=== ' . date('c') . "\nTo: " . $config['to'] . "\nSubject: $subject\n" . implode("\n", $headers) . "\n\n" . $body . "\n",
         FILE_APPEND | LOCK_EX) !== false;
 } else {
-    $sent = mail($config['to'], $encoded_subject, $body, implode("\r\n", $headers));
+    // with envelope sender first (if configured and a valid address), then once without
+    $from_ok = filter_var($config['from'], FILTER_VALIDATE_EMAIL) !== false;
+    $sent = false;
+    if ($config['envelope_from'] && $from_ok) {
+        error_clear_last();
+        $sent = @mail($config['to'], $encoded_subject, $body, implode("\r\n", $headers), '-f' . $config['from']);
+        if (!$sent) { log_error($config, 'mail() with -f failed'); }
+    }
+    if (!$sent) {
+        error_clear_last();
+        $sent = @mail($config['to'], $encoded_subject, $body, implode("\r\n", $headers));
+        if (!$sent) { log_error($config, 'mail() failed'); }
+    }
+    if (!$sent) { fail('mail', 500); }
 }
 if (!$sent) { fail('server', 500); }
 
