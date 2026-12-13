@@ -26,7 +26,7 @@ HOST = URI.parse(YAML.load_file(File.expand_path("../_config.yml", __dir__))["ur
 CHECK_EXTERNAL = ARGV.include?("--extern")
 
 # Seiten, die absichtlich nicht verlinkt sein müssen
-ORPHAN_OK = %w[/404.html /formsubmit-aktivieren/].freeze # /formsubmit-aktivieren/: temporary (#461), remove with the page
+ORPHAN_OK = %w[/404.html].freeze
 # Team profiles (/team/<name>/) need no incoming links: a person cannot link out to
 # their own profile, and profiles are reached via /team/ or the people they work with.
 # Profiles with not_in_team are missing from /team/ and may stay unlinked until a page mentions them.

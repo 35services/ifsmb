@@ -4,6 +4,8 @@ title: Projekt-Ideen
 lead: Was man alles mit einem 3D-Drucker bauen kann – unsere Sammlung zum Stöbern und Nachbauen.
 permalink: /project/ideas/
 uuid: b3745d30-8b69-4c76-b404-53a480f39aae
+linked:
+  - /projects/3d-druck-ag-rosalind-franklin-gymnasium/
 ---
 <div class="prose ideas" markdown="1">
 
@@ -66,6 +68,7 @@ Wollt ihr eins davon mit uns bauen? Schaut bei unseren [Projekten]({{ '/projects
 - **PipBot** – ein 3D-gedruckter Roboter ([3Druck.com](https://3druck.com/diy/neue-version-des-3d-gedruckten-roboters-pipbot-erschienen-36124684/))
 - **Roboter mit Schraubenantrieb und Kamera** ([Instructables](https://www.instructables.com/3D-Printed-Screw-propelled-Robot-With-Video-Feed/), aus dem [Robotik-Wettbewerb 2023](https://www.instructables.com/contest/robotics2023/))
 - **Pi Cam** – eine ferngesteuerte Kamera mit Raspberry Pi ([raspberrypi.com](https://www.raspberrypi.com/news/pi-cam-a-raspberry-pi-powered-remote-camera/))
+- **„Teaching Claude with a Tomato“** von Mostly Automated – Idee für den Makespace am [Rosalind-Franklin-Gymnasium]({{ '/projects/3d-druck-ag-rosalind-franklin-gymnasium/' | relative_url }}) ([Short](https://youtube.com/shorts/-tmtfgocdVM))
 
 ## Kamera und Optik
 

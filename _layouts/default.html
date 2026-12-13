@@ -254,6 +254,10 @@
   {%- endif %}
   <script src="{{ '/assets/js/gelesen.js' | relative_url }}" defer></script>
   <script src="{{ '/assets/js/theme.js' | relative_url }}" defer></script>
+  {%- if site.data.word_swap %}
+  {%- comment -%}Playful word swap, configured in _data/word_swap.yml (purely cosmetic){%- endcomment %}
+  <script src="{{ '/assets/js/word-swap.js' | relative_url }}" data-config="{{ site.data.word_swap | jsonify | escape }}" defer></script>
+  {%- endif %}
 
   <div class="lightbox-overlay" id="lightbox" hidden>
     <button class="lb-btn lb-close" aria-label="{{ 'common.close' | t }}" data-i18n-attr="aria-label:common.close">×</button>

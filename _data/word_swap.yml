@@ -1,0 +1,22 @@
+# Playful word swap (assets/js/word-swap.js): every occurrence of `word`
+# on a page (also with genitive "s"/"es") randomly becomes one of the
+# `replacements` and keeps changing. Footer and the pages in `skip_pages`
+# stay untouched, so the legal notes keep their wording.
+# Remove this file to switch the swap off.
+word: Institut
+interval_seconds: 3
+skip_pages:
+  - /impressum/
+replacements:
+  - Interessengemeinschaft
+  - Interessierte
+  - Irgendwie
+  - Initiative
+  - Ideenküche
+  - Improvisationstheater
+  - Inkubator
+  - Inselgruppe
+  - Igelfamilie
+  - Imbiss
+  - Ingenieursbüro
+  - Irrgarten
