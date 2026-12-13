@@ -161,6 +161,7 @@ exclude:
   - PLAN_DIRECT_EDITING.md
   - EDITING_CONFLICTS.md
   - FEDERATION.md
+  - COMMENTS.md
   - LICENSE
   - .pages.yml
   - todo.md

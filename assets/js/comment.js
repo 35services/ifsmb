@@ -58,14 +58,15 @@
     var part = form.closest('.comment-form-part');
     if (part) part.hidden = false;
     var dialog = form.closest('dialog');
-    var endpoint = form.getAttribute('action');
+    // read on use, not once: the address can change after loading (E2E tests point it to a local server)
+    var endpoint = function () { return form.getAttribute('action'); };
     var errorBox = form.querySelector('.comment-error');
     var button = form.querySelector('button[type=submit]');
     var job = null;
 
     function prepare() {
       if (job) return job;
-      var url = new URL(endpoint, location.href);
+      var url = new URL(endpoint(), location.href);
       url.searchParams.set('action', 'challenge');
       job = fetch(url.toString(), { mode: 'cors', credentials: 'omit', cache: 'no-store' })
         .then(function (r) { if (!r.ok) throw new Error('challenge ' + r.status); return r.json(); })
@@ -88,7 +89,7 @@
       if (md) body.set('microdata', JSON.stringify(md, null, 2));
       body.set('challenge', solved.challenge);
       body.set('nonce', solved.nonce);
-      var res = await fetch(endpoint, { method: 'POST', mode: 'cors', credentials: 'omit', body: body });
+      var res = await fetch(endpoint(), { method: 'POST', mode: 'cors', credentials: 'omit', body: body });
       return res.json().catch(function () { return { ok: false, error: 'server' }; });
     }
 

@@ -1,6 +1,6 @@
 # Kommentar-Endpunkt (PHP)
 
-Nimmt die Nachrichten aus „💬 Frage oder Kommentar?“ (`_includes/comment-button.html`, `assets/js/comment.js`) an und schickt sie per E-Mail weiter – auf einem eigenen PHP-Webspace, ohne Datenbank und ohne fremden Dienst. Jekyll veröffentlicht diesen Ordner nicht (Unterstrich am Anfang).
+Überblick, Tests und Fehlersuche: [`COMMENTS.md`](../../COMMENTS.md). Dieses Skript nimmt die Nachrichten aus „💬 Frage oder Kommentar?“ (`_includes/comment-button.html`, `assets/js/comment.js`) an und schickt sie per E-Mail weiter – auf einem eigenen PHP-Webspace, ohne Datenbank und ohne fremden Dienst. Jekyll veröffentlicht diesen Ordner nicht (Unterstrich am Anfang).
 
 ## Schutz gegen Spam
 
@@ -23,16 +23,13 @@ Beispiel ifsmb.de: Endpunkt `https://deadfalkon.de/formsubmit/`.
 4. In `_config.yml` der Website `comments.endpoint` auf die Adresse setzen (`https://deadfalkon.de/formsubmit/`).
 5. Prüfen: `curl -s 'https://deadfalkon.de/formsubmit/?action=challenge'` (ohne Origin) antwortet `{"ok":false,"error":"origin"}` – richtig so. Mit `-H 'Origin: https://ifsmb.de'` kommt eine Aufgabe zurück. Dann auf der Website einen Kommentar absenden und das Postfach ansehen. `https://deadfalkon.de/formsubmit/data/` muss 403 oder 404 liefern.
 
-## Lokal testen
+## Testen
 
 ```bash
-cp _server/comment/config.example.php _server/comment/config.php   # transport → "log", allowed_origins → ["http://127.0.0.1:4005"], secret setzen
-php -S 127.0.0.1:4011 -t _server/comment
-# zweite Konfiguration für Jekyll: comments: { endpoint: "http://127.0.0.1:4011/comment.php" }
-bundle exec jekyll serve --port 4005 --config _config.yml,<datei>
+php _server/comment/test_endpoint.php
 ```
 
-Statt einer Mail landet alles in `data/mail.log`. `config.php` und `data/` stehen in `.gitignore`.
+Startet das Skript mit einer Test-Konfiguration in einem temporären Ordner und prüft alle Regeln (20 Fälle). Mehr – Browser-Test, Test von Hand, Prüfen auf dem Webspace, Fehlersuche – in [`COMMENTS.md`](../../COMMENTS.md).
 
 ## Antworten
 

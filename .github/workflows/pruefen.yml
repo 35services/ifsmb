@@ -37,6 +37,11 @@ jobs:
         run: node _scripts/test_merge.js
       - name: Verschlüsselte Seiten (Markdown-Renderer, Krypto) testen
         run: node --test _scripts/test_crypto.js
+      # PHP comes preinstalled on ubuntu-latest (version in the log, see DEPENDENCIES.md)
+      - name: Kommentar-Endpunkt (PHP) testen
+        run: |
+          php --version | head -1
+          php _server/comment/test_endpoint.php
       - name: Seite bauen
         run: bundle exec jekyll build
       # Bakes every preview into _site/assets/images/og/ (nothing is committed)

@@ -234,7 +234,7 @@ Stand: 11.12.2026
 
 | Was | Version | Benutzt von | Hinweis |
 |---|---|---|---|
-| PHP mit `mail()` | ≥ 7.0 (lokal 8.5.10 getestet) | `_server/comment/comment.php` – Kommentar-Formular „💬 Frage oder Kommentar?“ | keine Pakete, keine Datenbank, nur PHP-Bordmittel (`hash_hmac`, `random_bytes`, `mail`). Läuft auf einem eigenen Webspace, nicht auf GitHub Pages; Adresse in `_config.yml` → `comments.endpoint`. Einrichten, Testen, Entfernen: `_server/comment/README.md`. Ohne Endpunkt bietet das Fenster nur GitHub an |
+| PHP mit `mail()` | 8 (auf dem Webspace 8.3.37, lokal 8.5.10 getestet) | `_server/comment/comment.php` – Kommentar-Formular „💬 Frage oder Kommentar?“ | keine Pakete, keine Datenbank, nur PHP-Bordmittel (`hash_hmac`, `random_bytes`, `mail`). Läuft auf einem eigenen Webspace, nicht auf GitHub Pages; Adresse in `_config.yml` → `comments.endpoint`. Einrichten, Testen, Entfernen: `COMMENTS.md` und `_server/comment/README.md`. Ohne Endpunkt bietet das Fenster nur GitHub an. **Tests:** `_server/comment/test_endpoint.php` (Workflow „Prüfen“) und `_tests/e2e/comment.test.js` (E2E, ohne `php` übersprungen) nutzen in CI das auf `ubuntu-latest` vorinstallierte PHP – ⚠️ Version nicht festgelegt, steht im Log |
 
 ## Offene Punkte
 
@@ -244,4 +244,5 @@ Bekannte Lücken – nicht stillschweigend lassen, sondern hier abhaken, wenn er
 - [ ] **GitHub Actions nur mit Major-Tag** (`@v4` …) – Vorschlag: auf Commit-SHA festlegen (mit Kommentar zur Version).
 - [ ] **Node-Version in CI nicht festgelegt** (`pruefen.yml`, `pages.yml`) – Vorschlag: `actions/setup-node` mit fester Version wie in `e2e.yml` (dort 22.12.0).
 - [ ] **ffmpeg-Version in CI nicht festgelegt** (`e2e.yml` installiert das Ubuntu-Paket von `ubuntu-latest`) – nur für den einen Video-Test; bei Problemen eine feste statische Version holen.
+- [ ] **PHP-Version in CI nicht festgelegt** (`pruefen.yml`, `e2e.yml` nehmen das PHP von `ubuntu-latest`) – für die Tests des Kommentar-Endpunkts; bei Problemen `shivammathur/setup-php` mit fester Version (vorher hier eintragen).
 - [ ] **Chrome-Version für die E2E-Tests nicht festgelegt** (lokal und auf `ubuntu-latest` die installierte) – bisher unkritisch, das DevTools-Protokoll ist stabil; bei Problemen in CI eine feste Version installieren (z. B. Chrome for Testing).

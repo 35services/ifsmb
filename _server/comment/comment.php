@@ -1,7 +1,7 @@
 <?php
 /*
  * Comment endpoint for „💬 Frage oder Kommentar?“ (_includes/comment-button.html, assets/js/comment.js).
- * Runs on any PHP webspace (PHP >= 7.0, mail() or a log file for testing); no database, no third-party service.
+ * Runs on any PHP webspace (PHP 8; the code also still runs on 7.3, mail() or a log file for testing); no database, no third-party service.
  * Setup and testing: README.md next to this file. Settings (recipient, allowed origins, secret): config.php
  * (copy of config.example.php, never committed).
  *
