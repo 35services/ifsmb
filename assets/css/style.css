@@ -345,6 +345,8 @@ a.fed-missing { text-decoration: line-through; opacity: .7; }
 .post-list .meta { margin-right: .75rem; }
 .post-list a { font-weight: 700; font-size: 1.05rem; text-decoration: none; color: var(--ink); }
 .post-list a:hover { color: var(--accent-2); }
+.post-list .belongs { margin-left: .4rem; white-space: nowrap; }
+.post-list .belongs a { font-weight: 400; font-size: .95rem; margin-right: .2rem; }
 .post-list-full p { color: var(--ink-soft); margin-top: .3rem; }
 
 .avatar {

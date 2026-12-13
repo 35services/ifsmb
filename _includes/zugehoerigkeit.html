@@ -1,0 +1,24 @@
+{%- comment -%}
+  Small emoji links showing what a post belongs to: the pages in its `linked` (project 🔧, challenge 🧗,
+  device 🛠️, event 📅, person 👤, other post 📰; the same icons as federation-item.html) and projects whose
+  event_tag is one of its tags. Each link carries the page title as tooltip. Use: {% include zugehoerigkeit.html post=po %}
+{%- endcomment -%}
+{%- assign zg_post = include.post -%}
+{%- assign zg_urls = "" | split: "" -%}
+{%- for u in zg_post.linked -%}{%- assign zu = u | split: "#" | first -%}{%- assign zg_urls = zg_urls | push: zu -%}{%- endfor -%}
+{%- assign zg_tags = zg_post.tags | join: "," | split: "," -%}
+{%- for p in site.projects -%}{%- if p.event_tag and zg_tags contains p.event_tag -%}{%- assign zg_urls = zg_urls | push: p.url -%}{%- endif -%}{%- endfor -%}
+{%- assign zg_urls = zg_urls | uniq -%}
+{%- capture zg_out -%}
+{%- for u in zg_urls -%}
+  {%- assign zg_icon = "" -%}{%- assign zg_doc = nil -%}
+  {%- if u contains "/projects/" -%}{%- assign zg_icon = "🔧" -%}{%- assign zg_doc = site.projects | where: "url", u | first -%}
+  {%- elsif u contains "/challenges/" -%}{%- assign zg_icon = "🧗" -%}{%- assign zg_doc = site.challenges | where: "url", u | first -%}
+  {%- elsif u contains "/equipment/" -%}{%- assign zg_icon = "🛠️" -%}{%- assign zg_doc = site.equipment | where: "url", u | first -%}
+  {%- elsif u contains "/calendar/" -%}{%- assign zg_icon = "📅" -%}{%- assign zg_doc = site.events | where: "url", u | first -%}
+  {%- elsif u contains "/news/" -%}{%- assign zg_icon = "📰" -%}{%- assign zg_doc = site.posts | where: "url", u | first -%}
+  {%- endif -%}
+  {%- if zg_doc -%}<a href="{{ zg_doc.url | relative_url }}" title="{{ zg_doc.title | strip_html | escape }}" aria-label="{{ zg_doc.title | strip_html | escape }}">{{ zg_icon }}</a>{%- endif -%}
+{%- endfor -%}
+{%- endcapture -%}
+{%- if zg_out != "" %} <span class="belongs">{{ zg_out }}</span>{% endif -%}
