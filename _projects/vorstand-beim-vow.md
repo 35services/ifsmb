@@ -15,16 +15,20 @@ uuid: 57697294-112c-4215-93fb-01815b55d5c8
 - [ ] Webseiten-Zugänge von [Anjusch]({{ '/team/anjusch/' | relative_url }}) holen
    - [x] Bitwarden
 - [ ] [in-berlin-admin definieren](https://cloud.offene-werkstaetten.org/apps/deck/board/17/card/948)
+- [ ] https://offene-werkstaetten.org/admin/ Falko
+  - [ ] Admin im Keycloak (Angeblich schon da)
 - [ ] Verträge der Dienstleister
+- [ ] IT-Treffen: Onboarding/Übergabe mit Anjusch (findet statt)
+
 - [ ] Evaluation/Konzept für eine statische VOW-Website
 - [ ] statische Jekyll-Variante der .de-Website des Verbunds Offener Werkstätten mit Claudia oder nullnullsieben
+
 - [ ] Übergabe von Axel – was machen Frankreich, Spanien und Vulca?
 - [ ] Groupware für Adressen `@offene-werkstaetten.org`
-- [ ] IT-Treffen: Onboarding mit Anjusch
+- [ ] 
 - [ ] runbooks
   - [ ] https://share.gemini.google/L3WhDsNMqNdf hat Vorschläge
   - [ ] Ansprechpartner auf https://offene-werkstaetten.org/de/seite/team mit Weiterleitung
-
 - [ ] Kostenerstattung Claude (20 € im Monat)
 - [ ] Kostenerstattung Technik JHV
 
@@ -49,7 +53,6 @@ abgegeben
 * IT-Team seit Mai
 * `nextcloud` Experte
   * Erfahrungen selber aufgesetzt
-  * 
 * "kein Informatiker"
 * "autodidaktisch reingerutscht"
 * Webseiten, Datenbanken
