@@ -6,6 +6,9 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
 ## [Unreleased]
 
+### Geändert
+- „💬 Frage oder Kommentar?“ steht jetzt direkt unter dem Inhalt, über den „Verbindungen“, und ist so breit wie der Text (`_includes/verbindungen.html` bindet ihn ein; Seiten ohne „Verbindungen“ zeigen ihn wie bisher unter dem Inhalt).
+
 ### Behoben
 - Kommentar-Formular: Auf dem Webspace kam beim Absenden nur `{"ok":false,"error":"server"}`, weil `mail()` scheiterte – die Tests hatten diesen Weg nie geprüft (nur `transport: "log"`). `_server/comment/comment.php` übergibt jetzt den Absender als Umschlag (`-f`, abschaltbar mit `envelope_from`), versucht es sonst ohne, meldet `mail` statt `server` und schreibt den Grund ohne Nachricht und Adressen nach `data/error.log`. Neu: `transport: "smtp"` – das Skript meldet sich selbst bei einem Mailserver an (STARTTLS/TLS, ohne Bibliothek), für Webspaces, auf denen `mail()` nicht geht (sendmail nicht ausführbar). `test_endpoint.php` prüft `mail()` mit nachgebauten sendmail-Programmen und SMTP mit einem nachgebauten Mailserver (40 Fälle, auch mit PHP 8.3 in Docker). `_server/comment/mailtest.php` prüft den Mailversand auf dem Webspace (Einstellungen, SMTP-Verbindung, Testmail nur mit `mailtest_key` aus `config.php`).
 
