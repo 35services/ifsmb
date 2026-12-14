@@ -16,5 +16,12 @@ uuid: 294da4ef-93ce-4b3a-924a-f9a4140bb2cf
   - Modul 2: Rollen und Aufgabenverteilung im Team incl. [Rollenboard](https://socius.mymemberspot.de/library/4l1KxYd8OlXoxRt0G7Ho/UaYd375NBLlfcWTDrNmS/qnC9Rib8aLc3oWDWk07h/details)
   - Modul 3: Entscheiden + unsere Entscheidungsstrukturen im Anhang
 
+- Leistungs/Overhead Rollen
+- AKV Tabelle (Aufgabe/Kompetenz/Verantwortung) 
+  - Kartierung aufwändig
+  - "walking skeleton"
+  - Schnittstellen werden unterbelichtet
+  - Vorsicht: Statik, Dokumentation ist sofort out of date
+
 ![Screenshot vom Kurs](/assets/images/projekte/onboarding-vorstand-konsent-und-ko/01.jpg)
 {: .gallery}
