@@ -18,8 +18,11 @@ return [
     'max_age' => 7200,
     'rate_limit' => 5,
     'max_links' => 3,
-    // "mail" = PHP mail(); "log" = append to data_dir/mail.log (local tests)
+    // "mail" = PHP mail(); "smtp" = own SMTP login (see 'smtp' below); "log" = append to data_dir/mail.log (local tests)
     'transport' => 'mail',
     // Pass `from` as envelope sender (sendmail -f) – many hosters only deliver with it; without it on failure
     'envelope_from' => true,
+    // transport "smtp": log in to a mail server directly – when PHP's mail() does not work on the webspace
+    // (sendmail missing). Ideally the mailbox of `from` at your hoster; secure "tls" (port 587) or "ssl" (465).
+    // 'smtp' => ['host' => 'smtp.example.org', 'port' => 587, 'secure' => 'tls', 'user' => 'website@example.org', 'pass' => '…'],
 ];

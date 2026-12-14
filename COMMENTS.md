@@ -71,7 +71,7 @@ Seiten ohne `uuid` (Übersichten), Weiterleitungen und verschlüsselte Seiten be
 php _server/comment/test_endpoint.php
 ```
 
-Kopiert `comment.php` mit einer Test-Konfiguration in einen temporären Ordner, startet dort PHPs eingebauten Server und prüft: Herkunft (fehlend, fremd, erlaubt + CORS-Kopf), zu schnell, falsche Lösung, veränderte Signatur, gültig (inkl. Inhalt der Mail: Betreff, Reply-To, Seite, uuid, Microdata), Header-Injection, Wiederholung, Links, fremde Seiten-Adresse, zu kurze Nachricht, Honigtopf, Rate-Limit (5. ok, 6. → 429, genau 5 Mails) und die `.htaccess` in `data/`. Danach der echte Weg über `mail()` mit nachgebauten sendmail-Programmen (PHP neu gestartet mit `-d sendmail_path=…`, wie es der Webhoster festlegt): Absender-Umschlag `-f`, Hoster, der `-f` ablehnt (zweiter Versuch ohne), sendmail kaputt (→ `mail`, Eintrag in `data/error.log` ohne Nachricht und Adressen, Aufgabe nicht verbraucht) – 28 Fälle. Sonst landen Mails nur in einer Log-Datei. Dauert etwa 8 Sekunden, Exit-Code 1 bei Fehlern. Läuft im Workflow **„Prüfen“** bei jedem Pull Request.
+Kopiert `comment.php` mit einer Test-Konfiguration in einen temporären Ordner, startet dort PHPs eingebauten Server und prüft: Herkunft (fehlend, fremd, erlaubt + CORS-Kopf), zu schnell, falsche Lösung, veränderte Signatur, gültig (inkl. Inhalt der Mail: Betreff, Reply-To, Seite, uuid, Microdata), Header-Injection, Wiederholung, Links, fremde Seiten-Adresse, zu kurze Nachricht, Honigtopf, Rate-Limit (5. ok, 6. → 429, genau 5 Mails) und die `.htaccess` in `data/`. Danach der echte Weg über `mail()` mit nachgebauten sendmail-Programmen (PHP neu gestartet mit `-d sendmail_path=…`, wie es der Webhoster festlegt): Absender-Umschlag `-f`, Hoster, der `-f` ablehnt (zweiter Versuch ohne), sendmail kaputt (→ `mail`, Eintrag in `data/error.log` ohne Nachricht und Adressen, Aufgabe nicht verbraucht) ; dann `transport: "smtp"` gegen einen nachgebauten SMTP-Server in einem zweiten Prozess (Anmeldung, Umschlag, Kopfzeilen, Umlaute, Punkt am Zeilenanfang, CRLF, falsches Passwort, Server nicht erreichbar) – 35 Fälle. Sonst landen Mails nur in einer Log-Datei. Dauert etwa 8 Sekunden, Exit-Code 1 bei Fehlern. Läuft im Workflow **„Prüfen“** bei jedem Pull Request.
 
 Andere PHP-Version ausprobieren (z. B. die des Webspace) – mit Docker, ohne sie zu installieren:
 
@@ -121,15 +121,26 @@ Zum Schluss auf ifsmb.de selbst einen Kommentar schicken und das Postfach prüfe
 |---|---|---|
 | HTTP 500 **ohne Inhalt** | PHP bricht vor dem Skript ab – meist eine zu alte PHP-Version | PHP 8 im Hosting-Panel wählen; Version prüfen mit einer Datei `<?php echo PHP_VERSION;` (danach löschen) |
 | `{"ok":false,"error":"server"}` – auch ohne Origin | Startprüfung: `secret` fehlt/kürzer als 32 Zeichen, oder PHP darf `data/`, `data/used/`, `data/rate/` nicht anlegen/beschreiben | `config.php` prüfen; die drei Ordner per FTP anlegen, Rechte 777 |
-| `{"ok":false,"error":"mail"}` beim Absenden (früher `server`) | `mail()` liefert `false`: sendmail fehlt, ist gesperrt oder lehnt Absender/Empfänger ab | `data/error.log` per FTP ansehen (Grund, PHP-Version, `sendmail_path` – keine Nachrichten, keine Adressen). `mailtest.php` (siehe unten) hochladen und aufrufen. Oft hilft: `from` = **existierendes Postfach** der Domain des Webspace; im Hosting-Panel Mailversand für PHP aktivieren. Zum Testen `transport: "log"` |
+| `{"ok":false,"error":"mail"}` beim Absenden (früher `server`) | `mail()` liefert `false`: sendmail fehlt, ist gesperrt oder lehnt Absender/Empfänger ab | `data/error.log` per FTP ansehen (Grund, PHP-Version, `sendmail_path` – keine Nachrichten, keine Adressen). `mailtest.php` (siehe unten) hochladen und aufrufen. Oft hilft: `from` = **existierendes Postfach** der Domain des Webspace; im Hosting-Panel Mailversand für PHP aktivieren. Ist das sendmail-Programm nicht ausführbar (so bei deadfalkon.de unter PHP 8.3-FPM): **`transport: "smtp"`** (siehe unten) |
 | `origin` im Browser | Die Seite läuft unter einer Adresse, die nicht in `allowed_origins` steht (z. B. `www.`) | Adresse ergänzen |
 | HTTP 503 | Webspace startet neu (z. B. nach PHP-Wechsel) | ein paar Minuten warten |
 | Mails im Spam | `from` gehört nicht zur Domain des Webspace | eine Adresse der eigenen Domain als `from` |
 | Fenster ohne Formular | `comments.endpoint` leer, JavaScript aus, oder Browser ohne `crypto.subtle` (nur über https/localhost) | – GitHub-Weg bleibt |
 
+### Versand per SMTP (`transport: "smtp"`)
+
+Funktioniert `mail()` auf dem Webspace nicht, meldet sich das Skript selbst bei einem Mailserver an – wie ein Mailprogramm, ohne Bibliothek (`stream_socket_client`, STARTTLS auf Port 587 oder TLS auf 465, `AUTH PLAIN`). In `config.php`:
+
+```php
+'transport' => 'smtp',
+'smtp' => ['host' => 'mail.example.org', 'port' => 587, 'secure' => 'tls', 'user' => 'postfach@example.org', 'pass' => '…'],
+```
+
+Am besten das Postfach von `from` beim eigenen Hoster (der Mailserver steht im MX-Eintrag der Domain: `dig +short MX example.org`). Das Passwort steht nur in `config.php` auf dem Server. Fehler (z. B. `smtp: AUTH: 535 …`) landen ohne Passwort und Adressen in `data/error.log`. Getestet mit einem nachgebauten SMTP-Server (`test_endpoint.php`); die Verschlüsselung (STARTTLS und TLS) mit PHP 8.3 gegen einen echten Mailserver bis zur Anmeldung.
+
 ### Mailversand auf dem Webspace prüfen
 
-Die Tests bauen den Webhoster nur nach. Ob `mail()` dort wirklich verschickt, zeigt eine kleine Prüfdatei (nicht im Repo, weil sie einen Schlüssel enthält): Sie gibt PHP-Version, `sendmail_path`, gesperrte Funktionen und ob das sendmail-Programm ausführbar ist aus, und schickt mit `?key=<zufälliger Schlüssel>` je eine Testmail mit und ohne `-f` an die Adresse aus `config.php`. Danach **löschen**. In Docker lässt sie sich vorher mit derselben PHP-Version ausprobieren (`php:8.3-cli` hat kein sendmail – zeigt also den Fehlerfall).
+Die Tests bauen den Webhoster nur nach. Ob `mail()` dort wirklich verschickt, zeigt eine kleine Prüfdatei (nicht im Repo, weil sie einen Schlüssel enthält): Sie gibt PHP-Version, `sendmail_path`, gesperrte Funktionen und ob das sendmail-Programm ausführbar ist aus, prüft die SMTP-Verbindung (verschlüsselt, ohne Anmeldung) und schickt mit `?key=<zufälliger Schlüssel>` eine Testmail über die SMTP-Zugangsdaten aus `config.php`. Danach **löschen**. In Docker lässt sie sich vorher mit derselben PHP-Version ausprobieren (`php:8.3-cli` hat kein sendmail – zeigt also den Fehlerfall).
 
 ## Ändern und entfernen
 
