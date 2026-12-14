@@ -14,6 +14,7 @@ $origin = 'https://example.org';
 $dir = sys_get_temp_dir() . '/comment-endpoint-test-' . bin2hex(random_bytes(4));
 mkdir($dir, 0700, true);
 copy(__DIR__ . '/comment.php', $dir . '/index.php');
+copy(__DIR__ . '/mailtest.php', $dir . '/mailtest.php');
 file_put_contents($dir . '/config.php', '<?php return ' . var_export([
     'to' => 'empfang@example.org',
     'from' => 'website@example.org',
@@ -265,6 +266,26 @@ check('… Protokoll mit Grund (535), ohne Passwort, Adressen und Nachricht', st
 $smtp_config(['host' => '127.0.0.1', 'port' => 9, 'secure' => '', 'timeout' => 3]);
 $x = solved(); $wait(); list($s, $j) = comment($x);
 check('smtp: Server nicht erreichbar → „mail“, Protokoll „connect“', ($j['error'] ?? '') === 'mail' && strpos($errors(), 'smtp: connect') !== false, [$j, $errors()]);
+
+
+// ---- mailtest.php (check on the webspace) ----
+$mt = function (string $query = '') use ($base) { return (string) @file_get_contents($base . 'mailtest.php' . $query); };
+$c = require $dir . '/config.php';
+$c['smtp'] = ['host' => '127.0.0.1', 'port' => $smtp_port, 'secure' => '', 'user' => 'konto', 'pass' => 'geheim', 'timeout' => 5];
+$c['mailtest_key'] = 'schluessel123';
+file_put_contents($dir . '/config.php', '<?php return ' . var_export($c, true) . ';');
+start_server(['sendmail_path' => $broken . ' -t -f hoster@example.net']);
+@unlink($smtp_log);
+$o = $mt();
+check('mailtest: ohne Schlüssel nur Anzeige, nichts verschickt', strpos($o, 'Ohne Schlüssel') !== false && strpos($o, 'transport: smtp') !== false
+    && strpos((string) @file_get_contents($smtp_log), 'AUTH') === false, $o);
+check('mailtest: Funktionen aus index.php, keine Anfrage bearbeitet (kein JSON)', strpos($o, 'SMTP-Verbindung 127.0.0.1') !== false && strpos($o, '{"ok"') === false, $o);
+check('mailtest: Adressen maskiert (sendmail_path, from, Protokoll)', strpos($o, '…@example.net') !== false && strpos($o, 'hoster@') === false
+    && strpos($o, 'website@') === false, $o);
+check('mailtest: falscher Schlüssel → nichts verschickt', strpos($mt('?key=falsch'), 'Ohne Schlüssel') !== false && strpos((string) @file_get_contents($smtp_log), 'AUTH') === false);
+$o = $mt('?key=schluessel123');
+check('mailtest: mit Schlüssel → Testmail per SMTP', strpos($o, 'SMTP mit Anmeldung: verschickt ✓') !== false
+    && strpos((string) @file_get_contents($smtp_log), 'Subject: Mailtest ') !== false, [$o, @file_get_contents($smtp_log)]);
 
 echo "\n" . ($failed ? "✗ $failed Fälle fehlgeschlagen" : '✓ Alle Fälle bestanden') . ' (PHP ' . PHP_VERSION . ")\n";
 exit($failed ? 1 : 0);

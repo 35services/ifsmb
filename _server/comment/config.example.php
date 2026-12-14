@@ -25,4 +25,7 @@ return [
     // transport "smtp": log in to a mail server directly – when PHP's mail() does not work on the webspace
     // (sendmail missing). Ideally the mailbox of `from` at your hoster; secure "tls" (port 587) or "ssl" (465).
     // 'smtp' => ['host' => 'smtp.example.org', 'port' => 587, 'secure' => 'tls', 'user' => 'website@example.org', 'pass' => '…'],
+    // Key for mailtest.php (?key=…) – only while checking mail on the webspace; empty = mailtest never sends.
+    // Generate: php -r 'echo bin2hex(random_bytes(8));'
+    'mailtest_key' => '',
 ];

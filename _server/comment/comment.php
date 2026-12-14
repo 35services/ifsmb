@@ -2,7 +2,7 @@
 /*
  * Comment endpoint for „💬 Frage oder Kommentar?“ (_includes/comment-button.html, assets/js/comment.js).
  * Runs on any PHP webspace (PHP 8; the code also still runs on 7.3, mail() or a log file for testing); no database, no third-party service.
- * Setup and testing: README.md next to this file. Settings (recipient, allowed origins, secret): config.php
+ * Setup and testing: README.md next to this file; checking mail on the webspace: mailtest.php. Settings (recipient, allowed origins, secret): config.php
  * (copy of config.example.php, never committed).
  *
  * Protocol (both requests cross-origin from the static site, answered with CORS headers for allowed origins only):
@@ -17,6 +17,9 @@
  *   - rate limit per IP: at most `rate_limit` messages per hour; stored as a salted hash, deleted after an hour
  */
 declare(strict_types=1);
+
+// mailtest.php only needs the functions (smtp_send …): they are declared when the file is compiled, so stop here
+if (defined('COMMENT_ENDPOINT_FUNCTIONS_ONLY')) { return; }
 
 $config = require __DIR__ . '/config.php';
 $config += [

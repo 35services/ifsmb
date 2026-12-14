@@ -29,7 +29,9 @@ Beispiel ifsmb.de: Endpunkt `https://deadfalkon.de/formsubmit/`.
 php _server/comment/test_endpoint.php
 ```
 
-Startet das Skript mit einer Test-Konfiguration in einem temporären Ordner und prüft alle Regeln und den Versand über `mail()` mit nachgebautem sendmail und per SMTP gegen einen nachgebauten Mailserver (35 Fälle). Mehr – Browser-Test, Test von Hand, Prüfen auf dem Webspace, Fehlersuche – in [`COMMENTS.md`](../../COMMENTS.md).
+Startet das Skript mit einer Test-Konfiguration in einem temporären Ordner und prüft alle Regeln und den Versand über `mail()` mit nachgebautem sendmail und per SMTP gegen einen nachgebauten Mailserver (40 Fälle). Mehr – Browser-Test, Test von Hand, Prüfen auf dem Webspace, Fehlersuche – in [`COMMENTS.md`](../../COMMENTS.md).
+
+Kommen keine Mails an: `mailtest.php` – siehe `COMMENTS.md` → „Mailversand auf dem Webspace prüfen“.
 
 ## Antworten
 
