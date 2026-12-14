@@ -29,8 +29,10 @@ Beispiel ifsmb.de: Endpunkt `https://deadfalkon.de/formsubmit/`.
 php _server/comment/test_endpoint.php
 ```
 
-Startet das Skript mit einer Test-Konfiguration in einem temporären Ordner und prüft alle Regeln (20 Fälle). Mehr – Browser-Test, Test von Hand, Prüfen auf dem Webspace, Fehlersuche – in [`COMMENTS.md`](../../COMMENTS.md).
+Startet das Skript mit einer Test-Konfiguration in einem temporären Ordner und prüft alle Regeln und den Versand über `mail()` mit nachgebautem sendmail und per SMTP gegen einen nachgebauten Mailserver (40 Fälle). Mehr – Browser-Test, Test von Hand, Prüfen auf dem Webspace, Fehlersuche – in [`COMMENTS.md`](../../COMMENTS.md).
+
+Kommen keine Mails an: `mailtest.php` – siehe `COMMENTS.md` → „Mailversand auf dem Webspace prüfen“.
 
 ## Antworten
 
-`{"ok": true}` oder `{"ok": false, "error": …}` mit `origin`, `invalid`, `too_fast`, `expired`, `email`, `spam`, `rate_limited`, `server`. `assets/js/comment.js` zeigt bei `rate_limited` einen eigenen Hinweis, sonst einen allgemeinen mit Verweis auf GitHub.
+`{"ok": true}` oder `{"ok": false, "error": …}` mit `origin`, `invalid`, `too_fast`, `expired`, `email`, `spam`, `rate_limited`, `mail` (Versand über `mail()` oder SMTP fehlgeschlagen – Grund in `data/error.log`; geht `mail()` auf dem Webspace nicht: `transport: "smtp"`, siehe `COMMENTS.md`), `server`. `assets/js/comment.js` zeigt bei `rate_limited` einen eigenen Hinweis, sonst einen allgemeinen mit Verweis auf GitHub.

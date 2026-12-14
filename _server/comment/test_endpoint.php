@@ -14,6 +14,7 @@ $origin = 'https://example.org';
 $dir = sys_get_temp_dir() . '/comment-endpoint-test-' . bin2hex(random_bytes(4));
 mkdir($dir, 0700, true);
 copy(__DIR__ . '/comment.php', $dir . '/index.php');
+copy(__DIR__ . '/mailtest.php', $dir . '/mailtest.php');
 file_put_contents($dir . '/config.php', '<?php return ' . var_export([
     'to' => 'empfang@example.org',
     'from' => 'website@example.org',
@@ -30,11 +31,21 @@ file_put_contents($dir . '/config.php', '<?php return ' . var_export([
 $sock = stream_socket_server('tcp://127.0.0.1:0');
 $port = (int) substr(strrchr(stream_socket_get_name($sock, false), ':'), 1);
 fclose($sock);
-// a string command (PHP 7.3 has no array form); `exec` so that proc_terminate stops the server, not a shell
-$server = proc_open('exec ' . escapeshellarg(PHP_BINARY) . " -S 127.0.0.1:$port -t " . escapeshellarg($dir),
-    [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
 $base = "http://127.0.0.1:$port/";
-for ($i = 0; $i < 50 && @file_get_contents($base . 'config.php') === false; $i++) { usleep(100000); }
+$server = null;
+// (re)starts PHP's built-in server; $ini = extra -d settings (sendmail_path can only be set at startup, like on the webspace)
+function start_server(array $ini = [])
+{
+    global $server, $dir, $port, $base;
+    if (is_resource($server)) { proc_terminate($server); proc_close($server); usleep(200000); }
+    $d = '';
+    foreach ($ini as $k => $v) { $d .= ' -d ' . escapeshellarg("$k=$v"); }
+    // a string command (PHP 7.3 has no array form); `exec` so that proc_terminate stops the server, not a shell
+    $server = proc_open('exec ' . escapeshellarg(PHP_BINARY) . $d . " -S 127.0.0.1:$port -t " . escapeshellarg($dir),
+        [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
+    for ($i = 0; $i < 50 && @file_get_contents($base . 'config.php') === false; $i++) { usleep(100000); }
+}
+start_server();
 
 function cleanup()
 {
@@ -149,6 +160,132 @@ list($s, $j) = comment($c);
 check('6. Nachricht in der Stunde: 429 „rate_limited“', $s === 429 && ($j['error'] ?? '') === 'rate_limited', [$s, $j]);
 check('genau 5 Mails verschickt', $mails() === 5, $mails());
 check('data/.htaccess sperrt den Ordner (Apache)', trim((string) @file_get_contents($dir . '/data/.htaccess')) === 'Require all denied');
+
+// ---- real mail() via sendmail (on the webspace: transport "mail") ----
+// fake sendmail programs: record arguments and mail, or fail
+$bin = $dir . '/bin';
+mkdir($bin);
+$record = $bin . '/sendmail-ok';
+file_put_contents($record, "#!/bin/sh\necho \"ARGS: \$*\" >> " . escapeshellarg($dir . '/sendmail.out') . "\ncat >> " . escapeshellarg($dir . '/sendmail.out') . "\nexit 0\n");
+$no_f = $bin . '/sendmail-no-f'; // like hosters that refuse a foreign envelope sender
+file_put_contents($no_f, "#!/bin/sh\ncase \"\$*\" in *-f*) cat > /dev/null; exit 1;; esac\necho \"ARGS: \$*\" >> " . escapeshellarg($dir . '/sendmail.out') . "\ncat >> " . escapeshellarg($dir . '/sendmail.out') . "\nexit 0\n");
+$broken = $bin . '/sendmail-broken';
+file_put_contents($broken, "#!/bin/sh\ncat > /dev/null\nexit 1\n");
+chmod($record, 0755); chmod($no_f, 0755); chmod($broken, 0755);
+$config = require $dir . '/config.php';
+$config['transport'] = 'mail';
+$config['rate_limit'] = 100;
+file_put_contents($dir . '/config.php', '<?php return ' . var_export($config, true) . ';');
+$out = function () use ($dir) { return (string) @file_get_contents($dir . '/sendmail.out'); };
+$errors = function () use ($dir) { return (string) @file_get_contents($dir . '/data/error.log'); };
+
+start_server(['sendmail_path' => $record . ' -t -i']);
+$x = solved(); $wait(); list($s, $j) = comment($x, ['message' => 'Über mail() verschickt.']);
+check('mail(): ok, mit Absender-Umschlag (-f)', $s === 200 && ($j['ok'] ?? false) === true && strpos($out(), '-fwebsite@example.org') !== false, [$s, $j, $out()]);
+check('mail(): Empfänger, Betreff (UTF-8), Text', strpos($out(), 'To: empfang@example.org') !== false && strpos($out(), 'Subject: =?UTF-8?B?') !== false
+    && strpos($out(), 'Über mail() verschickt.') !== false, $out());
+
+@unlink($dir . '/sendmail.out');
+start_server(['sendmail_path' => $no_f . ' -t -i']);
+$x = solved(); $wait(); list($s, $j) = comment($x);
+check('Hoster verbietet -f: zweiter Versuch ohne, ok', ($j['ok'] ?? false) === true && strpos($out(), 'ARGS: -t -i') !== false && strpos($out(), '-f') === false, [$j, $out()]);
+check('… und Fehlerprotokoll nennt den ersten Versuch', strpos($errors(), 'mail() with -f failed') !== false, $errors());
+
+@unlink($dir . '/data/error.log');
+start_server(['sendmail_path' => $broken . ' -t -i']);
+$x = solved(); $wait(); list($s, $j) = comment($x, ['email' => 'antwort@example.org', 'message' => 'Geheimer Text der Nachricht']);
+check('sendmail kaputt: 500 „mail“', $s === 500 && ($j['error'] ?? '') === 'mail', [$s, $j]);
+check('… Fehlerprotokoll mit PHP-Version und sendmail_path', strpos($errors(), 'mail() failed') !== false && strpos($errors(), 'sendmail_path=' . $broken) !== false && strpos($errors(), '-f…') === false, $errors());
+check('… ohne Nachricht und Adressen im Protokoll', strpos($errors(), 'Geheimer Text') === false && strpos($errors(), '@example.org') === false, $errors());
+list(, $j) = comment($x);
+check('… Aufgabe bleibt nutzbar (nicht verbraucht)', ($j['error'] ?? '') === 'mail', $j);
+
+
+// ---- transport "smtp": own login at a mail server (fake SMTP server in a second process) ----
+$smtp_log = $dir . '/smtp.out';
+$smtp_srv = $dir . '/bin/smtp-server.php';
+file_put_contents($smtp_srv, <<<'PHP'
+<?php
+// minimal SMTP server for the test: one connection after another; checks AUTH PLAIN against user "konto" / pass "geheim"
+list(, $port, $log) = $argv;
+$srv = stream_socket_server("tcp://127.0.0.1:$port", $errno, $errstr);
+while ($c = @stream_socket_accept($srv, 60)) {
+    $w = function ($l) use ($c) { fwrite($c, $l . "\r\n"); };
+    $w('220 fake ESMTP');
+    $data = false;
+    while (($l = fgets($c)) !== false) {
+        file_put_contents($log, $l, FILE_APPEND);
+        if ($data) { if ($l === ".\r\n") { $data = false; $w('250 queued'); } continue; }
+        $u = strtoupper(substr($l, 0, 4));
+        if ($u === 'EHLO') { $w('250-fake'); $w('250 AUTH PLAIN'); }
+        elseif ($u === 'AUTH') { $w(trim(substr($l, 11)) === base64_encode("\0konto\0geheim") ? '235 ok' : '535 5.7.8 bad credentials for konto@example.org'); }
+        elseif ($u === 'MAIL' || $u === 'RCPT') { $w('250 ok'); }
+        elseif ($u === 'DATA') { $data = true; $w('354 go'); }
+        elseif ($u === 'QUIT') { $w('221 bye'); break; }
+        else { $w('500 ?'); }
+    }
+    fclose($c);
+}
+PHP
+);
+$sock = stream_socket_server('tcp://127.0.0.1:0');
+$smtp_port = (int) substr(strrchr(stream_socket_get_name($sock, false), ':'), 1);
+fclose($sock);
+$smtp_proc = proc_open('exec ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($smtp_srv) . " $smtp_port " . escapeshellarg($smtp_log),
+    [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
+register_shutdown_function(function () use ($smtp_proc) { if (is_resource($smtp_proc)) { proc_terminate($smtp_proc); proc_close($smtp_proc); } });
+for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $smtp_port); $i++) { usleep(100000); }
+// writes the SMTP settings and restarts the server (OPcache would keep the old config.php for a while);
+// sendmail stays broken – SMTP must not need it
+$smtp_config = function (array $smtp) use ($dir, $broken) {
+    $c = require $dir . '/config.php';
+    $c['transport'] = 'smtp';
+    $c['smtp'] = $smtp;
+    file_put_contents($dir . '/config.php', '<?php return ' . var_export($c, true) . ';');
+    start_server(['sendmail_path' => $broken . ' -t -i']);
+};
+@unlink($dir . '/data/error.log');
+$smtp_config(['host' => '127.0.0.1', 'port' => $smtp_port, 'secure' => '', 'user' => 'konto', 'pass' => 'geheim', 'timeout' => 5]);
+$x = solved(); $wait(); list($s, $j) = comment($x, ['email' => 'antwort@example.org', 'message' => "Per SMTP – äöü\n.Zeile mit Punkt am Anfang"]);
+$talk = (string) @file_get_contents($smtp_log);
+check('smtp: ok, obwohl sendmail kaputt ist', $s === 200 && ($j['ok'] ?? false) === true, [$s, $j, $talk]);
+check('smtp: Anmeldung, Umschlag-Absender und Empfänger', strpos($talk, 'AUTH PLAIN ' . base64_encode("\0konto\0geheim")) !== false
+    && strpos($talk, 'MAIL FROM:<website@example.org>') !== false && strpos($talk, 'RCPT TO:<empfang@example.org>') !== false, $talk);
+check('smtp: Kopf (Date, Message-ID, To, Subject, Reply-To) und Text mit Umlauten', preg_match('/^Date: /m', $talk) && preg_match('/^Message-ID: <[0-9a-f]+@example\.org>/m', $talk)
+    && strpos($talk, "To: empfang@example.org\r\n") !== false && strpos($talk, 'Subject: =?UTF-8?B?') !== false
+    && strpos($talk, 'Reply-To: antwort@example.org') !== false && strpos($talk, "Per SMTP – äöü\r\n") !== false, $talk);
+check('smtp: Punkt am Zeilenanfang verdoppelt, Zeilenenden CRLF', strpos($talk, "\r\n..Zeile mit Punkt") !== false && !preg_match("/[^\r]\n/", $talk), $talk);
+
+$smtp_config(['host' => '127.0.0.1', 'port' => $smtp_port, 'secure' => '', 'user' => 'konto', 'pass' => 'falsch', 'timeout' => 5]);
+$x = solved(); $wait(); list($s, $j) = comment($x, ['message' => 'Geheimer Text der Nachricht']);
+check('smtp: falsches Passwort → 500 „mail“', $s === 500 && ($j['error'] ?? '') === 'mail', [$s, $j]);
+check('… Protokoll mit Grund (535), ohne Passwort, Adressen und Nachricht', strpos($errors(), 'smtp: AUTH: 535') !== false && strpos($errors(), 'falsch') === false
+    && strpos($errors(), '@') === false && strpos($errors(), 'Geheimer') === false, $errors());
+
+@unlink($dir . '/data/error.log');
+$smtp_config(['host' => '127.0.0.1', 'port' => 9, 'secure' => '', 'timeout' => 3]);
+$x = solved(); $wait(); list($s, $j) = comment($x);
+check('smtp: Server nicht erreichbar → „mail“, Protokoll „connect“', ($j['error'] ?? '') === 'mail' && strpos($errors(), 'smtp: connect') !== false, [$j, $errors()]);
+
+
+// ---- mailtest.php (check on the webspace) ----
+$mt = function (string $query = '') use ($base) { return (string) @file_get_contents($base . 'mailtest.php' . $query); };
+$c = require $dir . '/config.php';
+$c['smtp'] = ['host' => '127.0.0.1', 'port' => $smtp_port, 'secure' => '', 'user' => 'konto', 'pass' => 'geheim', 'timeout' => 5];
+$c['mailtest_key'] = 'schluessel123';
+file_put_contents($dir . '/config.php', '<?php return ' . var_export($c, true) . ';');
+start_server(['sendmail_path' => $broken . ' -t -f hoster@example.net']);
+@unlink($smtp_log);
+$o = $mt();
+check('mailtest: ohne Schlüssel nur Anzeige, nichts verschickt', strpos($o, 'Ohne Schlüssel') !== false && strpos($o, 'transport: smtp') !== false
+    && strpos((string) @file_get_contents($smtp_log), 'AUTH') === false, $o);
+check('mailtest: Funktionen aus index.php, keine Anfrage bearbeitet (kein JSON)', strpos($o, 'SMTP-Verbindung 127.0.0.1') !== false && strpos($o, '{"ok"') === false, $o);
+check('mailtest: Adressen maskiert (sendmail_path, from, Protokoll)', strpos($o, '…@example.net') !== false && strpos($o, 'hoster@') === false
+    && strpos($o, 'website@') === false, $o);
+check('mailtest: falscher Schlüssel → nichts verschickt', strpos($mt('?key=falsch'), 'Ohne Schlüssel') !== false && strpos((string) @file_get_contents($smtp_log), 'AUTH') === false);
+$o = $mt('?key=schluessel123');
+check('mailtest: mit Schlüssel → Testmail per SMTP', strpos($o, 'SMTP mit Anmeldung: verschickt ✓') !== false
+    && strpos((string) @file_get_contents($smtp_log), 'Subject: Mailtest ') !== false, [$o, @file_get_contents($smtp_log)]);
 
 echo "\n" . ($failed ? "✗ $failed Fälle fehlgeschlagen" : '✓ Alle Fälle bestanden') . ' (PHP ' . PHP_VERSION . ")\n";
 exit($failed ? 1 : 0);

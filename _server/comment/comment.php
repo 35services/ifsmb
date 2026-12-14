@@ -2,7 +2,7 @@
 /*
  * Comment endpoint for „💬 Frage oder Kommentar?“ (_includes/comment-button.html, assets/js/comment.js).
  * Runs on any PHP webspace (PHP 8; the code also still runs on 7.3, mail() or a log file for testing); no database, no third-party service.
- * Setup and testing: README.md next to this file. Settings (recipient, allowed origins, secret): config.php
+ * Setup and testing: README.md next to this file; checking mail on the webspace: mailtest.php. Settings (recipient, allowed origins, secret): config.php
  * (copy of config.example.php, never committed).
  *
  * Protocol (both requests cross-origin from the static site, answered with CORS headers for allowed origins only):
@@ -18,6 +18,9 @@
  */
 declare(strict_types=1);
 
+// mailtest.php only needs the functions (smtp_send …): they are declared when the file is compiled, so stop here
+if (defined('COMMENT_ENDPOINT_FUNCTIONS_ONLY')) { return; }
+
 $config = require __DIR__ . '/config.php';
 $config += [
     'to' => '',
@@ -32,7 +35,68 @@ $config += [
     'rate_limit' => 5,
     'max_links' => 3,
     'transport' => 'mail', // "mail" (PHP mail()) or "log" (append to data_dir/mail.log – for local tests)
+    'envelope_from' => true, // pass `from` as envelope sender (sendmail -f) – many hosters require it
+    // for transport "smtp": log in to a mail server directly (when the hoster's sendmail does not work)
+    'smtp' => [],            // ['host' => 'smtp.example.org', 'port' => 587, 'secure' => 'tls', 'user' => '…', 'pass' => '…', 'timeout' => 15]
 ];
+
+// Sends one mail over SMTP (secure: "tls" = STARTTLS, "ssl" = implicit TLS, "" = plain, only for tests)
+// → '' on success, otherwise a short reason (server reply without addresses)
+function smtp_send(array $smtp, string $from, string $to, string $data): string
+{
+    $smtp += ['host' => '', 'port' => 587, 'secure' => 'tls', 'user' => '', 'pass' => '', 'timeout' => 15, 'helo' => ''];
+    if ($smtp['host'] === '') { return 'smtp host missing'; }
+    $remote = ($smtp['secure'] === 'ssl' ? 'ssl://' : 'tcp://') . $smtp['host'] . ':' . (int) $smtp['port'];
+    $ctx = stream_context_create(['ssl' => ['peer_name' => $smtp['host'], 'verify_peer' => true, 'verify_peer_name' => true]]);
+    $fp = @stream_socket_client($remote, $errno, $errstr, (float) $smtp['timeout'], STREAM_CLIENT_CONNECT, $ctx);
+    if (!$fp) { return "connect $remote: $errstr ($errno)"; }
+    stream_set_timeout($fp, (int) $smtp['timeout']);
+    $clean = function (string $r) { return trim(preg_replace(['/\S+@\S+/', '/\s+/'], ['…', ' '], $r)); };
+    // reads a (multi-line) reply → [code, text]
+    $read = function () use ($fp) {
+        $text = '';
+        while (($line = fgets($fp, 1024)) !== false) {
+            $text .= $line;
+            if (strlen($line) < 4 || $line[3] !== '-') { break; }
+        }
+        return [(int) substr($text, 0, 3), $text];
+    };
+    $cmd = function (string $line, array $ok, string $what) use ($fp, $read, $clean) {
+        if ($line !== '') { fwrite($fp, $line . "\r\n"); }
+        list($code, $text) = $read();
+        return in_array($code, $ok, true) ? '' : "$what: " . ($code ?: 'no reply') . ' ' . $clean($text);
+    };
+    $helo = $smtp['helo'] !== '' ? $smtp['helo'] : (gethostname() ?: 'localhost');
+    $err = $cmd('', [220], 'greeting') ?: $cmd("EHLO $helo", [250], 'EHLO');
+    if ($err === '' && $smtp['secure'] === 'tls') {
+        $err = $cmd('STARTTLS', [220], 'STARTTLS');
+        if ($err === '' && !@stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) { $err = 'STARTTLS: handshake failed'; }
+        if ($err === '') { $err = $cmd("EHLO $helo", [250], 'EHLO after STARTTLS'); }
+    }
+    if ($err === '' && $smtp['user'] !== '') {
+        $err = $cmd('AUTH PLAIN ' . base64_encode("\0" . $smtp['user'] . "\0" . $smtp['pass']), [235], 'AUTH');
+    }
+    if ($err === '') { $err = $cmd("MAIL FROM:<$from>", [250], 'MAIL FROM'); }
+    if ($err === '') { $err = $cmd("RCPT TO:<$to>", [250, 251], 'RCPT TO'); }
+    if ($err === '') { $err = $cmd('DATA', [354], 'DATA'); }
+    if ($err === '') {
+        // CRLF line endings, dot-stuffing (RFC 5321 4.5.2)
+        $data = preg_replace('/^\./m', '..', preg_replace('/\r?\n/', "\r\n", $data));
+        $err = $cmd($data . "\r\n.", [250], 'message');
+    }
+    @fwrite($fp, "QUIT\r\n");
+    fclose($fp);
+    return $err;
+}
+
+// Writes a line to data_dir/error.log – only technical details, never the message or addresses
+function log_error(array $config, string $what)
+{
+    $last = strpos($what, 'mail()') === 0 ? error_get_last() : null;
+    @file_put_contents($config['data_dir'] . '/error.log', date('c') . ' ' . $what
+        . ($last ? ' | ' . preg_replace('/\s+/', ' ', $last['message']) : '')
+        . ' | PHP ' . PHP_VERSION . ' | sendmail_path=' . preg_replace('/\S+@\S+/', '…', (string) ini_get('sendmail_path')) . "\n", FILE_APPEND | LOCK_EX);
+}
 
 function respond(int $status, array $body)
 {
@@ -189,12 +253,33 @@ $headers = [
 if ($email !== '') { $headers[] = 'Reply-To: ' . header_value($email); }
 $encoded_subject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
 
-if ($config['transport'] === 'log') {
+if ($config['transport'] === 'smtp') {
+    $data = 'Date: ' . date('r') . "\r\n"
+        . 'Message-ID: <' . bin2hex(random_bytes(12)) . '@' . (substr(strrchr($config['from'], '@'), 1) ?: 'localhost') . ">\r\n"
+        . 'To: ' . header_value($config['to']) . "\r\n"
+        . "Subject: $encoded_subject\r\n" . implode("\r\n", $headers) . "\r\n\r\n" . $body;
+    $err = smtp_send((array) $config['smtp'], $config['from'], $config['to'], $data);
+    if ($err !== '') { log_error($config, 'smtp: ' . $err); fail('mail', 500); }
+    $sent = true;
+} elseif ($config['transport'] === 'log') {
     $sent = file_put_contents($config['data_dir'] . '/mail.log',
         '=== ' . date('c') . "\nTo: " . $config['to'] . "\nSubject: $subject\n" . implode("\n", $headers) . "\n\n" . $body . "\n",
         FILE_APPEND | LOCK_EX) !== false;
 } else {
-    $sent = mail($config['to'], $encoded_subject, $body, implode("\r\n", $headers));
+    // with envelope sender first (if configured and a valid address), then once without
+    $from_ok = filter_var($config['from'], FILTER_VALIDATE_EMAIL) !== false;
+    $sent = false;
+    if ($config['envelope_from'] && $from_ok) {
+        error_clear_last();
+        $sent = @mail($config['to'], $encoded_subject, $body, implode("\r\n", $headers), '-f' . $config['from']);
+        if (!$sent) { log_error($config, 'mail() with -f failed'); }
+    }
+    if (!$sent) {
+        error_clear_last();
+        $sent = @mail($config['to'], $encoded_subject, $body, implode("\r\n", $headers));
+        if (!$sent) { log_error($config, 'mail() failed'); }
+    }
+    if (!$sent) { fail('mail', 500); }
 }
 if (!$sent) { fail('server', 500); }
 

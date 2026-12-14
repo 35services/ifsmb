@@ -234,7 +234,7 @@ Stand: 11.12.2026
 
 | Was | Version | Benutzt von | Hinweis |
 |---|---|---|---|
-| PHP mit `mail()` | 8 (auf dem Webspace 8.3.37, lokal 8.5.10 getestet) | `_server/comment/comment.php` – Kommentar-Formular „💬 Frage oder Kommentar?“ | keine Pakete, keine Datenbank, nur PHP-Bordmittel (`hash_hmac`, `random_bytes`, `mail`). Läuft auf einem eigenen Webspace, nicht auf GitHub Pages; Adresse in `_config.yml` → `comments.endpoint`. Einrichten, Testen, Entfernen: `COMMENTS.md` und `_server/comment/README.md`. Ohne Endpunkt bietet das Fenster nur GitHub an. **Tests:** `_server/comment/test_endpoint.php` (Workflow „Prüfen“) und `_tests/e2e/comment.test.js` (E2E, ohne `php` übersprungen) nutzen in CI das auf `ubuntu-latest` vorinstallierte PHP – ⚠️ Version nicht festgelegt, steht im Log |
+| PHP mit `mail()` oder SMTP (`openssl`-Erweiterung für STARTTLS/TLS) | 8 (auf dem Webspace 8.3.37, lokal 8.5.10 getestet) | `_server/comment/comment.php` – Kommentar-Formular „💬 Frage oder Kommentar?“ | keine Pakete, keine Datenbank, nur PHP-Bordmittel (`hash_hmac`, `random_bytes`, `mail`). Läuft auf einem eigenen Webspace, nicht auf GitHub Pages; Adresse in `_config.yml` → `comments.endpoint`. Einrichten, Testen, Entfernen: `COMMENTS.md` und `_server/comment/README.md`. Ohne Endpunkt bietet das Fenster nur GitHub an. **Tests:** `_server/comment/test_endpoint.php` (Workflow „Prüfen“) und `_tests/e2e/comment.test.js` (E2E, ohne `php` übersprungen) nutzen in CI das auf `ubuntu-latest` vorinstallierte PHP – ⚠️ Version nicht festgelegt, steht im Log |
 
 ## Offene Punkte
 
