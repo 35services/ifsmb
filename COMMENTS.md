@@ -45,7 +45,7 @@ Ohne JavaScript (oder ohne `fetch`/`crypto.subtle`) bleibt das Formular ausgeble
 | `_data/i18n/*.yml` → `comment.*` | Texte auf Deutsch, Englisch, Französisch |
 | `impressum/index.md` (`#kommentare`) | Datenschutz |
 
-Seiten ohne `uuid` (Übersichten), Weiterleitungen und verschlüsselte Seiten bekommen keinen Knopf; `comments: false` im Front Matter blendet ihn auf einer Seite aus.
+Der Knopf steht direkt unter dem Inhalt, über den „Verbindungen“, und ist so breit wie der Text: `_includes/verbindungen.html` bindet ihn ein (`inline=true`); auf Seiten ohne „Verbindungen“ (einfache Textseiten) setzt ihn `_layouts/default.html` unter den Inhalt – nie doppelt. Seiten ohne `uuid` (Übersichten), Weiterleitungen und verschlüsselte Seiten bekommen keinen Knopf; `comments: false` im Front Matter blendet ihn auf einer Seite aus.
 
 ## Spamschutz im Einzelnen
 

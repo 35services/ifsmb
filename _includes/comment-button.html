@@ -8,7 +8,9 @@
     proof-of-work challenge against spam. The form needs JavaScript and stays hidden without it.
   - GitHub: a new issue in site.repository, prefilled with the page address, type and uuid (public, needs an account).
   Without JS the button links to the GitHub issue. Described in the Impressum under Datenschutz (#kommentare).
-  Params: page, narrow (true/false).
+  Placed between the content and „Verbindungen“: _includes/verbindungen.html includes it with inline=true (inside the
+  page's own container); _layouts/default.html adds it below the content only on pages without „Verbindungen“.
+  Params: page, narrow (true/false), inline (true = no own container).
 {%- endcomment -%}
 {%- assign cm_p = include.page -%}
 {%- assign cm_endpoint = site.comments.endpoint | default: "" | strip -%}
@@ -23,8 +25,8 @@
 {%- assign cm_issue_body = "comment.issue_body" | t: "url", cm_url, "type", cm_type, "uuid", cm_p.uuid -%}
 {%- capture cm_issue -%}https://github.com/{{ site.repository }}/issues/new?title={{ cm_issue_title | url_encode }}&body={{ cm_issue_body | url_encode }}{%- endcapture -%}
 {%- endif -%}
-<div class="container comment-box{% if include.narrow %} narrow{% endif %}" data-pagefind-ignore>
-  <a class="btn btn-small abo-open" href="{% if cm_issue %}{{ cm_issue }}{% else %}#comment{% endif %}" data-abo="comment" aria-haspopup="dialog" data-i18n="comment.button">{{ "comment.button" | t }}</a>
+<div class="{% if include.inline %}comment-box comment-inline{% else %}container comment-box{% if include.narrow %} narrow{% endif %}{% endif %}" data-pagefind-ignore>
+  <a class="btn abo-open comment-open" href="{% if cm_issue %}{{ cm_issue }}{% else %}#comment{% endif %}" data-abo="comment" aria-haspopup="dialog" data-i18n="comment.button">{{ "comment.button" | t }}</a>
   <dialog class="abo-dialog comment-dialog" id="comment" aria-labelledby="comment-title">
     <form method="dialog" class="abo-close-form"><button class="abo-close" aria-label="{{ 'common.close' | t }}" data-i18n-attr="aria-label:common.close">×</button></form>
     <h2 id="comment-title" data-i18n="comment.title" data-i18n-params="{{ "name" | i18n_params: cm_title }}">{{ "comment.title" | t: "name", cm_title }}</h2>
