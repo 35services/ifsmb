@@ -13,6 +13,13 @@ uuid: 199024e9-d72f-4d21-8acd-c740de5bfbae
 - Rechtssicherheit fehlt
 - AG Handout für alle AG Leiter fehlt
 - Krankheit/Ausfall der Kinder
+  - Wir können nicht wissen ob Krankheit oder andere Gründe
+  - Wir wissen nur "jemand ist nicht da" 
+
+>Kinder die nicht zur AG kommen, weil Sie krank sind, werden bei Ihnen auf der Liste markiert. Die Meldung für Kinder die Krank und nicht im Hort sind, werden über das Sekretariat abgewickelt. Sie brauchen das erstmal nur auf der Anmeldeliste notieren.
+
+
+
 - Zusammenarbeit mit der Schule
   - wann müssen die Listen der Kinder übergeben werden wegen der Zeugnisse?
   - Wer hat die Hoheit über die Anwesenheit
