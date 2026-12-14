@@ -10,8 +10,11 @@ uuid: 199024e9-d72f-4d21-8acd-c740de5bfbae
 ---
 
 - derzeitige Anmeldezettel sind schon lange nicht mehr aktuell
-- Rechtssicherheit fehlt
-- AG Handout für alle AG Leiter fehlt
+- (Rechts)sicherheit fehlt
+- was passiert wenn die AG Leitung mal nicht kann ausfällt 
+  - Hort Kinder?
+  - Nicht-Hort-Kinder?
+- AG Handout für alle AG Leiter fehlt, ist wohl in Bearbeitung
 - Krankheit/Ausfall der Kinder
   - Wir können nicht wissen ob Krankheit oder andere Gründe
   - Wir wissen nur "jemand ist nicht da" 
