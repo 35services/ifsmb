@@ -7,6 +7,7 @@ event_tag: matrix
 team: [falko-richter]
 part_of: [vorstand-beim-vow]
 personal: true
+social_media_preview_image: /assets/images/projekte/matrix/01-social.jpg
 uuid: cd13679e-4541-4b9d-973e-401bf5b2fdef
 ---
 
@@ -72,3 +73,6 @@ uuid: cd13679e-4541-4b9d-973e-401bf5b2fdef
 > - https://github.com/spantaleev/matrix-docker-ansible-deploy das hier nimmt der VOW. Das war zumindest bis vor wenigen Monaten immer noch viel zu oft outdated
 > - https://github.com/element-hq/synapse/releases?page=6
 > - unser VOW Server hat mehrere CVE-Schwächen, die immer noch aktiv sind
+
+![Screenshot](/assets/images/projekte/matrix/01.jpg)
+{: .gallery}
