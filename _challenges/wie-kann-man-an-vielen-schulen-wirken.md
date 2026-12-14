@@ -28,6 +28,8 @@ Besides the work at schools, I'm also open to a day job as a manager. This is ho
 
 **A servant leader.** I see my job as a manager as working for my team, not the other way round: clearing the way, getting people what they need, and making sure their work is seen. The people doing the work know best what is in their way, so I listen first and then help to remove it.
 
+**In-person person** I like to to to offices and value the real interactions with my colleagues. At the same time I am a great person to have online meetings with because I have a great audio setup, multi monitor... because a great setup mostly benefits the others. I can attend meetings and take notes at the same time. I've learned that bad audio from peers destroys a remote atmosphere. I worked amazingly with my UK based iOS colleage while going to the office at Wayfair for 4 days a week.
+
 **Close to the details.** I like to go into detail, and I don't think that contradicts trust. Knowing how things work – down to how a 3MF file is built inside or why a slicer crashes – lets me ask the right questions, judge risks honestly and help when someone is stuck. I use that knowledge to support people, not to take their work out of their hands. I love data, and I might be a bit of an overthinker – the upside is that I notice early when something is off, in a system or in a team, and can raise it while it is still small and easy to fix together.
 
 **Trust in the people around me.** Good things happen when people are trusted with real responsibility. In the [3D printing club at the KTG]({{ '/projects/3d-druck-ag-ktg/' | relative_url }}) I share the lead with [Gregor]({{ '/team/gregor-dill/' | relative_url }}), and the children themselves looked for sponsors, kept the cash book and worked out what a vehicle costs ([first year]({{ '/projects/ktg-ag-jahr-1/' | relative_url }})). Trust comes first; checking in and helping come with it.
@@ -95,4 +97,3 @@ How I see myself against the competencies typically expected of a first-line sof
 | Own my development | This page, the board role, coaching | good |
 | Propose improvements with success metrics | I love data; few documented examples with a success metric defined up front yet | growing |
 | Give and seek feedback upward and sideways | A long history of giving feedback to the board of directors as a member: sticking to facts, in personal conversations wherever possible, followed by a written summary, and a heads-up before anything comes as a surprise. Asking for feedback on my own work is less documented yet | good |
-
