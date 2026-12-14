@@ -15,6 +15,7 @@ uuid: 6335ecb7-5aa3-4d5d-a9aa-0e2bb0879f18
 - Ein [Flik Wing von alightwing](https://alightwing.com/)
 - be Kickstater [unterstützt](https://www.kickstarter.com/projects/164488684/mini-fpv-airframe-kit-thinkflight-rctestflight)
 - spannend: [community build](https://alightwing.com/community/share-your-build/adaae942-2386-4229-acb2-1922e6f1a3fc)
+- [Build video](https://www.youtube.com/watch?v=PPjt6WL128I)
 
 >  Matek F405 Wing V2. In retrospect, I should’ve just gone for a newer, lighter dedicated 2S FC. Could’ve shaved a few precious grams; But! At any rate, it was a fun build and it flies like a champ. Still need to do a little fine tuning on the pids, but overall it makes for fun flying and smooth video. And it can take quite a beating, lol. I’ve hit a few trees and still cookin
 > 
