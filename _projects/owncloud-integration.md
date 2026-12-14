@@ -1,5 +1,5 @@
 ---
-title: "Nextcloud Integration "
+title: "Nextcloud (Kalender) Integration"
 status: aktuell
 start: 2026-12-08
 period: seit 2026
@@ -11,13 +11,17 @@ image: /assets/images/projekte/owncloud-integration/02.jpg
 social_media_preview_image: /assets/images/projekte/owncloud-integration/02-social.jpg
 uuid: a4838665-2f30-414f-83fc-fcda003ac7f0
 ---
+Es ist wohl nicht ganz klar ob und wie man den Nextcloud Kalender in seine Geräte integrieren kann. Wir wollen die Option haben, die nextcloud Kalender im der Kalender App neben den privaten Kalendern zu nutzen.
+
+Das Kalender Thema ist sehr umfangreich, es kann sein, dass diese Seite sich am Ende nur auf die Kalender Integration bezieht und weitere Dokumente andere Integrationen beleuchten.
 
 - [x] nextcloud calendar app
-  - [x] Kalender abonnieren?
-  - [x] android
+  - funktioniert, ist aber eine separate App
+- [x] Kalender abonnieren?
+  - [x] Android ("Google Calendar")
   - [x] ios
-  - [ ] macOSX
-  -  link zum opentalk nicht in die Location! dann kann man nicht klicken
+  - [x] macOSX
+-  _Notiz:_ link zum opentalk nicht in die Location! dann kann man nicht klicken
 - [ ] markdown statt Open Document (wenn möglich)
   -  Protokolle `md`! wie bei den team Treffen
   -  wegen Bilder oder Tabellen rein müssen, dann Open Document
