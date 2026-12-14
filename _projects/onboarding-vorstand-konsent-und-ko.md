@@ -22,6 +22,10 @@ uuid: 294da4ef-93ce-4b3a-924a-f9a4140bb2cf
   - "walking skeleton"
   - Schnittstellen werden unterbelichtet
   - Vorsicht: Statik, Dokumentation ist sofort out of date
+- Selbstorganisationsmodelle
+  - Soziokratie
+  - Holokratie
+  - von [reinventingorganizations.com/](https://www.reinventingorganizations.com/)
 
 ![Screenshot vom Kurs](/assets/images/projekte/onboarding-vorstand-konsent-und-ko/01.jpg)
 {: .gallery}
