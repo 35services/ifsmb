@@ -7,6 +7,7 @@ event_tag: matrix
 team: [falko-richter]
 part_of: [vorstand-beim-vow]
 personal: true
+social_media_preview_image: /assets/images/projekte/matrix/01-social.jpg
 uuid: cd13679e-4541-4b9d-973e-401bf5b2fdef
 ---
 
@@ -64,11 +65,14 @@ uuid: cd13679e-4541-4b9d-973e-401bf5b2fdef
 > - https://matrixmas.fablabchemnitz.de/ (Authentication Service Provider mit OIDC/LDAP/QR Code Login)
 > - https://element.fablabchemnitz.de/ (Element Web)
 > - https://matrixadmin.fablabchemnitz.de/login (element Server Suite zur Administration/allgemeine Übersicht) - Zugang nur im VPN/internen Netz
-> - 
+
 > - Installation ist seit jeher klassisch ohne sämtliche Container oder Verteilung auf x verschiedene Server. Das erlaubt eine gute Übersicht über Configs und lässt sich seit vielen Jahren super updaten ohne großen Aufwand. Ich konnte bis auf wenige Ausnahmen jedes Release sofort installieren.
-> - 
+
 > - Im Hintergrund hab ich diverse Cronjobs laufen, um PSQL-Scripts bzw. API-Requests laufen zu lassen - für Monitoring, Cleanup, etc.
 > - beim VOW ist irgendso eine externe Abhängigkeit noch drin, soweit ich weiß
 > - https://github.com/spantaleev/matrix-docker-ansible-deploy das hier nimmt der VOW. Das war zumindest bis vor wenigen Monaten immer noch viel zu oft outdated
 > - https://github.com/element-hq/synapse/releases?page=6
 > - unser VOW Server hat mehrere CVE-Schwächen, die immer noch aktiv sind
+
+![Screenshot](/assets/images/projekte/matrix/01.jpg)
+{: .gallery}
