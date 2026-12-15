@@ -23,3 +23,7 @@ Wir haben einen ersten Auftrag:
 
 ![Geslictes Toy](/assets/images/news/es-wird-weiter-gedruckt/03.jpg)
 {: .gallery}
+
+Interessanterweise ist [makerworld.com/en/models/2416090-fidget-star](https://makerworld.com/en/models/2416090-fidget-star) sehr viel schneller.
+
+![2416090-fidget-star](/assets/dateien/news/es-wird-weiter-gedruckt/2416090-fidget-star.3mf)
