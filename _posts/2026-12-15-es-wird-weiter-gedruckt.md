@@ -19,11 +19,13 @@ Wir haben einen ersten Auftrag:
 105gr pro pro
 ```
 
+Ich habe [makerworld.com/en/models/1755208-my-10-star-fidget-design](https://makerworld.com/en/models/1755208-my-10-star-fidget-design#profileId-1866474) gefunden.
+
 ![10_STAR_FIDGET_TOY](/assets/dateien/news/es-wird-weiter-gedruckt/10-star-fidget-toy.3mf)
 
 ![Geslictes Toy](/assets/images/news/es-wird-weiter-gedruckt/03.jpg)
 {: .gallery}
 
-Interessanterweise ist [makerworld.com/en/models/2416090-fidget-star](https://makerworld.com/en/models/2416090-fidget-star) sehr viel schneller.
+Interessanterweise ist [makerworld.com/en/models/2416090-fidget-star](https://makerworld.com/en/models/2416090-fidget-star) sehr viel schneller im Druck.
 
 ![2416090-fidget-star](/assets/dateien/news/es-wird-weiter-gedruckt/2416090-fidget-star.3mf)
