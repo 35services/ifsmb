@@ -219,6 +219,7 @@ while ($c = @stream_socket_accept($srv, 60)) {
         $u = strtoupper(substr($l, 0, 4));
         if ($u === 'EHLO') { $w('250-fake'); $w('250 AUTH PLAIN'); }
         elseif ($u === 'AUTH') { $w(trim(substr($l, 11)) === base64_encode("\0konto\0geheim") ? '235 ok' : '535 5.7.8 bad credentials for konto@example.org'); }
+        elseif ($u === 'RCPT' && strpos($l, 'abgelehnt@') !== false) { $w('550 5.1.1 no such user abgelehnt@example.org'); }
         elseif ($u === 'MAIL' || $u === 'RCPT') { $w('250 ok'); }
         elseif ($u === 'DATA') { $data = true; $w('354 go'); }
         elseif ($u === 'QUIT') { $w('221 bye'); break; }
@@ -237,9 +238,10 @@ register_shutdown_function(function () use ($smtp_proc) { if (is_resource($smtp_
 for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $smtp_port); $i++) { usleep(100000); }
 // writes the SMTP settings and restarts the server (OPcache would keep the old config.php for a while);
 // sendmail stays broken – SMTP must not need it
-$smtp_config = function (array $smtp) use ($dir, $broken) {
+$smtp_config = function (array $smtp, $to = 'empfang@example.org') use ($dir, $broken) {
     $c = require $dir . '/config.php';
     $c['transport'] = 'smtp';
+    $c['to'] = $to;
     $c['smtp'] = $smtp;
     file_put_contents($dir . '/config.php', '<?php return ' . var_export($c, true) . ';');
     start_server(['sendmail_path' => $broken . ' -t -i']);
@@ -266,6 +268,29 @@ check('… Protokoll mit Grund (535), ohne Passwort, Adressen und Nachricht', st
 $smtp_config(['host' => '127.0.0.1', 'port' => 9, 'secure' => '', 'timeout' => 3]);
 $x = solved(); $wait(); list($s, $j) = comment($x);
 check('smtp: Server nicht erreichbar → „mail“, Protokoll „connect“', ($j['error'] ?? '') === 'mail' && strpos($errors(), 'smtp: connect') !== false, [$j, $errors()]);
+
+// several recipients ('to' as list or comma-separated): one RCPT TO each, all in "To:"; one rejected → still sent
+$ok_smtp = ['host' => '127.0.0.1', 'port' => $smtp_port, 'secure' => '', 'user' => 'konto', 'pass' => 'geheim', 'timeout' => 5];
+@unlink($smtp_log); @unlink($dir . '/data/error.log');
+$smtp_config($ok_smtp, ['empfang@example.org', 'zweite@example.org', 'EMPFANG@example.org', 'keine-adresse']);
+$x = solved(); $wait(); list($s, $j) = comment($x);
+$talk = (string) @file_get_contents($smtp_log);
+check('smtp: Liste → ein RCPT TO je gültiger Adresse, doppelte und ungültige weg', $s === 200 && substr_count($talk, 'RCPT TO:') === 2
+    && strpos($talk, 'RCPT TO:<zweite@example.org>') !== false && strpos($talk, "To: empfang@example.org, zweite@example.org\r\n") !== false, [$s, $j, $talk]);
+@unlink($smtp_log);
+$smtp_config($ok_smtp, 'empfang@example.org, abgelehnt@example.org');
+$x = solved(); $wait(); list($s, $j) = comment($x);
+$talk = (string) @file_get_contents($smtp_log);
+check('smtp: kommagetrennt, eine Adresse abgelehnt → trotzdem verschickt', $s === 200 && substr_count($talk, 'RCPT TO:') === 2
+    && strpos($talk, "\r\n.\r\n") !== false, [$s, $j, $talk]);
+check('… Protokoll „1 of 2 recipients rejected“, ohne Adressen', strpos($errors(), '1 of 2 recipients rejected') !== false && strpos($errors(), '@') === false, $errors());
+$smtp_config($ok_smtp, 'abgelehnt@example.org');
+$x = solved(); $wait(); list($s, $j) = comment($x);
+check('smtp: einzige Adresse abgelehnt → 500 „mail“', $s === 500 && ($j['error'] ?? '') === 'mail' && strpos($errors(), 'RCPT TO: 550') !== false, [$s, $j, $errors()]);
+$smtp_config($ok_smtp, 'keine-adresse');
+$x = solved(); $wait(); list($s, $j) = comment($x);
+check('keine gültige Empfängeradresse → 500 „server“, Protokoll', $s === 500 && ($j['error'] ?? '') === 'server' && strpos($errors(), 'no valid recipient') !== false, [$s, $j, $errors()]);
+$smtp_config($ok_smtp, 'empfang@example.org');
 
 
 // ---- mailtest.php (check on the webspace) ----

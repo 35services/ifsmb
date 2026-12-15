@@ -32,7 +32,7 @@ if (defined('COMMENT_ENDPOINT_FUNCTIONS_ONLY')) { return; }
 
 $config = require __DIR__ . '/config.php';
 $config += [
-    'to' => '',
+    'to' => '',              // one address, several separated by commas, or a list (see recipients())
     'from' => '',
     'subject_prefix' => 'Kommentar: ',
     'allowed_origins' => [],
@@ -51,10 +51,26 @@ $config += [
     'pending_days' => 60,    // unapproved comments are deleted after this many days            // ['host' => 'smtp.example.org', 'port' => 587, 'secure' => 'tls', 'user' => '…', 'pass' => '…', 'timeout' => 15]
 ];
 
-// Sends one mail over SMTP (secure: "tls" = STARTTLS, "ssl" = implicit TLS, "" = plain, only for tests)
-// → '' on success, otherwise a short reason (server reply without addresses)
-function smtp_send(array $smtp, string $from, string $to, string $data): string
+// `to` in config.php: one address, several separated by commas, or a list → the valid addresses, each once
+function recipients($to): array
 {
+    $out = [];
+    foreach (is_array($to) ? $to : explode(',', (string) $to) as $address) {
+        $address = trim((string) $address);
+        if ($address === '' || filter_var($address, FILTER_VALIDATE_EMAIL) === false) { continue; }
+        if (!in_array(strtolower($address), array_map('strtolower', $out), true)) { $out[] = $address; }
+    }
+    return $out;
+}
+
+// Sends one mail over SMTP (secure: "tls" = STARTTLS, "ssl" = implicit TLS, "" = plain, only for tests)
+// to one or more recipients (see recipients()): one RCPT TO each; it is sent if at least one is accepted,
+// $rejected counts the others. → '' on success, otherwise a short reason (server reply without addresses)
+function smtp_send(array $smtp, string $from, $to, string $data, ?int &$rejected = null): string
+{
+    $rejected = 0;
+    $to = recipients($to);
+    if (!$to) { return 'no valid recipient'; }
     $smtp += ['host' => '', 'port' => 587, 'secure' => 'tls', 'user' => '', 'pass' => '', 'timeout' => 15, 'helo' => ''];
     if ($smtp['host'] === '') { return 'smtp host missing'; }
     $remote = ($smtp['secure'] === 'ssl' ? 'ssl://' : 'tcp://') . $smtp['host'] . ':' . (int) $smtp['port'];
@@ -88,7 +104,14 @@ function smtp_send(array $smtp, string $from, string $to, string $data): string
         $err = $cmd('AUTH PLAIN ' . base64_encode("\0" . $smtp['user'] . "\0" . $smtp['pass']), [235], 'AUTH');
     }
     if ($err === '') { $err = $cmd("MAIL FROM:<$from>", [250], 'MAIL FROM'); }
-    if ($err === '') { $err = $cmd("RCPT TO:<$to>", [250, 251], 'RCPT TO'); }
+    if ($err === '') {
+        $first = '';
+        foreach ($to as $rcpt) {
+            $e = $cmd("RCPT TO:<$rcpt>", [250, 251], 'RCPT TO');
+            if ($e !== '') { $rejected++; $first = $first ?: $e; }
+        }
+        if ($rejected === count($to)) { $err = $first; }
+    }
     if ($err === '') { $err = $cmd('DATA', [354], 'DATA'); }
     if ($err === '') {
         // CRLF line endings, dot-stuffing (RFC 5321 4.5.2)
@@ -403,6 +426,9 @@ if ($publish) {
 } else {
     $body = "Darf veröffentlicht werden: nein\n\n" . $body;
 }
+$to_list = recipients($config['to']);
+if (!$to_list) { log_error($config, 'no valid recipient in config "to"'); fail('server', 500); }
+$to_header = implode(', ', array_map('header_value', $to_list));
 $headers = [
     'MIME-Version: 1.0',
     'Content-Type: text/plain; charset=UTF-8',
@@ -415,14 +441,15 @@ $encoded_subject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
 if ($config['transport'] === 'smtp') {
     $data = 'Date: ' . date('r') . "\r\n"
         . 'Message-ID: <' . bin2hex(random_bytes(12)) . '@' . (substr(strrchr($config['from'], '@'), 1) ?: 'localhost') . ">\r\n"
-        . 'To: ' . header_value($config['to']) . "\r\n"
+        . 'To: ' . $to_header . "\r\n"
         . "Subject: $encoded_subject\r\n" . implode("\r\n", $headers) . "\r\n\r\n" . $body;
-    $err = smtp_send((array) $config['smtp'], $config['from'], $config['to'], $data);
+    $err = smtp_send((array) $config['smtp'], $config['from'], $to_list, $data, $rejected);
     if ($err !== '') { log_error($config, 'smtp: ' . $err); fail('mail', 500); }
+    if ($rejected) { log_error($config, "smtp: $rejected of " . count($to_list) . ' recipients rejected (RCPT TO)'); }
     $sent = true;
 } elseif ($config['transport'] === 'log') {
     $sent = file_put_contents($config['data_dir'] . '/mail.log',
-        '=== ' . date('c') . "\nTo: " . $config['to'] . "\nSubject: $subject\n" . implode("\n", $headers) . "\n\n" . $body . "\n",
+        '=== ' . date('c') . "\nTo: " . $to_header . "\nSubject: $subject\n" . implode("\n", $headers) . "\n\n" . $body . "\n",
         FILE_APPEND | LOCK_EX) !== false;
 } else {
     // with envelope sender first (if configured and a valid address), then once without
@@ -430,12 +457,12 @@ if ($config['transport'] === 'smtp') {
     $sent = false;
     if ($config['envelope_from'] && $from_ok) {
         error_clear_last();
-        $sent = @mail($config['to'], $encoded_subject, $body, implode("\r\n", $headers), '-f' . $config['from']);
+        $sent = @mail($to_header, $encoded_subject, $body, implode("\r\n", $headers), '-f' . $config['from']);
         if (!$sent) { log_error($config, 'mail() with -f failed'); }
     }
     if (!$sent) {
         error_clear_last();
-        $sent = @mail($config['to'], $encoded_subject, $body, implode("\r\n", $headers));
+        $sent = @mail($to_header, $encoded_subject, $body, implode("\r\n", $headers));
         if (!$sent) { log_error($config, 'mail() failed'); }
     }
     if (!$sent) { fail('mail', 500); }

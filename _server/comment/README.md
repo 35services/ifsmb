@@ -18,7 +18,7 @@ Alles auf dem eigenen Server, kein Captcha-Anbieter:
 Beispiel ifsmb.de: Endpunkt `https://deadfalkon.de/formsubmit/`.
 
 1. Auf den Webspace in den Ordner `/formsubmit/` kopieren: `comment.php` **als `index.php`** (dann ist die Ordner-Adresse der Endpunkt) und `config.example.php` als `config.php`.
-2. `config.php` ausfüllen: Empfänger `to`, Absender `from` (eine Adresse der eigenen Domain des Webspace, sonst landen die Mails im Spam), `allowed_origins` (`['https://ifsmb.de']`), `secret` (`php -r 'echo bin2hex(random_bytes(32)), "\n";'`).
+2. `config.php` ausfüllen: Empfänger `to` (eine Adresse, mehrere mit Komma oder eine Liste – alle können freigeben), Absender `from` (eine Adresse der eigenen Domain des Webspace, sonst landen die Mails im Spam), `allowed_origins` (`['https://ifsmb.de']`), `secret` (`php -r 'echo bin2hex(random_bytes(32)), "\n";'`).
 3. `data_dir`: am besten außerhalb des Web-Ordners. Liegt er darin (Standard `data/` neben dem Skript), legt das Skript selbst eine `.htaccess` mit `Require all denied` hinein – das wirkt nur bei Apache; bei nginx den Ordner in der Server-Konfiguration sperren.
 4. In `_config.yml` der Website `comments.endpoint` auf die Adresse setzen (`https://deadfalkon.de/formsubmit/`).
 5. Prüfen: `curl -s 'https://deadfalkon.de/formsubmit/?action=challenge'` (ohne Origin) antwortet `{"ok":false,"error":"origin"}` – richtig so. Mit `-H 'Origin: https://ifsmb.de'` kommt eine Aufgabe zurück. Dann auf der Website einen Kommentar absenden und das Postfach ansehen. `https://deadfalkon.de/formsubmit/data/` muss 403 oder 404 liefern.
