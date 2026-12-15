@@ -770,3 +770,22 @@ comment:
   subject: "Kommentar: {name}"
   issue_title: "Frage/Kommentar: {name}"
   issue_body: "Seite: {url}\nArt: {type}\nKennung (uuid): {uuid}\n\n"
+
+word_swap_editor:
+  heading: Your word starting with {letter}
+  label: A word that starts with “{letter}”
+  placeholder: Ideenschmiede
+  random: 🎲 Example
+  preview: Preview
+  suggest: 📋 Copy and suggest on GitHub
+  no_github: No GitHub account? Email us your word at
+  list:
+    one: The current word
+    other: All {n} current words
+  hint_letter: It doesn't start with “{letter}” – and that's kind of the joke.
+  hint_known: “{word}” is already on the list.
+  hint_spaces: Several words work too, but a single word fits the sentence better.
+  status_empty: Type your word into the field first.
+  status_file: Copied – the whole file with your word. On GitHub, select everything, paste and click “Propose changes”.
+  status_entry: Copied – your entry. On GitHub, paste it at the end of the list under “replacements:” and click “Propose changes”.
+  status_manual: Copying didn't work – please copy the text below and paste it on GitHub.
