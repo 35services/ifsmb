@@ -12,6 +12,8 @@ uuid: c201eb64-9b5c-445b-b877-4192967ae835
 
 Falko hat in Absprache mit der Schulleitung 2 [BlazeCut](https://www.prusa3d.com/product/fire-suppression-system-for-original-prusa-enclosure-mk/) gekauft.
 
+> Ihr FedEx Paket wird voraussichtlich am 17.12 Uhr zugestellt. Den Termin können Sie hier ändern: https://www.fedex.com/de/delivery?s=redacted
+
 # Der Ablauf im Brandfall:
 
 Druckspeicher im Ruhezustand: Der flexible Schlauch ist fest verschlossen und steht dauerhaft unter Druck. Im Inneren befindet sich ein sauberes Löschmittel (typischerweise HFC-227ea oder FK-5-1-12). Über das integrierte Manometer am Schlauchende lässt sich der Druck jederzeit ablesen.
