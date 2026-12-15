@@ -5,6 +5,7 @@
  * Setup and testing: README.md next to this file; checking mail on the webspace: mailtest.php. Settings (recipient, allowed origins, secret): config.php
  * (copy of config.example.php, never committed).
  *
+ * HTTP API: api.yml next to this file (machine-readable, checked by _scripts/check_comment_api.rb), history in CHANGELOG.md.
  * Protocol (both requests cross-origin from the static site, answered with CORS headers for allowed origins only):
  *   GET  comment.php?action=challenge  → {"challenge": "<payload>.<hmac>", "difficulty": n}
  *   GET  comment.php?action=comments&uuid=<page uuid> → {"ok": true, "comments": [...], "version": "…"} (approved ones
@@ -28,6 +29,9 @@
  * The mail carries signed links to approve or delete it; approved ones are listed by action=comments.
  */
 declare(strict_types=1);
+
+// Version of the HTTP API described in api.yml next to this file (semantic versioning; history in CHANGELOG.md there)
+const COMMENT_API_VERSION = '2.0.0';
 
 // mailtest.php only needs the functions (smtp_send …): they are declared when the file is compiled, so stop here
 if (defined('COMMENT_ENDPOINT_FUNCTIONS_ONLY')) { return; }
@@ -304,7 +308,7 @@ $h = function (string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF
 // version of this script, hashes of all files of the folder, and which settings in config.php are missing or wrong
 // (only the names, never values) – compared with the repository by _scripts/check_comment_backend.rb ---
 if ((string) ($_GET['action'] ?? '') === 'version') {
-    respond(200, ['ok' => true, 'version' => endpoint_version(), 'files' => endpoint_files($config),
+    respond(200, ['ok' => true, 'api' => COMMENT_API_VERSION, 'version' => endpoint_version(), 'files' => endpoint_files($config),
         'config_problems' => config_problems($config), 'php' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION]);
 }
 

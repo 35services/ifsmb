@@ -120,9 +120,9 @@
     // the uploaded endpoint should be the script from this build (_plugins/comment_version.rb)
     function checkVersion(version) {
       var want = form.getAttribute('data-version');
-      if (!want || !version || want === version) return;
+      if (!want || want === version) return; // no version at all = endpoint older than API 2.0.0
       document.documentElement.setAttribute('data-comment-endpoint', 'outdated');
-      if (window.console) console.warn('Kommentar-Endpunkt: Version ' + version + ' auf dem Server, erwartet ' + want +
+      if (window.console) console.warn('Kommentar-Endpunkt: Version ' + (version || '(keine – älter als API 2.0.0)') + ' auf dem Server, erwartet ' + want +
         ' – _server/comment/comment.php als index.php neu hochladen (COMMENTS.md, „Version prüfen“).');
     }
 

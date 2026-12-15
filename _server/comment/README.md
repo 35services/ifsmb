@@ -35,6 +35,12 @@ Kommen keine Mails an: `mailtest.php` – siehe `COMMENTS.md` → „Mailversand
 
 Öffentliche Kommentare (mit Haken im Formular) liegen unter `data/comments/`; die Mail enthält Links zum Freigeben und Löschen. Diese Links zeigen auf die Adresse des Skripts – hinter einem Proxy oder wenn sie falsch herauskommt, `base_url` in `config.php` setzen. Mehr in `COMMENTS.md` → „Öffentliche Kommentare“.
 
+## API und Changelog
+
+- [`api.yml`](api.yml): Beschreibung der HTTP-API (Aktionen, Parameter, Antworten, Fehlercodes) mit `api_version`.
+- [`CHANGELOG.md`](CHANGELOG.md): jede API-Version mit dem, was beim Hochladen zu tun ist.
+- `ruby _scripts/check_comment_api.rb`: Version, Changelog, Rückwärtskompatibilität gegenüber `main` und die echten Antworten des Skripts.
+
 ## Aktualisieren
 
 Bei jeder Änderung an `comment.php` (oder regelmäßig) den lokalen Upload-Ordner auf den Stand bringen, hochladen und prüfen:

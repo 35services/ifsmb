@@ -40,6 +40,9 @@ Ohne JavaScript (oder ohne `fetch`/`crypto.subtle`) bleibt das Formular ausgeble
 | `_server/comment/comment.php` | der Endpunkt – auf dem Webspace als `index.php` |
 | `_server/comment/config.example.php` | Vorlage für `config.php` (Empfänger, Absender, erlaubte Herkunft, Geheimnis, Grenzen) – `config.php` nie einchecken |
 | `_server/comment/test_endpoint.php` | Tests des Endpunkts (siehe unten) |
+| `_server/comment/api.yml` | **Beschreibung der HTTP-API** (Aktionen, Parameter, Antworten als JSON Schema, Fehlercodes) mit `api_version` – Vertrag zwischen Website und Webspace |
+| `_server/comment/CHANGELOG.md` | **eigener Changelog des Servers**: jede API-Version mit „was beim Hochladen zu tun ist“ |
+| `_scripts/check_comment_api.rb` | prüft `api.yml` gegen `comment.php` und den Changelog, die Rückwärtskompatibilität gegenüber `main` und die Antworten des laufenden Skripts (Workflow „Prüfen“) |
 | `_tests/e2e/comment.test.js` | Browser-Test des Fensters gegen einen echten lokalen Endpunkt |
 | `_config.yml` → `comments.endpoint` | Adresse des Endpunkts; leer = nur GitHub |
 | `_includes/comment-count.html` | „💬 3 Kommentare“ oben auf der Seite – versteckt im HTML, `comment.js` füllt die Zahl und zeigt es ab einem Kommentar; öffnet das Fenster |
@@ -153,7 +156,33 @@ curl -s https://deadfalkon.de/formsubmit/config.php
 
 Zum Schluss auf ifsmb.de selbst einen Kommentar schicken und das Postfach prüfen (Betreff „Kommentar: <Titel>“, Antworten gehen an die angegebene Adresse).
 
-### 5. Version prüfen und hochladen {#version}
+### 5. API und Versionen {#api}
+
+Zwei verschiedene Versionen:
+
+| | was | woher | wofür |
+|---|---|---|---|
+| **API-Version** (`2.0.0`) | Stand der Schnittstelle, [Semantic Versioning](https://semver.org/lang/de/) | `api.yml` → `api_version`, `COMMENT_API_VERSION` in `comment.php`, Abschnitt in `_server/comment/CHANGELOG.md` | Passt eine Website zu einem Endpunkt? Was ändert sich beim Hochladen? |
+| **Prüfsumme** (`1a2b3c4d5e6f`) | genau diese Datei | automatisch aus dem Inhalt | Liegt auf dem Webspace wirklich, was im Repository steht? (Abschnitt 6) |
+
+**Bei jeder Änderung an `comment.php`, die man von außen merkt** (Aktion, Parameter, Antwortfeld, Fehlercode, Einstellung):
+1. `api.yml` anpassen und `api_version` erhöhen – MAJOR, wenn eine bestehende Website brechen kann (Aktion oder Antwortfeld entfernt, Typ erweitert, Pflichtfeld neu, Feld kürzer, anderer HTTP-Status), sonst MINOR (Neues) oder PATCH (Fehler behoben).
+2. `COMMENT_API_VERSION` in `comment.php` auf dieselbe Version.
+3. Abschnitt in `_server/comment/CHANGELOG.md` – mit „**Hochladen:** …“ (was auf den Webspace muss, ob `config.php` sich ändert).
+4. `ruby _scripts/check_comment_api.rb` – vergleicht mit `main` und startet das Skript:
+
+```
+1. Version 2.0.0                       COMMENT_API_VERSION und CHANGELOG passen
+2. Rückwärtskompatibel?                gegenüber origin/main: entfernt/verschärft? → Hauptversion nötig
+3. Vertrag: laufendes Skript ↔ api.yml challenge, comments, version, submit (echte Rechenaufgabe), moderate, Fehler –
+                                       jede Antwort gegen ihr Schema, undokumentierte Felder sind ein Fehler
+```
+
+Der Workflow „Prüfen“ lässt einen Pull Request durchfallen, wenn etwas nicht passt. `--base <ref>` vergleicht mit einem anderen Stand, `--no-contract` geht ohne PHP.
+
+**Rückwärtskompatibel heißt hier:** Eine Website, die für die alte Version gebaut ist, funktioniert mit dem neuen Skript weiter. Bisher gilt: Website-Stand vor #497 + Endpunkt 2.0.0 → funktioniert (nur das Abholen beim Bauen fällt mit Warnung weg); Website ab #497 + Endpunkt 1.1.0 → funktioniert, Zahl und Liste erscheinen, die Konsole warnt wegen der Version.
+
+### 6. Version prüfen und hochladen {#version}
 
 Die Website weiß, welche Version des Endpunkts zu ihr gehört; der Endpunkt sagt, welche Dateien bei ihm liegen. So fallen halb hochgeladene, vergessene oder alte Dateien auf.
 
@@ -173,9 +202,9 @@ ruby _scripts/check_comment_backend.rb --sync <upload-ordner>
 # 2. den ganzen Ordner per FTP nach /www/formsubmit/ hochladen (data/ mit Schreibrechten, siehe README)
 # 3. noch einmal prüfen – Upload-Ordner und Webspace
 ruby _scripts/check_comment_backend.rb <upload-ordner>
-#   Repository: index.php = e60928fcaa94 (_server/comment/comment.php)
-#   Upload-Ordner …:  index.php e60928fcaa94 ✓ · mailtest.php fehlt (optional) · data/.htaccess fa28d421a28e ✓
-#   Webspace …:       index.php e60928fcaa94 ✓ · … · config.php in Ordnung ✓ · PHP 8.3
+#   Repository: index.php = 1a2b3c4d5e6f (_server/comment/comment.php)
+#   Upload-Ordner …:  index.php 1a2b3c4d5e6f ✓ · mailtest.php fehlt (optional) · data/.htaccess fa28d421a28e ✓
+#   Webspace …:       index.php 1a2b3c4d5e6f ✓ · … · config.php in Ordnung ✓ · PHP 8.3
 #   ✓ Frontend und Backend passen zusammen.
 ```
 
