@@ -21,7 +21,7 @@ uuid: 7dfa7327-269b-497b-a104-05c6fb0fc298
 
 Tilman macht mit der [Radelbande](https://www.youtube.com/@Radelbande) Videos rund ums Fahrrad – und Falko ist dort YouTube-Praktikant, Tilman sein Chef :)
 
-Seit Neuestem hat er einen Qidi Q2 Combo und ist damit vom Fahrrad-3D-Druck begeistert.
+Seit Neuestem hat er einen [Qidi Q2 Combo](https://eu.qidi3d.com/products/qidi-q2) und ist damit vom Fahrrad-3D-Druck begeistert.
 
 ## Die Radelbande-Falko-Zeitleiste
 
