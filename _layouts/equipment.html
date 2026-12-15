@@ -17,6 +17,7 @@ layout: default
       {% include stichworte.html tags=page.tags %}
     </header>
     {% include diashow-knopf.html %}
+    {% include comment-count.html %}
     {% if page.image %}
     <div class="gallery gallery-single equipment-hero">
       <a href="{{ page.image | relative_url }}" class="lightbox"><img src="{{ page.thumb | default: page.image | relative_url }}" alt="{{ page.image_alt | default: page.title }}"></a>

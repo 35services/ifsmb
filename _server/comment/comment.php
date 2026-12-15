@@ -7,6 +7,11 @@
  *
  * Protocol (both requests cross-origin from the static site, answered with CORS headers for allowed origins only):
  *   GET  comment.php?action=challenge  → {"challenge": "<payload>.<hmac>", "difficulty": n}
+ *   GET  comment.php?action=comments&uuid=<page uuid> → {"ok": true, "comments": [...]} (approved ones of a page)
+ *   GET  comment.php?action=export     → {"ok": true, "pages": {"<uuid>": [...]}} (all approved; for the site build,
+ *                                        no Origin needed – the comments are public anyway)
+ *   GET/POST comment.php?action=moderate&page=…&id=…&do=approve|delete&sig=… → small HTML page (link from the mail;
+ *                                        GET only shows a button, POST changes something – mail scanners open links)
  *   POST comment.php (form-urlencoded) → {"ok": true} or {"ok": false, "error": "<code>"}
  *
  * Spam protection, all on this server:
@@ -15,6 +20,10 @@
  *   - the challenge is signed (HMAC) and timed: not before `min_seconds`, not after `max_age`, each one only once
  *   - honeypot field "website" must stay empty, Origin must be allowed, at most `max_links` links in the message
  *   - rate limit per IP: at most `rate_limit` messages per hour; stored as a salted hash, deleted after an hour
+ *
+ * Public comments: only with the visitor's consent (field publish=1) a comment is stored as
+ * data_dir/comments/<page uuid>/<id>.json (name, message, date – never the e-mail address), status "pending".
+ * The mail carries signed links to approve or delete it; approved ones are listed by action=comments/export.
  */
 declare(strict_types=1);
 
@@ -37,7 +46,9 @@ $config += [
     'transport' => 'mail', // "mail" (PHP mail()) or "log" (append to data_dir/mail.log – for local tests)
     'envelope_from' => true, // pass `from` as envelope sender (sendmail -f) – many hosters require it
     // for transport "smtp": log in to a mail server directly (when the hoster's sendmail does not work)
-    'smtp' => [],            // ['host' => 'smtp.example.org', 'port' => 587, 'secure' => 'tls', 'user' => '…', 'pass' => '…', 'timeout' => 15]
+    'smtp' => [],
+    'base_url' => '',        // public address of this script for the links in the mail ('' = from the request)
+    'pending_days' => 60,    // unapproved comments are deleted after this many days            // ['host' => 'smtp.example.org', 'port' => 587, 'secure' => 'tls', 'user' => '…', 'pass' => '…', 'timeout' => 15]
 ];
 
 // Sends one mail over SMTP (secure: "tls" = STARTTLS, "ssl" = implicit TLS, "" = plain, only for tests)
@@ -155,6 +166,77 @@ function field(string $name, int $max): string
     return $v;
 }
 
+const UUID_RE = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/';
+
+function uuid4(): string
+{
+    $b = random_bytes(16);
+    $b[6] = chr((ord($b[6]) & 0x0f) | 0x40);
+    $b[8] = chr((ord($b[8]) & 0x3f) | 0x80);
+    $h = bin2hex($b);
+    return substr($h, 0, 8) . '-' . substr($h, 8, 4) . '-' . substr($h, 12, 4) . '-' . substr($h, 16, 4) . '-' . substr($h, 20);
+}
+
+// Public fields of a stored comment (what the site may show)
+function public_comment(array $c): array
+{
+    return ['id' => $c['id'], 'name' => $c['name'], 'message' => $c['message'], 'date' => $c['date']];
+}
+
+// Approved comments: [page uuid => [comment, …]] (oldest first), or only those of one page
+function approved_comments(array $config, string $only = ''): array
+{
+    $pages = [];
+    foreach (glob($config['data_dir'] . '/comments/' . ($only !== '' ? $only : '*') . '/*.json') ?: [] as $f) {
+        $c = json_decode((string) @file_get_contents($f), true);
+        if (!is_array($c) || ($c['status'] ?? '') !== 'approved') { continue; }
+        $pages[$c['page_uuid']][] = public_comment($c);
+    }
+    foreach ($pages as &$list) { usort($list, function ($a, $b) { return strcmp($a['date'], $b['date']); }); }
+    unset($list);
+    ksort($pages);
+    return $pages;
+}
+
+function moderation_sig(array $config, string $page, string $id, string $do): string
+{
+    return b64url(hash_hmac('sha256', "moderate:$page:$id:$do", $config['secret'], true));
+}
+
+function base_url(array $config): string
+{
+    if ($config['base_url'] !== '') { return $config['base_url']; }
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+    $path = (string) ($_SERVER['SCRIPT_NAME'] ?? '/');
+    if (substr($path, -10) === '/index.php') { $path = substr($path, 0, -9); }
+    return ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $path;
+}
+
+function moderation_url(array $config, string $page, string $id, string $do): string
+{
+    return base_url($config) . '?' . http_build_query(['action' => 'moderate', 'page' => $page, 'id' => $id, 'do' => $do,
+        'sig' => moderation_sig($config, $page, $id, $do)]);
+}
+
+// Small HTML page for the moderation links (German: only the site's editors see it)
+function moderation_page(int $status, string $title, string $html)
+{
+    http_response_code($status);
+    header('Content-Type: text/html; charset=utf-8');
+    header('Cache-Control: no-store');
+    header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'");
+    header('X-Robots-Tag: noindex');
+    echo '<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+        . '<meta name="robots" content="noindex"><title>' . htmlspecialchars($title) . '</title>'
+        . '<style>body{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem}'
+        . 'blockquote{white-space:pre-wrap;border-left:4px solid #ccc;margin:1rem 0;padding:.25rem 1rem}'
+        . 'button{font:inherit;font-weight:700;padding:.5rem 1.25rem;cursor:pointer}</style>'
+        . '<h1>' . htmlspecialchars($title) . '</h1>' . $html;
+    exit;
+}
+
+$h = function (string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); };
+
 if ($config['secret'] === '' || strlen($config['secret']) < 32) { fail('server', 500); }
 if (!is_dir($config['data_dir']) && !mkdir($config['data_dir'], 0700, true)) { fail('server', 500); }
 foreach (['used', 'rate'] as $sub) {
@@ -163,6 +245,46 @@ foreach (['used', 'rate'] as $sub) {
 }
 // data_dir may sit inside the web root: keep Apache from serving it (nginx: see README)
 if (!is_file($config['data_dir'] . '/.htaccess')) { @file_put_contents($config['data_dir'] . '/.htaccess', "Require all denied\n"); }
+
+$now = time();
+$action = (string) ($_GET['action'] ?? '');
+
+// --- export of all approved comments (for the site build; public data, no Origin needed) ---
+if ($action === 'export' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+    respond(200, ['ok' => true, 'generated' => date('c', $now), 'pages' => (object) approved_comments($config)]);
+}
+
+// --- moderation links from the mail: GET shows the comment and a button, POST changes it ---
+if ($action === 'moderate') {
+    $mp = (string) ($_GET['page'] ?? ''); $mid = (string) ($_GET['id'] ?? ''); $do = (string) ($_GET['do'] ?? '');
+    $msig = (string) ($_GET['sig'] ?? '');
+    if (!preg_match(UUID_RE, $mp) || !preg_match(UUID_RE, $mid) || !in_array($do, ['approve', 'delete'], true)
+        || !hash_equals(moderation_sig($config, $mp, $mid, $do), $msig)) {
+        moderation_page(403, 'Link ungültig', '<p>Dieser Link ist ungültig oder unvollständig.</p>');
+    }
+    $file = $config['data_dir'] . "/comments/$mp/$mid.json";
+    $c = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+    if (!is_array($c)) { moderation_page(404, 'Kommentar nicht gefunden', '<p>Den Kommentar gibt es nicht (mehr) – vielleicht schon gelöscht.</p>'); }
+    $quote = '<p><a href="' . $h($c['page']) . '">' . $h($c['title'] !== '' ? $c['title'] : $c['page']) . '</a> · '
+        . $h($c['name'] !== '' ? $c['name'] : 'ohne Namen') . ' · ' . $h(substr($c['date'], 0, 10)) . ' · Status: '
+        . ($c['status'] === 'approved' ? 'freigegeben' : 'wartet auf Freigabe') . '</p><blockquote>' . $h($c['message']) . '</blockquote>';
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+        if ($do === 'approve') {
+            $c['status'] = 'approved';
+            $c['approved'] = date('c', $now);
+            file_put_contents($file, json_encode($c, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT), LOCK_EX);
+            moderation_page(200, 'Freigegeben ✓', $quote . '<p>Der Kommentar steht ab sofort im Fenster „Frage oder Kommentar?“ der Seite; '
+                . 'Zähler und Liste ohne Klick folgen mit dem nächsten Bauen der Website.</p><p><a href="'
+                . $h(moderation_url($config, $mp, $mid, 'delete')) . '">Doch wieder löschen …</a></p>');
+        }
+        unlink($file);
+        @rmdir(dirname($file));
+        moderation_page(200, 'Gelöscht ✓', '<p>Der Kommentar ist gelöscht.</p>');
+    }
+    $label = $do === 'approve' ? 'Freigeben' : 'Löschen';
+    moderation_page(200, "Kommentar $label?", $quote . '<form method="post"><button>' . $label . '</button></form>'
+        . ($do === 'approve' ? '<p>Freigegebene Kommentare erscheinen öffentlich mit Name, Datum und Text unter der Seite.</p>' : ''));
+}
 
 // --- CORS: only allowed origins may use this endpoint ---
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
@@ -178,17 +300,28 @@ if ($method === 'OPTIONS') {
 }
 
 // --- housekeeping: forget used challenges and rate-limit entries once they no longer matter ---
-$now = time();
 foreach (glob($config['data_dir'] . '/used/*') ?: [] as $f) {
     if (@filemtime($f) < $now - $config['max_age']) { @unlink($f); }
 }
 foreach (glob($config['data_dir'] . '/rate/*') ?: [] as $f) {
     if (@filemtime($f) < $now - 3600) { @unlink($f); }
 }
+// unapproved comments are not kept forever
+foreach (glob($config['data_dir'] . '/comments/*/*.json') ?: [] as $f) {
+    if (@filemtime($f) < $now - 86400 * (int) $config['pending_days']) {
+        $c = json_decode((string) @file_get_contents($f), true);
+        if (is_array($c) && ($c['status'] ?? '') !== 'approved') { @unlink($f); @rmdir(dirname($f)); }
+    }
+}
 
 // --- GET: hand out a signed challenge ---
 if ($method === 'GET') {
-    if (($_GET['action'] ?? '') !== 'challenge') { fail('invalid'); }
+    if ($action === 'comments') {
+        $u = (string) ($_GET['uuid'] ?? '');
+        if (!preg_match(UUID_RE, $u)) { fail('invalid'); }
+        respond(200, ['ok' => true, 'comments' => approved_comments($config, $u)[$u] ?? []]);
+    }
+    if ($action !== 'challenge') { fail('invalid'); }
     $payload = b64url(json_encode(['t' => $now, 'r' => bin2hex(random_bytes(12)), 'd' => (int) $config['difficulty']]));
     $sig = b64url(hash_hmac('sha256', $payload, $config['secret'], true));
     respond(200, ['challenge' => $payload . '.' . $sig, 'difficulty' => (int) $config['difficulty']]);
@@ -221,6 +354,8 @@ $title = field('title', 300);
 $type = field('type', 50);
 $uuid = field('uuid', 60);
 $microdata = field('microdata', 20000);
+$publish = field('publish', 5) === '1';
+if ($publish && !preg_match(UUID_RE, $uuid)) { fail('invalid'); }
 if (text_length($message) < 3) { fail('invalid'); }
 if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) === false) { fail('email'); }
 $page_ok = false;
@@ -237,6 +372,23 @@ $times = is_file($rate_file) ? (json_decode((string) file_get_contents($rate_fil
 $times = array_values(array_filter($times, function ($t) use ($now) { return is_int($t) && $t > $now - 3600; }));
 if (count($times) >= $config['rate_limit']) { fail('rate_limited', 429); }
 
+// --- with consent: store for publishing (pending until approved via the link in the mail) ---
+$comment_id = '';
+if ($publish) {
+    $comment_id = uuid4();
+    $cdir = $config['data_dir'] . '/comments/' . $uuid;
+    if (!is_dir($cdir) && !mkdir($cdir, 0700, true)) { fail('server', 500); }
+    $stored = ['id' => $comment_id, 'page_uuid' => $uuid, 'page' => $page, 'title' => $title, 'name' => $name,
+        'message' => $message, 'date' => date('c', $now), 'status' => 'pending'];
+    if (file_put_contents("$cdir/$comment_id.json", json_encode($stored, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT), LOCK_EX) === false) {
+        fail('server', 500);
+    }
+    // nobody gets the approval links if the mail fails: then do not keep the comment either
+    register_shutdown_function(function () use ($cdir, $comment_id) {
+        if (empty($GLOBALS['comment_sent'])) { @unlink("$cdir/$comment_id.json"); @rmdir($cdir); }
+    });
+}
+
 // --- mail ---
 $subject = header_value($config['subject_prefix'] . ($title !== '' ? $title : $page));
 $body = "Seite: $page\nTitel: $title\nArt: $type\nKennung (uuid): $uuid\n\n"
@@ -244,6 +396,13 @@ $body = "Seite: $page\nTitel: $title\nArt: $type\nKennung (uuid): $uuid\n\n"
     . 'E-Mail: ' . ($email !== '' ? $email : '–') . "\n\n"
     . $message . "\n";
 if ($microdata !== '') { $body .= "\n-- Microdata --\n" . $microdata . "\n"; }
+if ($publish) {
+    $body = "Darf veröffentlicht werden: ja – wartet auf Freigabe\n"
+        . 'Freigeben: ' . moderation_url($config, $uuid, $comment_id, 'approve') . "\n"
+        . 'Löschen:   ' . moderation_url($config, $uuid, $comment_id, 'delete') . "\n\n" . $body;
+} else {
+    $body = "Darf veröffentlicht werden: nein\n\n" . $body;
+}
 $headers = [
     'MIME-Version: 1.0',
     'Content-Type: text/plain; charset=UTF-8',
@@ -283,6 +442,7 @@ if ($config['transport'] === 'smtp') {
 }
 if (!$sent) { fail('server', 500); }
 
+$GLOBALS['comment_sent'] = true;
 touch($used);
 $times[] = $now;
 file_put_contents($rate_file, json_encode($times), LOCK_EX);

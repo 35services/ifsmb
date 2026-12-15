@@ -42,10 +42,47 @@ Ohne JavaScript (oder ohne `fetch`/`crypto.subtle`) bleibt das Formular ausgeble
 | `_server/comment/test_endpoint.php` | Tests des Endpunkts (siehe unten) |
 | `_tests/e2e/comment.test.js` | Browser-Test des Fensters gegen einen echten lokalen Endpunkt |
 | `_config.yml` → `comments.endpoint` | Adresse des Endpunkts; leer = nur GitHub |
+| `_plugins/comments.rb` | holt beim Bauen die freigegebenen Kommentare (`?action=export`) → `site.data.comments_public` |
+| `_includes/comment-count.html` | „💬 3 Kommentare“ oben auf der Seite (nur mit mindestens einem), öffnet das Fenster |
+| `.github/workflows/pages.yml` → `schedule` | baut die Seite viermal am Tag neu, damit neue Freigaben auch ohne Push gezählt werden |
 | `_data/i18n/*.yml` → `comment.*` | Texte auf Deutsch, Englisch, Französisch |
 | `impressum/index.md` (`#kommentare`) | Datenschutz |
 
 Der Knopf steht direkt unter dem Inhalt, über den „Verbindungen“, und ist so breit wie der Text: `_includes/verbindungen.html` bindet ihn ein (`inline=true`); auf Seiten ohne „Verbindungen“ (einfache Textseiten) setzt ihn `_layouts/default.html` unter den Inhalt – nie doppelt. Seiten ohne `uuid` (Übersichten), Weiterleitungen und verschlüsselte Seiten bekommen keinen Knopf; `comments: false` im Front Matter blendet ihn auf einer Seite aus.
+
+## Öffentliche Kommentare
+
+Wer im Formular **„Darf nach unserer Freigabe … öffentlich erscheinen“** ankreuzt, erlaubt die Veröffentlichung. Nur dann speichert der Endpunkt die Nachricht – ohne Haken geht sie nur per Mail an uns, wie bisher.
+
+```
+ Formular mit Haken ──► data/comments/<seiten-uuid>/<kommentar-uuid>.json   status: "pending"
+                         {id, page_uuid, page, title, name, message, date}   (nie die E-Mail-Adresse)
+                    ──► Mail mit „Darf veröffentlicht werden: ja“ und zwei Links:
+                          Freigeben: …?action=moderate&page=…&id=…&do=approve&sig=<HMAC>
+                          Löschen:   …?action=moderate&page=…&id=…&do=delete&sig=<HMAC>
+ Link öffnen (GET)  ──► Seite mit dem Kommentar und einem Knopf – ändert noch nichts
+ Knopf (POST)       ──► status: "approved"  bzw. Datei gelöscht
+```
+
+- **Warum ein Knopf statt eines direkten Links?** Mailprogramme und Virenscanner rufen Links in Mails oft selbst auf. Mit GET allein würde jeder Kommentar sofort freigegeben.
+- **Die Links sind signiert** (HMAC mit `secret`) und gelten für genau diesen Kommentar und genau diese Aktion; ohne Mail kann niemand freigeben. Der Löschen-Link funktioniert auch nach der Freigabe noch: Damit verschwindet ein veröffentlichter Kommentar wieder.
+- **Nicht freigegebene** werden nach `pending_days` (60) Tagen gelöscht. Geht die Mail nicht raus, wird der Kommentar gar nicht erst behalten (sonst hätte niemand die Links).
+- **Anzeigen:** Beim Bauen holt `_plugins/comments.rb` alle freigegebenen von `?action=export` (öffentliche Felder: `id`, `name`, `message`, `date`) und schreibt sie fest in die Seite: Zahl oben (`_includes/comment-count.html`), Liste oben im Fenster (`_includes/comment-button.html`). Erst beim Öffnen des Fensters lädt `comment.js` die aktuelle Liste (`?action=comments&uuid=…`) – so sieht man Freigaben sofort, und eine Seite stellt beim bloßen Aufrufen keine Verbindung zum Webspace her (Versprechen im Impressum). Die Zahl oben folgt mit dem nächsten Bauen (Push oder `schedule` in `pages.yml`, viermal am Tag).
+- **Ohne Endpunkt oder offline** (`IFSMB_OFFLINE=1`) baut die Seite ohne Kommentare; ist der Endpunkt nicht erreichbar, gibt es nur eine Warnung. Zum Ausprobieren: `IFSMB_COMMENTS_JSON=<datei>` liest den Export aus einer Datei.
+- **Sicherheit:** Text erscheint immer nur als Text (Liquid `escape`, im JS `textContent`), Zeilenumbrüche werden zu `<br>`. Die Seiten-uuid wird streng geprüft (kein Pfad über `../`).
+
+## Was liegt in `data/`?
+
+| Ordner/Datei | Inhalt | wie lange |
+|---|---|---|
+| `used/` | eine **leere** Datei pro benutzter Rechenaufgabe, Name = SHA-256 der Aufgabe – damit jede nur einmal gilt | 2 Stunden (`max_age`) |
+| `rate/` | eine Datei pro IP-Adresse, Name = HMAC der IP (nicht zurückrechenbar), Inhalt = Zeitpunkte der Nachrichten der letzten Stunde – für das Rate-Limit | 1 Stunde |
+| `comments/<seiten-uuid>/<id>.json` | öffentliche Kommentare (nur mit Haken): wartend oder freigegeben | wartend 60 Tage, freigegeben bis zum Löschen |
+| `error.log` | nur bei Fehlern beim Versand: Grund, PHP-Version – ohne Nachrichten und Adressen | bis man sie löscht |
+| `mail.log` | nur mit `transport: "log"` (Tests) | – |
+| `.htaccess` | `Require all denied` – der Ordner ist von außen nicht lesbar | – |
+
+Nachrichten ohne Haken liegen **nirgends** auf dem Server, nur in der Mail.
 
 ## Spamschutz im Einzelnen
 
@@ -156,4 +193,4 @@ Die Tests bauen den Webhoster nur nach. Ob dort wirklich Mails rausgehen, zeigt 
 - **Schwieriger machen:** `difficulty` in `config.php` um 1 erhöhen verdoppelt die Rechenzeit im Browser (17 ≈ 1–2 s, 18 ≈ 2–4 s auf älteren Handys).
 - **Anderer Webspace:** Skript dort einrichten, `comments.endpoint` in `_config.yml` ändern, Impressum nennt den Host automatisch.
 - **Nur GitHub:** `comments.endpoint: ""` – das Formular verschwindet, alles andere bleibt.
-- **Ganz entfernen:** `{% include comment-button.html … %}` aus `_layouts/default.html`, dann `_includes/comment-button.html`, `assets/js/comment.js`, `_server/comment/`, `_tests/e2e/comment.test.js`, die `comment.*`-Texte, den Absatz im Impressum, die Schritte in den Workflows und den Eintrag in `DEPENDENCIES.md`.
+- **Ganz entfernen:** `{% include comment-button.html … %}` aus `_layouts/default.html` und `_includes/verbindungen.html`, `{% include comment-count.html %}` aus den Layouts, `_plugins/comments.rb`, den `schedule` in `pages.yml`, dann `_includes/comment-button.html`, `assets/js/comment.js`, `_server/comment/`, `_tests/e2e/comment.test.js`, die `comment.*`-Texte, den Absatz im Impressum, die Schritte in den Workflows und den Eintrag in `DEPENDENCIES.md`.

@@ -315,6 +315,19 @@ a.fed-missing { text-decoration: line-through; opacity: .7; }
 /* „💬 Frage oder Kommentar?“ under content pages (_includes/comment-button.html) */
 .comment-box { margin-top: 2rem; }
 .comment-inline { margin: 2rem 0; }
+/* „💬 3 Kommentare“ at the top of a page (_includes/comment-count.html) */
+.comment-count-line { margin: .75rem 0 0; }
+.comment-count { display: inline-block; font-weight: 700; padding: .3rem .75rem; border: 2px solid var(--ink); border-radius: var(--radius);
+  background: var(--accent); color: var(--ink); text-decoration: none; box-shadow: 3px 3px 0 var(--shadow-color); }
+.comment-count:hover { color: var(--ink); transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--shadow-color); }
+/* approved comments at the top of the dialog */
+.comment-items { list-style: none; margin: .5rem 0 1rem; padding: 0; display: grid; gap: .75rem; }
+.comment-item { border-left: 4px solid var(--accent); padding: .25rem 0 .25rem .75rem; }
+.comment-item p { margin: 0; }
+.comment-meta { font-size: .85rem; color: var(--muted, inherit); }
+.comment-text { margin-top: .2rem; overflow-wrap: anywhere; }
+.comment-form label.comment-publish { display: flex; gap: .5rem; align-items: flex-start; font-weight: 400; }
+.comment-form label.comment-publish input { width: auto; margin-top: .3rem; }
 /* as wide as the content */
 .comment-box .comment-open { display: flex; justify-content: center; width: 100%; box-sizing: border-box; }
 .comment-dialog h3 { margin: 1.25rem 0 .25rem; font-size: 1.1rem; }

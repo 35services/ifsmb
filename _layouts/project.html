@@ -24,6 +24,7 @@ layout: default
       {%- endif %}
     </header>
     {% include diashow-knopf.html %}
+    {% include comment-count.html %}
     {% if page.image and page.encrypted != true %}<img class="project-image" src="{{ page.image | relative_url }}" alt="{{ page.title }}">{% endif %}
     {% if page.personal %}
     {%- assign owners = "" | split: "" -%}{%- for slug in page.team -%}{%- assign m = site.team | where: "slug", slug | first -%}{%- if m -%}{%- assign owners = owners | push: m -%}{%- endif -%}{%- endfor %}

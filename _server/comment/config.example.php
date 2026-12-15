@@ -28,4 +28,8 @@ return [
     // Key for mailtest.php (?key=…) – only while checking mail on the webspace; empty = mailtest never sends.
     // Generate: php -r 'echo bin2hex(random_bytes(8));'
     'mailtest_key' => '',
+    // Public address of this script, for the approve/delete links in the mail ('' = taken from the request)
+    'base_url' => '',
+    // Unapproved public comments are deleted after this many days
+    'pending_days' => 60,
 ];

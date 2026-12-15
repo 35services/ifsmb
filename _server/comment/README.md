@@ -33,6 +33,8 @@ Startet das Skript mit einer Test-Konfiguration in einem temporären Ordner und 
 
 Kommen keine Mails an: `mailtest.php` – siehe `COMMENTS.md` → „Mailversand auf dem Webspace prüfen“.
 
+Öffentliche Kommentare (mit Haken im Formular) liegen unter `data/comments/`; die Mail enthält Links zum Freigeben und Löschen. Diese Links zeigen auf die Adresse des Skripts – hinter einem Proxy oder wenn sie falsch herauskommt, `base_url` in `config.php` setzen. Mehr in `COMMENTS.md` → „Öffentliche Kommentare“.
+
 ## Antworten
 
 `{"ok": true}` oder `{"ok": false, "error": …}` mit `origin`, `invalid`, `too_fast`, `expired`, `email`, `spam`, `rate_limited`, `mail` (Versand über `mail()` oder SMTP fehlgeschlagen – Grund in `data/error.log`; geht `mail()` auf dem Webspace nicht: `transport: "smtp"`, siehe `COMMENTS.md`), `server`. `assets/js/comment.js` zeigt bei `rate_limited` einen eigenen Hinweis, sonst einen allgemeinen mit Verweis auf GitHub.

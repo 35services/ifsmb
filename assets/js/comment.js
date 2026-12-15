@@ -4,6 +4,8 @@
 //   (sha256("<challenge>:<nonce>") with `difficulty` leading zero bits) – usually done before the text is written
 // - on submit: send the fields plus the page's Microdata (_includes/microdata.html) as JSON, the challenge and the
 //   nonce as a simple form-urlencoded POST (no CORS preflight); show the thank-you note or an error
+// - on opening: reload the approved public comments of this page (?action=comments&uuid=…) into the list at the top
+//   of the dialog and the count at the top of the page (both come from the build; this only brings them up to date)
 // Without fetch/crypto.subtle the form stays hidden and only the GitHub way is offered.
 (function () {
   if (window.ifsmbComment) return;
@@ -75,6 +77,50 @@
       return job;
     }
 
+    // approved public comments of this page – once per page view, only after a click (no request on page load)
+    var listJob = null;
+    function loadComments() {
+      var list = dialog && dialog.querySelector('.comment-list');
+      var uuid = form.querySelector('input[name=uuid]');
+      if (listJob || !list || !uuid) return;
+      var url = new URL(endpoint(), location.href);
+      url.searchParams.set('action', 'comments');
+      url.searchParams.set('uuid', uuid.value);
+      listJob = fetch(url.toString(), { mode: 'cors', credentials: 'omit', cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { if (d && d.ok && Array.isArray(d.comments)) renderComments(list, d.comments); })
+        .catch(function () { listJob = null; }); // keep what the build put there
+    }
+
+    function renderComments(list, comments) {
+      var ol = list.querySelector('.comment-items');
+      ol.textContent = '';
+      comments.forEach(function (c) {
+        var li = document.createElement('li');
+        li.className = 'comment-item';
+        li.id = 'kommentar-' + c.id;
+        var meta = document.createElement('p');
+        meta.className = 'comment-meta';
+        var who = document.createElement('strong');
+        who.textContent = c.name || t('comment.anonymous', 'Ohne Namen');
+        var time = document.createElement('time');
+        var day = String(c.date).slice(0, 10);
+        time.setAttribute('datetime', day);
+        time.setAttribute('data-i18n-date', '');
+        time.textContent = day.split('-').reverse().join('.');
+        meta.append(who, ' · ', time);
+        var text = document.createElement('p');
+        text.className = 'comment-text';
+        String(c.message).split('\n').forEach(function (line, i) { if (i) text.appendChild(document.createElement('br')); text.appendChild(document.createTextNode(line)); });
+        li.append(meta, text);
+        ol.appendChild(li);
+      });
+      list.hidden = comments.length === 0;
+      var n = list.querySelector('.comment-list-n');
+      if (n) n.textContent = comments.length;
+      if (window.I18n && window.I18n.apply) window.I18n.apply(list);
+    }
+
     function showError(code) {
       errorBox.textContent = code === 'rate_limited'
         ? t('comment.rate_limited', 'Gerade kamen zu viele Nachrichten von hier – bitte in einer Stunde noch einmal versuchen.')
@@ -94,9 +140,9 @@
     }
 
     // start early: opening the dialog or typing
-    document.querySelectorAll('[data-abo="' + (dialog ? dialog.id : '') + '"]').forEach(function (a) { a.addEventListener('click', function () { prepare(); }); });
+    document.querySelectorAll('[data-abo="' + (dialog ? dialog.id : '') + '"]').forEach(function (a) { a.addEventListener('click', function () { prepare(); loadComments(); }); });
     form.addEventListener('focusin', function () { prepare(); });
-    if (dialog && dialog.open) prepare();
+    if (dialog && dialog.open) { prepare(); loadComments(); }
 
     form.addEventListener('submit', async function (ev) {
       ev.preventDefault();
@@ -119,9 +165,10 @@
         }
         job = null; // a challenge counts only once – the next message gets a new one
         if (data.ok) {
+          var pending = form.elements.publish && form.elements.publish.checked;
           form.reset();
           if (part) part.hidden = true;
-          var thanks = dialog && dialog.querySelector('.comment-thanks');
+          var thanks = dialog && dialog.querySelector(pending ? '.comment-thanks-pending' : '.comment-thanks');
           if (thanks) { thanks.hidden = false; thanks.scrollIntoView({ block: 'nearest' }); }
         } else {
           showError(data.error);

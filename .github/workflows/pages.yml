@@ -7,6 +7,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # rebuild a few times a day: approved comments (_plugins/comments.rb, fetched at build time) show up in the count
+  # at the top of the page without a push; the dialog itself loads the current list when it is opened
+  schedule:
+    - cron: "17 5,11,17,23 * * *"
 
 permissions:
   contents: read

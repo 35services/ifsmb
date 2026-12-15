@@ -10,6 +10,10 @@
   Without JS the button links to the GitHub issue. Described in the Impressum under Datenschutz (#kommentare).
   Placed between the content and „Verbindungen“: _includes/verbindungen.html includes it with inline=true (inside the
   page's own container); _layouts/default.html adds it below the content only on pages without „Verbindungen“.
+  Approved public comments (only with the visitor's consent, checkbox „publish“, and after approval via the link in
+  the mail) are listed at the top of the dialog: from site.data.comments_public (_plugins/comments.rb, fetched at
+  build time) and refreshed by comment.js when the dialog is opened. _includes/comment-count.html shows the number
+  at the top of the page.
   Params: page, narrow (true/false), inline (true = no own container).
 {%- endcomment -%}
 {%- assign cm_p = include.page -%}
@@ -31,6 +35,18 @@
     <form method="dialog" class="abo-close-form"><button class="abo-close" aria-label="{{ 'common.close' | t }}" data-i18n-attr="aria-label:common.close">×</button></form>
     <h2 id="comment-title" data-i18n="comment.title" data-i18n-params="{{ "name" | i18n_params: cm_title }}">{{ "comment.title" | t: "name", cm_title }}</h2>
     <p class="comment-thanks note" role="status" hidden data-i18n="comment.thanks">{{ "comment.thanks" | t }}</p>
+    <p class="comment-thanks-pending note" role="status" hidden data-i18n="comment.thanks_pending">{{ "comment.thanks_pending" | t }}</p>
+    {%- comment -%}approved public comments: static from the build (_plugins/comments.rb), refreshed by comment.js on opening{%- endcomment -%}
+    {%- assign cm_list = site.data.comments_public[cm_p.uuid] | default: empty %}
+    <section class="comment-list"{% if cm_list.size == 0 %} hidden{% endif %}>
+      <h3><span data-i18n="comment.list_heading">{{ "comment.list_heading" | t }}</span> (<span class="comment-list-n">{{ cm_list.size }}</span>)</h3>
+      <ol class="comment-items">
+        {%- for c in cm_list %}
+        <li class="comment-item" id="kommentar-{{ c.id }}"><p class="comment-meta"><strong>{% if c.name != "" %}{{ c.name | escape }}{% else %}<span data-i18n="comment.anonymous">{{ "comment.anonymous" | t }}</span>{% endif %}</strong> · {{ c.date | i18n_date }}</p>
+          <p class="comment-text">{{ c.message | escape | newline_to_br }}</p></li>
+        {%- endfor %}
+      </ol>
+    </section>
     <p data-i18n="comment.intro">{{ "comment.intro" | t }}</p>
     {%- if cm_endpoint != "" %}
     <div class="comment-form-part" hidden>
@@ -48,6 +64,8 @@
         <input type="email" name="email" autocomplete="email" maxlength="200"></label>
       <label><span data-i18n="comment.message">{{ "comment.message" | t }}</span>
         <textarea name="message" rows="6" required minlength="3" maxlength="5000"></textarea></label>
+      <label class="comment-publish"><input type="checkbox" name="publish" value="1">
+        <span data-i18n="comment.publish">{{ "comment.publish" | t }}</span></label>
       <p class="muted small">{%- capture cm_privacy_link -%}{% ifpage /impressum/ %}<a href="{{ '/impressum/#kommentare' | relative_url }}" data-i18n="comment.privacy_link">{{ "comment.privacy_link" | t }}</a>{% endifpage %}{%- endcapture -%}
         <span data-i18n="comment.privacy">{{ "comment.privacy" | t_html: cm_privacy_link }}</span></p>
       <p class="comment-error note small" role="alert" hidden></p>
