@@ -177,6 +177,22 @@ img { max-width: 100%; height: auto; }
 .slogan-editor-fallback { white-space: pre-wrap; font-size: .8rem; max-height: 14rem; overflow: auto; }
 .slogan-editor-liste mark.hl { color: inherit; }
 
+/* Word swap editor (_includes/word-swap-editor.html) */
+.word-swap-editor { margin: 2rem 0; }
+.word-swap-editor h3, .prose .word-swap-editor h3 { margin-top: 0; }
+.word-swap-editor-mail { margin-top: .75rem; }
+.word-swap-editor input[type="text"] { width: 100%; }
+.word-swap-editor-tools { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0 1rem; }
+.word-swap-editor-preview { padding: 1.25rem 1rem; border: 2px solid var(--ink); border-radius: 8px; }
+.word-swap-editor-preview .kicker { margin-bottom: .4rem; }
+.word-swap-editor-title { font-family: var(--heading-font); font-size: clamp(1.4rem, 5vw, 2.2rem); line-height: 1.1; font-weight: 900;
+  letter-spacing: -.02em; margin: 0; overflow-wrap: anywhere; }
+.word-swap-editor-title mark.hl { color: inherit; }
+.word-swap-editor-hint { margin-top: .6rem; }
+.word-swap-editor-actions { margin-top: 1rem; }
+.word-swap-editor-fallback { white-space: pre-wrap; font-size: .8rem; max-height: 14rem; overflow: auto; }
+.word-swap-editor-list ul { columns: 2 12rem; }
+
 .hero-text { max-width: 640px; font-size: 1.15rem; color: var(--ink-soft); margin-bottom: 2rem; }
 
 .hero-actions { display: flex; gap: .75rem; flex-wrap: wrap; }

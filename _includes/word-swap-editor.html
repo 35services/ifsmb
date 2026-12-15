@@ -1,0 +1,56 @@
+{%- comment -%}
+  Small editor for proposing a new replacement word for the playful word swap (assets/js/word-swap.js,
+  _data/word_swap.yml), like the slogan editor (_includes/slogan-editor.html). Live preview in the site title;
+  "copy and open on GitHub" puts the whole _data/word_swap.yml (loaded from /source/_data/word_swap.yml, see
+  _plugins/source_files.rb) with the new word at the end of `replacements` on the clipboard and opens GitHub's editor
+  for the file (script: assets/js/word-swap-editor.js). It is a <form>, so word-swap.js leaves it alone.
+  Without JS only the GitHub link remains. Renders nothing if the instance has no _data/word_swap.yml.
+{%- endcomment -%}
+{%- assign ws = site.data.word_swap -%}
+{%- if ws and ws.word -%}
+{%- assign ws_letter = ws.word | slice: 0 -%}
+{%- assign ws_n = ws.replacements | size -%}
+{%- if site.title contains ws.word -%}
+  {%- assign ws_parts = site.title | split: ws.word -%}
+  {%- assign ws_before = ws_parts | first -%}
+  {%- assign ws_after = site.title | remove_first: ws_before | remove_first: ws.word -%}
+{%- else -%}
+  {%- assign ws_before = "" -%}{%- assign ws_after = "" -%}
+{%- endif -%}
+<form class="word-swap-editor card" id="wort-vorschlagen" data-pagefind-ignore action="#" onsubmit="return false"
+      data-source="{{ '/source/_data/word_swap.yml' | relative_url }}" data-file="_data/word_swap.yml"
+      data-letter="{{ ws_letter | escape }}">
+  <h3 data-i18n="word_swap_editor.heading" data-i18n-params="{{ "letter" | i18n_params: ws_letter }}">{{ "word_swap_editor.heading" | t: "letter", ws_letter }}</h3>
+  <div class="form-feld">
+    <label for="word-swap-input" data-i18n="word_swap_editor.label" data-i18n-params="{{ "letter" | i18n_params: ws_letter }}">{{ "word_swap_editor.label" | t: "letter", ws_letter }}</label>
+    <input id="word-swap-input" type="text" maxlength="40" autocomplete="off" spellcheck="true" data-i18n-attr="placeholder:word_swap_editor.placeholder" placeholder="{{ "word_swap_editor.placeholder" | t }}">
+  </div>
+  <p class="word-swap-editor-tools">
+    <button type="button" class="btn btn-ghost btn-small" data-action="random" data-i18n="word_swap_editor.random">{{ "word_swap_editor.random" | t }}</button>
+  </p>
+  <div class="word-swap-editor-preview" aria-live="polite">
+    <p class="kicker" data-i18n="word_swap_editor.preview">{{ "word_swap_editor.preview" | t }}</p>
+    <p class="word-swap-editor-title">{{ ws_before | escape }}<mark class="hl word-swap-editor-word" data-original="{{ ws.word | escape }}">{{ ws.word | escape }}</mark>{{ ws_after | escape }}</p>
+  </div>
+  <p class="word-swap-editor-hint small muted" hidden></p>
+  <p class="word-swap-editor-actions">
+    <a class="btn" data-action="github" href="{{ site.repository | prepend: 'https://github.com/' }}/edit/{{ site.branch }}/_data/word_swap.yml" target="_blank" rel="noopener" data-i18n="word_swap_editor.suggest">{{ "word_swap_editor.suggest" | t }}</a>
+  </p>
+  <p class="word-swap-editor-status small" role="status"></p>
+  <pre class="word-swap-editor-fallback" hidden></pre>
+  {%- assign ws_contact = site.data.press %}
+  {%- if ws_contact.contact_email_b64 %}
+  <p class="word-swap-editor-mail small muted"><span data-i18n="word_swap_editor.no_github">{{ "word_swap_editor.no_github" | t }}</span> <a href="#" class="obf-mail" data-em="{{ ws_contact.contact_email_b64 }}">{{ ws_contact.contact_email_display }}</a></p>
+  {%- endif %}
+  <details class="word-swap-editor-list">
+    <summary data-i18n="word_swap_editor.list" data-i18n-params="{{ "n" | i18n_params: ws_n }}">{{ "word_swap_editor.list" | t: "n", ws_n }}</summary>
+    <ul>
+      {%- for w in ws.replacements %}
+      <li>{{ w | escape }}</li>
+      {%- endfor %}
+    </ul>
+  </details>
+</form>
+<script type="application/json" id="word-swap-words">{{ ws.replacements | jsonify }}</script>
+<script src="{{ '/assets/js/word-swap-editor.js' | relative_url }}" defer></script>
+{%- endif -%}

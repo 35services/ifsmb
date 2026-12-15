@@ -764,3 +764,22 @@ comment:
   subject: "Kommentar: {name}"
   issue_title: "Frage/Kommentar: {name}"
   issue_body: "Seite: {url}\nArt: {type}\nKennung (uuid): {uuid}\n\n"
+
+word_swap_editor:
+  heading: Ton mot en {letter}
+  label: Un mot qui commence par « {letter} »
+  placeholder: Ideenschmiede
+  random: 🎲 Exemple
+  preview: Aperçu
+  suggest: 📋 Copier et proposer sur GitHub
+  no_github: Pas de compte GitHub ? Envoie-nous ton mot par e-mail à
+  list:
+    one: Le mot actuel
+    other: Les {n} mots actuels
+  hint_letter: Il ne commence pas par « {letter} » – c'est pourtant tout le sel de la blague.
+  hint_known: « {word} » est déjà dans la liste.
+  hint_spaces: Plusieurs mots, c'est possible – mais un seul mot s'intègre mieux dans la phrase.
+  status_empty: Écris d'abord ton mot dans le champ.
+  status_file: Copié – le fichier entier avec ton mot. Sur GitHub, tout sélectionner, coller et cliquer sur « Propose changes ».
+  status_entry: Copié – ton entrée. Sur GitHub, la coller à la fin de la liste sous « replacements: » et cliquer sur « Propose changes ».
+  status_manual: La copie n'a pas marché – copie le texte ci-dessous et colle-le sur GitHub.

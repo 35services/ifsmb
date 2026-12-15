@@ -772,3 +772,22 @@ comment:
   subject: "Kommentar: {name}"
   issue_title: "Frage/Kommentar: {name}"
   issue_body: "Seite: {url}\nArt: {type}\nKennung (uuid): {uuid}\n\n"
+
+word_swap_editor:
+  heading: Dein Wort mit {letter}
+  label: Ein Wort, das mit „{letter}“ anfängt
+  placeholder: Ideenschmiede
+  random: 🎲 Beispiel
+  preview: Vorschau
+  suggest: 📋 Kopieren und auf GitHub vorschlagen
+  no_github: Kein GitHub-Konto? Schick uns dein Wort per E-Mail an
+  list:
+    one: Das bisherige Wort
+    other: Alle {n} bisherigen Wörter
+  hint_letter: Fängt nicht mit „{letter}“ an – das ist eigentlich der Witz.
+  hint_known: „{word}“ gibt es schon.
+  hint_spaces: Mehrere Wörter gehen auch – ein einzelnes Wort passt aber besser in den Satz.
+  status_empty: Schreib zuerst dein Wort ins Feld.
+  status_file: Kopiert – die ganze Datei mit deinem Wort. Auf GitHub alles markieren, einfügen und „Propose changes“ klicken.
+  status_entry: Kopiert – dein Eintrag. Auf GitHub ans Ende der Liste unter „replacements:“ einfügen und „Propose changes“ klicken.
+  status_manual: Kopieren ging nicht – bitte den Text unten kopieren und auf GitHub einfügen.
