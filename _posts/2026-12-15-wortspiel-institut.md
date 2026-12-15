@@ -9,7 +9,7 @@ uuid: 22368111-7219-4e88-b7e1-0b900d8e751f
 
 Vielleicht ist es dir schon aufgefallen: Auf dieser Website steht ziemlich oft „Institut“. Und es bleibt nicht lange dabei. Ein paar Sekunden später heißt es „Ideenküche“, dann „Irrgarten“, dann „Igelfamilie“. Wer mit der Maus darüberfährt, sieht das echte Wort.
 
-Das ist Absicht. Wir heißen „Institut für spontane Makespace Buildung“ – sind aber **keine Hochschule, keine Behörde und kein Forschungsinstitut**, sondern eine kleine ehrenamtliche Initiative. Der Name ist eher ein Augenzwinkern als ein Titel. Das Wortspiel zeigt das auf jeder Seite: Wir sind eine Interessengemeinschaft. Oder Interessierte. Oder irgendwie ein Improvisationstheater.
+Das ist Absicht. Wir heißen „Institut für spontane Makespace Buildung“ – sind aber **keine Hochschule, keine Behörde und kein Forschungsinstitut**, sondern eine kleine ehrenamtliche Initiative. Der Name ist eher ein Augenzwinkern als ein Titel. Das Wortspiel zeigt das auf jeder Seite: Wir sind eine Interessengemeinschaft. Oder Interessierte. Oder irgendwie ein Improvisationstheater. Aber wir sind auch ein `I N S T I T U T` - unser Anliegen, makespaces überall zu etablieren ist ohne Augenzwinkern, das meinen wir sehr ernst.
 
 So kann das aussehen – jedes Mal ein bisschen anders:
 
