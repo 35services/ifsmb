@@ -5,7 +5,7 @@ author: [opa-andi, falko-richter]
 personal: true
 tags: [rc-tractor-professorboots, rc-modellbau]
 linked: [/projects/rc-tractor-professorboots/, /news/2026/12/02/elektronik-fuer-den-rc-tractor-bestellt/]
-social_media_preview_image: /assets/images/news/fusion-motor-adapter-fuer-den-rc-tractor/01.jpg
+social_media_preview_image: /assets/images/news/fusion-motor-adapter-fuer-den-rc-tractor/01-social.jpg
 uuid: 097c9a3d-9af4-4691-82c3-f629b5dca454
 ---
 

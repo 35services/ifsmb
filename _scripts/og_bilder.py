@@ -19,6 +19,12 @@ uploaded (photo-editor.js, overlay option). has_logo() compares the image with t
 
     python3 -I _scripts/og_bilder.py [_site]
 
+Social preview of a single photo, by hand (the same file the ➕ form makes – convention for new posts):
+
+    python3 -I _scripts/og_bilder.py --social assets/images/news/<slug>/01.jpg
+      → assets/images/news/<slug>/01-social.jpg (1200 × 630, logo burned in, no metadata; commit it and set
+        social_media_preview_image: /assets/images/news/<slug>/01-social.jpg)
+
 Locally (`jekyll serve`) the previews stay without logo unless this script is run on the built _site.
 The photos on the pages themselves stay without logo. Skipped: /assets/images/og-*.* (the default preview already
 contains the logo).
@@ -72,30 +78,53 @@ def has_logo(src, logo):
     return n > 0 and diff / n < 20
 
 
+def compose(src, logo, dst):
+    """Crops src to 1200 × 630, lays the logo on top and saves dst as JPEG without metadata."""
+    im = Image.open(src)
+    im.seek(0)  # animated GIF/WebP: first frame
+    im = ImageOps.exif_transpose(im)
+    if im.mode in ("RGBA", "LA", "P"):
+        im = im.convert("RGBA")
+        bg = Image.new("RGBA", im.size, "white")
+        im = Image.alpha_composite(bg, im)
+    im = ImageOps.fit(im.convert("RGB"), (W, H), Image.LANCZOS, centering=(0.5, 0.4))  # a bit above centre: faces in portraits
+    im = Image.alpha_composite(im.convert("RGBA"), logo).convert("RGB")
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    im.save(dst, "JPEG", quality=84, optimize=True, progressive=True)  # no EXIF/GPS: new image without metadata
+
+
 def bake(src, logo, logo_hash):
     """File name of the preview for src; creates it in _site if missing."""
     with open(src, "rb") as fh:
         name = hashlib.sha1(fh.read() + logo_hash).hexdigest()[:16] + ".jpg"
     dst = os.path.join(SITE, OUT_URL.lstrip("/"), name)
     if not os.path.exists(dst):
-        im = Image.open(src)
-        im.seek(0)  # animated GIF/WebP: first frame
-        im = ImageOps.exif_transpose(im)
-        if im.mode in ("RGBA", "LA", "P"):
-            im = im.convert("RGBA")
-            bg = Image.new("RGBA", im.size, "white")
-            im = Image.alpha_composite(bg, im)
-        im = ImageOps.fit(im.convert("RGB"), (W, H), Image.LANCZOS, centering=(0.5, 0.4))  # a bit above centre: faces in portraits
-        im = Image.alpha_composite(im.convert("RGBA"), logo).convert("RGB")
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        im.save(dst, "JPEG", quality=84, optimize=True, progressive=True)  # no EXIF/GPS: new image without metadata
+        compose(src, logo, dst)
     return name
+
+
+def social(src, logo):
+    """NN.jpg → NN-social.jpg next to it (convention of the ➕ form); returns the path."""
+    base, _ = os.path.splitext(src)
+    dst = re.sub(r"-600w$", "", base) + "-social.jpg"
+    compose(src, logo, dst)
+    if not has_logo(dst, logo):
+        sys.exit(f"{dst}: Logo wird nicht erkannt – Bild prüfen")
+    return dst
 
 
 def main():
     logo = Image.open(LOGO).convert("RGBA")
     if logo.size != (W, H):
         sys.exit(f"{LOGO}: muss {W}×{H} groß sein (python3 -I _scripts/og_logo.py)")
+    if "--social" in sys.argv:
+        if not ARGS:
+            sys.exit("Aufruf: python3 -I _scripts/og_bilder.py --social assets/images/<bereich>/<slug>/NN.jpg")
+        for src in ARGS:
+            dst = social(os.path.abspath(src), logo)
+            rel = os.path.relpath(dst, ROOT)
+            print(f"✓ {rel} (1200 × 630, mit Logo) → social_media_preview_image: /{rel}")
+        return
     with open(LOGO, "rb") as fh:
         logo_hash = fh.read()
     used, pages, missing, with_logo = {}, 0, set(), set()
