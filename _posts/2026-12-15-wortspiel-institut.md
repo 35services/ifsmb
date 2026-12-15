@@ -9,7 +9,17 @@ uuid: 22368111-7219-4e88-b7e1-0b900d8e751f
 
 Vielleicht ist es dir schon aufgefallen: Auf dieser Website steht ziemlich oft „Institut“. Und es bleibt nicht lange dabei. Ein paar Sekunden später heißt es „Ideenküche“, dann „Irrgarten“, dann „Igelfamilie“. Wer mit der Maus darüberfährt, sieht das echte Wort.
 
-Das ist Absicht. Wir heißen „Institut für spontane Makespace Buildung“ – sind aber **keine Hochschule, keine Behörde und kein Forschungsinstitut**, sondern eine kleine ehrenamtliche Initiative. Der Name ist eher ein Augenzwinkern als ein Titel. Das Wortspiel zeigt das auf jeder Seite: Wir sind eine Interessengemeinschaft. Oder Interessierte. Oder irgendwie ein Improvisationstheater.
+Das ist Absicht. Wir heißen „Institut für spontane Makespace Buildung“ – sind aber **keine Hochschule, keine Behörde und kein Forschungsinstitut**, sondern eine kleine ehrenamtliche Initiative. Der Name ist eher ein Augenzwinkern als ein Titel. Das Wortspiel zeigt das auf jeder Seite: Wir sind eine Interessengemeinschaft. Oder Interessierte. Oder irgendwie ein Improvisationstheater. Aber wir sind auch ein `I N S T I T U T` - unser Anliegen, makespaces überall zu etablieren ist ohne Augenzwinkern, das meinen wir sehr ernst.
+
+So kann das aussehen – jedes Mal ein bisschen anders:
+
+![Startseite im Original: „Institut für spontane Makespace Buildung“ neben dem Logo und über dem Slogan „Wir bauen Makespaces. Spontan.“](/assets/images/news/wortspiel-institut/01.jpg)
+![Startseite als „Imbiss für spontane Makespace Buildung“ – der Knopf heißt dann „Ein Imbiss“](/assets/images/news/wortspiel-institut/02.jpg)
+![Dieser Beitrag als „Igelfamilie für spontane Makespace Buildung“, Überschrift „Igelfamilie? Irgendwie. – Schlag ein neues Wort mit I vor“](/assets/images/news/wortspiel-institut/03.jpg)
+![Seite „Angebot“: „Was das IfsMB macht – und warum es ‚Irrgarten‘ heißt“, darunter „Das ‚Irrgarten für spontane Makespace Buildung‘ ist keine Hochschule, keine Behörde und kein Forschungsinstitut“](/assets/images/news/wortspiel-institut/04.jpg)
+![Startseite als „Improvisationstheater für spontane Makespace Buildung“ – das längste Wort der Liste](/assets/images/news/wortspiel-institut/05.jpg)
+![Projektübersicht als „Ideenküche für spontane Makespace Buildung“ mit den Karten der 3D-Druck-AGs](/assets/images/news/wortspiel-institut/06.jpg)
+{: .gallery}
 
 ### Was dabei gleich bleibt
 
