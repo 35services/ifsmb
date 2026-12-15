@@ -17,7 +17,7 @@ Für den [RC Tractor]({{ '/projects/rc-tractor-professorboots/' | relative_url }
 | Abstand der Befestigungsbohrungen | 26 mm | 31 mm |
 | Motorwelle | 3 mm | 6 mm |
 
-Gleich dazu hat er schon etwas entwickelt: angepasste Teile auf Basis der Originalteile des Traktors, konstruiert in **Layerling**.
+Gleich dazu hat er schon etwas entwickelt: angepasste Teile auf Basis der Originalteile des Traktors, konstruiert in **[Layerling](https://layerling.com/)** – einem einfachen 3D-CAD-Programm für den 3D-Druck, Open Source ([Quellcode auf GitHub](https://github.com/henmedia/layerling), AGPL-3.0).
 
 ## Motorhalterung mit 26-mm-Lochbild
 
@@ -39,7 +39,7 @@ Aus `15-axle-rear` und `20-wheel-rear`.
 
 ![Angepasstes Hinterrad (Wheel-rear_15)](/assets/dateien/news/fusion-motor-adapter-fuer-den-rc-tractor/wheel-rear-15.3mf)
 
-Wer weiterkonstruieren will: das ganze [Layerling-Projekt](/assets/dateien/news/fusion-motor-adapter-fuer-den-rc-tractor/boots-fusion.lyl) mit allen Teilen.
+Wer weiterkonstruieren will: das ganze [Layerling-Projekt](/assets/dateien/news/fusion-motor-adapter-fuer-den-rc-tractor/boots-fusion.lyl) mit allen Teilen – lässt sich in [Layerling](https://layerling.com/) öffnen.
 
 Als Nächstes: drucken, einbauen, ausprobieren, ob alles ineinandergreift.
 
