@@ -7,7 +7,7 @@ layout: default
       {%- assign ics_name = page.url | split: "/" | last %}
       {%- assign ics_url = "/calendar/" | append: ics_name | append: ".ics" %}
       <div class="termin-meta">
-        <p class="meta">{% include termin-datum.html event=page %}</p>
+        <p class="meta">{% include termin-datum.html event=page %}{% include comment-count.html inline=true before=" · " %}</p>
         {% include kalender-abo.html ics=ics_url event=page %}
       </div>
       <h1>{{ page.title }}</h1>

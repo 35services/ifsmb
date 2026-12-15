@@ -755,12 +755,12 @@ comment:
   title: Frage oder Kommentar zu „{name}“
   intro: Fehlt etwas, stimmt etwas nicht oder ist unklar? Du hast eine Idee oder willst mitmachen? Schreib uns!
   form_heading: Per Formular
-  form_text: Ohne Anmeldung – deine Nachricht kommt per E-Mail bei uns an und ist nicht öffentlich. Mit E-Mail-Adresse können wir dir antworten.
+  form_text: Ohne Anmeldung – deine Nachricht kommt per E-Mail bei uns an und ist nicht öffentlich, außer du erlaubst es unten. Mit E-Mail-Adresse können wir dir antworten.
   name: Name (freiwillig)
   email: E-Mail (freiwillig, für eine Antwort)
   message: Nachricht
   send: Absenden
-  privacy: "Die Nachricht geht an unseren eigenen Server und von dort per E-Mail an uns – ohne fremde Dienste, ohne Captcha. Gegen Spam rechnet dein Browser vorher kurz eine kleine Aufgabe. Mitgeschickt werden die Adresse dieser Seite und ihre maschinenlesbare Beschreibung. {0}"
+  privacy: "Die Nachricht geht an unseren eigenen Server und von dort per E-Mail an uns – ohne fremde Dienste, ohne Captcha. Gegen Spam rechnet dein Browser vorher kurz eine kleine Aufgabe. Mitgeschickt werden die Adresse dieser Seite und ihre maschinenlesbare Beschreibung. Nur wenn du die Veröffentlichung erlaubst, speichern wir Name, Text und Datum (nie die E-Mail-Adresse) und zeigen sie nach unserer Freigabe hier an. {0}"
   privacy_link: Mehr dazu im Datenschutz
   github_heading: Öffentlich auf GitHub
   github_text: Mit einem GitHub-Konto legst du ein Issue an – Adresse und Kennung dieser Seite sind schon eingetragen. Alle können es lesen und mitdiskutieren.
@@ -769,6 +769,13 @@ comment:
   error: Das hat leider nicht geklappt. Bitte später noch einmal versuchen – oder über GitHub schreiben.
   rate_limited: Gerade kamen zu viele Nachrichten von hier – bitte in einer Stunde noch einmal versuchen.
   thanks: Danke! Deine Nachricht ist bei uns angekommen.
+  thanks_pending: Danke! Deine Nachricht ist bei uns angekommen. Sobald wir sie freigegeben haben, erscheint sie hier.
+  publish: Darf nach unserer Freigabe mit Name und Datum öffentlich bei dieser Seite erscheinen (die E-Mail-Adresse nie).
+  list_heading: Kommentare
+  anonymous: Ohne Namen
+  count:
+    one: "💬 1 Kommentar"
+    other: "💬 {n} Kommentare"
   subject: "Kommentar: {name}"
   issue_title: "Frage/Kommentar: {name}"
   issue_body: "Seite: {url}\nArt: {type}\nKennung (uuid): {uuid}\n\n"

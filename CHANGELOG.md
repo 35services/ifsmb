@@ -6,6 +6,9 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
 ## [Unreleased]
 
+### Hinzugefügt
+- Öffentliche Kommentare: Im Formular von „💬 Frage oder Kommentar?“ lässt sich die Veröffentlichung erlauben. Nur dann speichert `_server/comment/comment.php` Name, Text und Datum (nie die E-Mail-Adresse) als `data/comments/<seiten-uuid>/<id>.json`; die Mail enthält signierte Links zum Freigeben und Löschen (Bestätigungsseite mit Knopf, damit Mail-Scanner nichts freigeben). Freigegebene stehen als „💬 n Kommentare“ oben auf der Seite (`_includes/comment-count.html`) und als Liste oben im Fenster – fest beim Bauen eingetragen (`_plugins/comments.rb`, `?action=export`), beim Öffnen des Fensters aktualisiert (`?action=comments`). `pages.yml` baut dafür viermal am Tag neu. Nicht freigegebene werden nach 60 Tagen gelöscht. Tests: 15 neue Fälle in `test_endpoint.php`, ein E2E-Test vom Absenden über die Freigabe bis zur Liste. Beschrieben in `COMMENTS.md` und im Impressum (`#kommentare`).
+
 ### Geändert
 - „💬 Frage oder Kommentar?“ steht jetzt direkt unter dem Inhalt, über den „Verbindungen“, und ist so breit wie der Text (`_includes/verbindungen.html` bindet ihn ein; Seiten ohne „Verbindungen“ zeigen ihn wie bisher unter dem Inhalt).
 

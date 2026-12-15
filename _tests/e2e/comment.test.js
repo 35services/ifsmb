@@ -102,6 +102,42 @@ test("💬 Formular: absenden → Danke-Hinweis, Mail mit Seite, uuid und Microd
   assert.match(md.type, /^https:\/\/schema\.org\//);
 });
 
+test("💬 Öffentlicher Kommentar: mit Zustimmung senden → Link aus der Mail freigeben → steht im Fenster", { skip: !hasPhp && "kein php" }, async () => {
+  const url = pageWithComments();
+  const logFile = path.join(dir, "data/mail.log");
+  fs.rmSync(logFile, { force: true });
+  let alice = await openDialog(url, endpoint);
+  const uuid = await alice.page.evaluate(() => document.body.dataset.uuid);
+  await alice.page.fill("form.comment-form input[name=name]", "Robin");
+  await alice.page.fill("form.comment-form textarea[name=message]", "Bitte veröffentlichen!\nZweite Zeile <i>ohne HTML</i>");
+  await alice.page.click("form.comment-form input[name=publish]");
+  await alice.page.click("form.comment-form button[type=submit]");
+  await alice.page.waitFor(() => !document.querySelector(".comment-thanks-pending").hidden || !document.querySelector(".comment-error").hidden, [],
+    { timeout: 30000, message: "weder Danke noch Fehler" });
+  assert.equal(await alice.page.evaluate(() => document.querySelector(".comment-thanks-pending").hidden), false, "Hinweis „erscheint nach Freigabe“");
+  assert.equal(await alice.page.evaluate(() => document.querySelector(".comment-list").hidden), true, "noch nicht freigegeben → keine Liste");
+
+  const log = fs.readFileSync(logFile, "utf8");
+  assert.match(log, /Darf veröffentlicht werden: ja/);
+  const approve = log.match(/Freigeben: (\S+)/)[1];
+  // the link from the mail: GET only shows a button, POST approves
+  assert.match(await (await fetch(approve)).text(), /<button>Freigeben<\/button>/);
+  assert.match(await (await fetch(approve, { method: "POST" })).text(), /Freigegeben ✓/);
+
+  await env.closePeople();
+  alice = await openDialog(url, endpoint);
+  await alice.page.waitFor(() => !document.querySelector(".comment-list").hidden, [], { message: "Liste nach dem Öffnen nicht geladen" });
+  const shown = await alice.page.evaluate(() => [...document.querySelectorAll(".comment-item")].map((li) => ({
+    who: li.querySelector("strong").textContent, text: li.querySelector(".comment-text").innerHTML, n: document.querySelector(".comment-list-n").textContent })));
+  assert.equal(shown.length, 1);
+  assert.equal(shown[0].who, "Robin");
+  assert.equal(shown[0].text, "Bitte veröffentlichen!<br>Zweite Zeile &lt;i&gt;ohne HTML&lt;/i&gt;", "Zeilenumbruch, HTML nur als Text");
+  assert.equal(shown[0].n, "1");
+  // the export for the build contains it – without e-mail address or page address
+  const exp = await (await fetch(endpoint + "?action=export")).json();
+  assert.deepEqual(Object.keys(exp.pages[uuid][0]).sort(), ["date", "id", "message", "name"]);
+});
+
 test("💬 Formular: Endpunkt nicht erreichbar → Fehlerhinweis, Formular bleibt", { skip: !hasPhp && "kein php" }, async () => {
   const alice = await openDialog(pageWithComments(), "http://127.0.0.1:9/");
   await alice.page.fill("form.comment-form textarea[name=message]", "Geht nicht an.");

@@ -4,7 +4,7 @@ layout: default
 <main class="container page narrow">
   <article>
     <header class="page-header">
-      <p class="meta"><span class="badge badge-active" data-i18n="press.release">{{ "press.release" | t }}</span> · Berlin, {{ page.date | i18n_date }}</p>
+      <p class="meta"><span class="badge badge-active" data-i18n="press.release">{{ "press.release" | t }}</span> · Berlin, {{ page.date | i18n_date }}{% include comment-count.html inline=true before=" · " %}</p>
       <h1>{{ page.title }}</h1>
       {% if page.subtitle %}<p class="lead">{{ page.subtitle }}</p>{% endif %}
       {% include stichworte.html tags=page.tags %}

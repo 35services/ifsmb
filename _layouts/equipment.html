@@ -8,7 +8,7 @@ layout: default
 <main class="container page narrow">
   <article>
     <header class="page-header">
-      <p class="meta">{% if page.status == "in-aussicht" %}<span class="badge badge-inquiry" data-i18n="badge.prospect">{{ "badge.prospect" | t }}</span> · {% elsif page.status == "in-reparatur" %}<span class="badge badge-inquiry" data-i18n="badge.in_repair">{{ "badge.in_repair" | t }}</span> · {% elsif page.status == "im-test" %}<span class="badge badge-inquiry" data-i18n="badge.testing">{{ "badge.testing" | t }}</span> · {% endif %}{% if page.category %}{{ page.category }} · {% endif %}{% include besitz.html item=page %}{% if eq_last %} · <span data-i18n="project.last_update">{{ "project.last_update" | t }}</span> <a href="#updates">{{ eq_last.date | i18n_date }}</a>{% endif %}</p>
+      <p class="meta">{% if page.status == "in-aussicht" %}<span class="badge badge-inquiry" data-i18n="badge.prospect">{{ "badge.prospect" | t }}</span> · {% elsif page.status == "in-reparatur" %}<span class="badge badge-inquiry" data-i18n="badge.in_repair">{{ "badge.in_repair" | t }}</span> · {% elsif page.status == "im-test" %}<span class="badge badge-inquiry" data-i18n="badge.testing">{{ "badge.testing" | t }}</span> · {% endif %}{% if page.category %}{{ page.category }} · {% endif %}{% include besitz.html item=page %}{% if eq_last %} · <span data-i18n="project.last_update">{{ "project.last_update" | t }}</span> <a href="#updates">{{ eq_last.date | i18n_date }}</a>{% endif %}{% include comment-count.html inline=true before=" · " %}</p>
       <h1>{{ page.title }}</h1>
       {% if page.summary %}<p class="lead">{{ page.summary }}</p>{% endif %}
       {% if page.location or sp %}

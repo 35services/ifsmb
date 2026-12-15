@@ -287,5 +287,75 @@ $o = $mt('?key=schluessel123');
 check('mailtest: mit Schlüssel → Testmail per SMTP', strpos($o, 'SMTP mit Anmeldung: verschickt ✓') !== false
     && strpos((string) @file_get_contents($smtp_log), 'Subject: Mailtest ') !== false, [$o, @file_get_contents($smtp_log)]);
 
+
+// ---- public comments: consent, storage, approval links, list, export ----
+$c = require $dir . '/config.php';
+$c['transport'] = 'log';
+$c['rate_limit'] = 100;
+file_put_contents($dir . '/config.php', '<?php return ' . var_export($c, true) . ';');
+start_server();
+$page_uuid = '00000000-0000-4000-8000-000000000000';
+$stored = function () use ($dir, $page_uuid) { return glob($dir . "/data/comments/$page_uuid/*.json") ?: []; };
+$x = solved(); $wait(); list(, $j) = comment($x);
+check('ohne Zustimmung: verschickt, aber nichts gespeichert', ($j['ok'] ?? false) === true && $stored() === [], [$j, $stored()]);
+@unlink($dir . '/data/mail.log');
+$x = solved(); $wait(); list(, $j) = comment($x, ['publish' => '1', 'name' => 'Kim', 'email' => 'kim@example.org', 'message' => "Toller Beitrag!\nZweite Zeile <b>"]);
+$files = $stored();
+$sc = $files ? json_decode((string) file_get_contents($files[0]), true) : [];
+check('mit Zustimmung: gespeichert als „pending“, ohne E-Mail-Adresse', ($j['ok'] ?? false) === true && count($files) === 1
+    && ($sc['status'] ?? '') === 'pending' && strpos((string) file_get_contents($files[0] ?? '/dev/null'), 'kim@') === false, [$j, $sc]);
+$log = (string) @file_get_contents($dir . '/data/mail.log');
+preg_match('~Freigeben: (\S+)~', $log, $ma); preg_match('~Löschen:\s+(\S+)~', $log, $md);
+check('Mail: „Darf veröffentlicht werden: ja“ mit Freigeben- und Löschen-Link', strpos($log, 'Darf veröffentlicht werden: ja') !== false
+    && isset($ma[1], $md[1]) && strpos($ma[1], $base . '?action=moderate') === 0, $log);
+$list = function ($origin_ = null) use ($page_uuid, $origin) { return request('GET', ['action' => 'comments', 'uuid' => $page_uuid], null, $origin_ ?? $origin); };
+list($s, $j) = $list();
+check('Liste: wartende Kommentare erscheinen nicht', $s === 200 && ($j['comments'] ?? null) === [], [$s, $j]);
+$get = function (string $url, string $method = 'GET') {
+    $ctx = stream_context_create(['http' => ['method' => $method, 'ignore_errors' => true, 'header' => "Content-Type: application/x-www-form-urlencoded\r\n", 'content' => '']]);
+    $body = (string) @file_get_contents($url, false, $ctx);
+    $lines = function_exists('http_get_last_response_headers') ? (http_get_last_response_headers() ?: []) : ($http_response_header ?? []);
+    preg_match('#^HTTP/\S+ (\d+)#', $lines[0] ?? '', $m);
+    return [(int) ($m[1] ?? 0), $body];
+};
+list($s, $html) = $get($ma[1] ?? $base);
+check('Freigabe-Link (GET): zeigt Kommentar und Knopf, ändert nichts', $s === 200 && strpos($html, '<button>Freigeben</button>') !== false
+    && strpos($html, 'Toller Beitrag!') !== false && strpos($html, '&lt;b&gt;') !== false
+    && (json_decode((string) file_get_contents($files[0]), true)['status'] ?? '') === 'pending', [$s, $html]);
+list($s) = $get(str_replace('do=approve', 'do=delete', $ma[1] ?? ''));
+check('Link mit falscher Signatur (anderes do): 403', $s === 403, $s);
+list($s, $html) = $get($ma[1] ?? $base, 'POST');
+check('Freigeben (POST): freigegeben', $s === 200 && strpos($html, 'Freigegeben ✓') !== false
+    && (json_decode((string) file_get_contents($files[0]), true)['status'] ?? '') === 'approved', [$s, $html]);
+list($s, $j) = $list();
+$one = $j['comments'][0] ?? [];
+check('Liste: freigegebener Kommentar mit Name, Text, Datum – ohne E-Mail', count($j['comments'] ?? []) === 1 && ($one['name'] ?? '') === 'Kim'
+    && ($one['message'] ?? '') === "Toller Beitrag!\nZweite Zeile <b>" && isset($one['date'], $one['id']) && !isset($one['email']) && !isset($one['page']), $j);
+list($s, $j) = $list('https://fremd.example');
+check('Liste für fremde Origin: 403', $s === 403, [$s, $j]);
+list($s, $j) = request('GET', ['action' => 'comments', 'uuid' => '../used'], null, $origin);
+check('Liste mit ungültiger uuid: „invalid“', ($j['error'] ?? '') === 'invalid', $j);
+list($s, $j) = request('GET', ['action' => 'export']);
+check('Export ohne Origin: alle freigegebenen nach Seite', $s === 200 && count($j['pages'][$page_uuid] ?? []) === 1 && isset($j['generated']), [$s, $j]);
+list($s, $html) = $get($md[1] ?? $base, 'POST');
+check('Löschen (POST): Datei weg, Liste leer', $s === 200 && $stored() === [] && ($list()[1]['comments'] ?? null) === [], [$s, $html]);
+list($s) = $get($md[1] ?? $base);
+check('Link zu gelöschtem Kommentar: 404', $s === 404, $s);
+
+// old unapproved comments are removed, approved ones stay
+$x = solved(); $wait(); comment($x, ['publish' => '1', 'message' => 'alt und nicht freigegeben']);
+$old = $stored()[0] ?? '';
+touch($old, time() - 86400 * 61);
+request('GET', ['action' => 'challenge'], null, $origin);
+check('nicht freigegebene nach 60 Tagen gelöscht', $old !== '' && !is_file($old), $old);
+
+// mail fails → the comment is not kept (nobody got the links)
+$c['transport'] = 'smtp';
+$c['smtp'] = ['host' => '127.0.0.1', 'port' => 9, 'secure' => '', 'timeout' => 3];
+file_put_contents($dir . '/config.php', '<?php return ' . var_export($c, true) . ';');
+start_server();
+$x = solved(); $wait(); list(, $j) = comment($x, ['publish' => '1']);
+check('Mail fehlgeschlagen: „mail“ und nichts gespeichert', ($j['error'] ?? '') === 'mail' && $stored() === [], [$j, $stored()]);
+
 echo "\n" . ($failed ? "✗ $failed Fälle fehlgeschlagen" : '✓ Alle Fälle bestanden') . ' (PHP ' . PHP_VERSION . ")\n";
 exit($failed ? 1 : 0);

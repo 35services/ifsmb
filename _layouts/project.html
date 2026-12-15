@@ -5,7 +5,7 @@ layout: default
   <article>
     <header class="page-header">
       <p class="meta">
-        {% if page.personal %}<span class="badge badge-personal" data-i18n="badge.personal">{{ "badge.personal" | t }}</span> {% endif %}{% if page.status == 'abgeschlossen' %}<span class="badge badge-past" data-i18n="badge.completed">{{ "badge.completed" | t }}</span>{% elsif page.status == 'anfrage' %}<span class="badge badge-inquiry" data-i18n="badge.inquiry">{{ "badge.inquiry" | t }}</span>{% elsif page.status == 'idee' %}<span class="badge badge-idea" data-i18n="badge.idea">{{ "badge.idea" | t }}</span>{% else %}<span class="badge badge-active" data-i18n="badge.active">{{ "badge.active" | t }}</span>{% endif %}
+        {% if page.personal %}<span class="badge badge-personal" data-i18n="badge.personal">{{ "badge.personal" | t }}</span> {% endif %}{% if page.status == 'abgeschlossen' %}<span class="badge badge-past" data-i18n="badge.completed">{{ "badge.completed" | t }}</span>{% elsif page.status == 'anfrage' %}<span class="badge badge-inquiry" data-i18n="badge.inquiry">{{ "badge.inquiry" | t }}</span>{% elsif page.status == 'idee' %}<span class="badge badge-idea" data-i18n="badge.idea">{{ "badge.idea" | t }}</span>{% else %}<span class="badge badge-active" data-i18n="badge.active">{{ "badge.active" | t }}</span>{% endif %}{% include comment-count.html inline=true before=" " %}
         {% if page.period %} · {{ page.period }}{% endif %}
         {% if page.location %} · {{ page.location }}{% endif %}
         {%- capture last_update %}{% include projekt-letztes-update.html project=page %}{% endcapture -%}

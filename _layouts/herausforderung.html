@@ -10,7 +10,7 @@ layout: default
 <main class="container page narrow">
   <article>
     <header class="page-header">
-      <p class="meta">{% include herausforderung-status.html h=page %}{% if page.since %} · <span data-i18n="challenge.since">{{ "challenge.since" | t }}</span> {{ page.since | i18n_date }}{% endif %}{% if page.status == "geloest" and page.solved_on %} · <span data-i18n="challenge.solved_on">{{ "challenge.solved_on" | t }}</span> {{ page.solved_on | i18n_date }}{% endif %}</p>
+      <p class="meta">{% include herausforderung-status.html h=page %}{% if page.since %} · <span data-i18n="challenge.since">{{ "challenge.since" | t }}</span> {{ page.since | i18n_date }}{% endif %}{% if page.status == "geloest" and page.solved_on %} · <span data-i18n="challenge.solved_on">{{ "challenge.solved_on" | t }}</span> {{ page.solved_on | i18n_date }}{% endif %}{% include comment-count.html inline=true before=" · " %}</p>
       <h1>{{ page.title }}</h1>
       {% if page.summary %}<p class="lead">{{ page.summary }}</p>{% endif %}
       {%- if owners.size > 0 %}

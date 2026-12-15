@@ -746,12 +746,12 @@ comment:
   title: Question or comment about “{name}”
   intro: Something missing, wrong or unclear? Got an idea or want to join in? Let us know!
   form_heading: Use the form
-  form_text: No sign-up needed – your message reaches us by e-mail and is not public. Leave your e-mail address if you'd like a reply.
+  form_text: No sign-up needed – your message reaches us by e-mail and is not public unless you allow it below. Leave your e-mail address if you'd like a reply.
   name: Name (optional)
   email: E-mail (optional, for a reply)
   message: Message
   send: Send
-  privacy: "Your message goes to our own server and from there to us by e-mail – no third-party services, no captcha. To keep spam out, your browser solves a small puzzle first. The address of this page and its machine-readable description are sent along. {0}"
+  privacy: "Your message goes to our own server and from there to us by e-mail – no third-party services, no captcha. To keep spam out, your browser solves a small puzzle first. The address of this page and its machine-readable description are sent along. Only if you allow publication do we store your name, text and date (never your e-mail address) and show them here once we've approved them. {0}"
   privacy_link: More in the privacy policy
   github_heading: Publicly on GitHub
   github_text: With a GitHub account you can open an issue – the address and ID of this page are already filled in. Everyone can read it and join the discussion.
@@ -760,6 +760,13 @@ comment:
   error: Sorry, that didn't work. Please try again later – or write to us on GitHub.
   rate_limited: Too many messages from here just now – please try again in an hour.
   thanks: Thank you! Your message has reached us.
+  thanks_pending: Thank you! Your message has reached us. It will appear here once we've approved it.
+  publish: May appear publicly on this page with name and date once we've approved it (never the e-mail address).
+  list_heading: Comments
+  anonymous: No name
+  count:
+    one: "💬 1 comment"
+    other: "💬 {n} comments"
   subject: "Kommentar: {name}"
   issue_title: "Frage/Kommentar: {name}"
   issue_body: "Seite: {url}\nArt: {type}\nKennung (uuid): {uuid}\n\n"

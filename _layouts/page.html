@@ -8,6 +8,7 @@ layout: default
     {% if page.lead %}<p class="lead"{% if page.i18n_lead %} data-i18n="{{ page.i18n_lead }}"{% endif %}>{{ page.lead }}</p>{% endif %}
   </header>
   {% include diashow-knopf.html %}
+  {% include comment-count.html %}
   {% if page.encrypted %}
     {% include encrypted.html %}
   {% else %}
