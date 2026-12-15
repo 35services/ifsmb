@@ -21,7 +21,7 @@ Beispiel ifsmb.de: Endpunkt `https://deadfalkon.de/formsubmit/`.
 2. `config.php` ausfüllen: Empfänger `to` (eine Adresse, mehrere mit Komma oder eine Liste – alle können freigeben), Absender `from` (eine Adresse der eigenen Domain des Webspace, sonst landen die Mails im Spam), `allowed_origins` (`['https://ifsmb.de']`), `secret` (`php -r 'echo bin2hex(random_bytes(32)), "\n";'`).
 3. `data_dir`: am besten außerhalb des Web-Ordners. Liegt er darin (Standard `data/` neben dem Skript), legt das Skript selbst eine `.htaccess` mit `Require all denied` hinein – das wirkt nur bei Apache; bei nginx den Ordner in der Server-Konfiguration sperren.
 4. In `_config.yml` der Website `comments.endpoint` auf die Adresse setzen (`https://deadfalkon.de/formsubmit/`).
-5. Prüfen: `curl -s 'https://deadfalkon.de/formsubmit/?action=challenge'` (ohne Origin) antwortet `{"ok":false,"error":"origin"}` – richtig so. Mit `-H 'Origin: https://ifsmb.de'` kommt eine Aufgabe zurück. Dann auf der Website einen Kommentar absenden und das Postfach ansehen. `https://deadfalkon.de/formsubmit/data/` muss 403 oder 404 liefern.
+5. Prüfen: `ruby _scripts/check_comment_backend.rb` vergleicht jede Datei auf dem Webspace mit dem Repository und nennt fehlende oder falsche Einstellungen in `config.php` (nur Namen). Von Hand: `curl -s 'https://deadfalkon.de/formsubmit/?action=challenge'` (ohne Origin) antwortet `{"ok":false,"error":"origin"}` – richtig so. Mit `-H 'Origin: https://ifsmb.de'` kommt eine Aufgabe zurück. Dann auf der Website einen Kommentar absenden und das Postfach ansehen. `https://deadfalkon.de/formsubmit/data/` muss 403 oder 404 liefern.
 
 ## Testen
 
@@ -29,11 +29,23 @@ Beispiel ifsmb.de: Endpunkt `https://deadfalkon.de/formsubmit/`.
 php _server/comment/test_endpoint.php
 ```
 
-Startet das Skript mit einer Test-Konfiguration in einem temporären Ordner und prüft alle Regeln und den Versand über `mail()` mit nachgebautem sendmail und per SMTP gegen einen nachgebauten Mailserver (40 Fälle). Mehr – Browser-Test, Test von Hand, Prüfen auf dem Webspace, Fehlersuche – in [`COMMENTS.md`](../../COMMENTS.md).
+Startet das Skript mit einer Test-Konfiguration in einem temporären Ordner und prüft alle Regeln und den Versand über `mail()` mit nachgebautem sendmail und per SMTP gegen einen nachgebauten Mailserver (66 Fälle). Mehr – Browser-Test, Test von Hand, Prüfen auf dem Webspace, Fehlersuche – in [`COMMENTS.md`](../../COMMENTS.md).
 
 Kommen keine Mails an: `mailtest.php` – siehe `COMMENTS.md` → „Mailversand auf dem Webspace prüfen“.
 
 Öffentliche Kommentare (mit Haken im Formular) liegen unter `data/comments/`; die Mail enthält Links zum Freigeben und Löschen. Diese Links zeigen auf die Adresse des Skripts – hinter einem Proxy oder wenn sie falsch herauskommt, `base_url` in `config.php` setzen. Mehr in `COMMENTS.md` → „Öffentliche Kommentare“.
+
+## Aktualisieren
+
+Bei jeder Änderung an `comment.php` (oder regelmäßig) den lokalen Upload-Ordner auf den Stand bringen, hochladen und prüfen:
+
+```bash
+ruby _scripts/check_comment_backend.rb --sync <upload-ordner>   # index.php, data/.htaccess; config.php und Kommentare bleiben
+# Ordner per FTP hochladen
+ruby _scripts/check_comment_backend.rb <upload-ordner>          # Upload-Ordner und Webspace – alles ✓?
+```
+
+`?action=version` liefert dafür die Hashes aller Dateien im Ordner; die Website erwartet genau die Version aus dem Repository und warnt in der Browser-Konsole, wenn der Webspace hinterherhängt. Mehr in `COMMENTS.md` → „Version prüfen und hochladen“.
 
 ## Antworten
 

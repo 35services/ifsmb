@@ -7,9 +7,11 @@
  *
  * Protocol (both requests cross-origin from the static site, answered with CORS headers for allowed origins only):
  *   GET  comment.php?action=challenge  → {"challenge": "<payload>.<hmac>", "difficulty": n}
- *   GET  comment.php?action=comments&uuid=<page uuid> → {"ok": true, "comments": [...]} (approved ones of a page)
- *   GET  comment.php?action=export     → {"ok": true, "pages": {"<uuid>": [...]}} (all approved; for the site build,
- *                                        no Origin needed – the comments are public anyway)
+ *   GET  comment.php?action=comments&uuid=<page uuid> → {"ok": true, "comments": [...], "version": "…"} (approved ones
+ *                                        of a page; comment.js asks on every page view for the count and the list)
+ *   GET  comment.php?action=version    → {"ok": true, "version": "<12 hex>"} (no Origin needed): hash of this file, so the
+ *                                        site (_plugins/comment_version.rb) and _scripts/check_comment_backend.rb can tell
+ *                                        whether the uploaded script is the one from the repository
  *   GET/POST comment.php?action=moderate&page=…&id=…&do=approve|delete&sig=… → small HTML page (link from the mail;
  *                                        GET only shows a button, POST changes something – mail scanners open links)
  *   POST comment.php (form-urlencoded) → {"ok": true} or {"ok": false, "error": "<code>"}
@@ -23,7 +25,7 @@
  *
  * Public comments: only with the visitor's consent (field publish=1) a comment is stored as
  * data_dir/comments/<page uuid>/<id>.json (name, message, date – never the e-mail address), status "pending".
- * The mail carries signed links to approve or delete it; approved ones are listed by action=comments/export.
+ * The mail carries signed links to approve or delete it; approved ones are listed by action=comments.
  */
 declare(strict_types=1);
 
@@ -221,6 +223,44 @@ function approved_comments(array $config, string $only = ''): array
     return $pages;
 }
 
+// Version = first 12 hex digits of SHA-256 over this file (line endings normalised, so an FTP upload in text mode
+// gives the same value). The same formula is in _plugins/comment_version.rb and _scripts/check_comment_backend.rb.
+function endpoint_version(): string
+{
+    return substr(hash('sha256', str_replace("\r\n", "\n", (string) file_get_contents(__FILE__))), 0, 12);
+}
+
+// Hash (as in endpoint_version) of every file that belongs in the folder; null = missing.
+// index.php = this file, mailtest.php is optional (only for checking mail, may be deleted)
+function endpoint_files(array $config): array
+{
+    $hash = function (string $f) {
+        return is_file($f) ? substr(hash('sha256', str_replace("\r\n", "\n", (string) file_get_contents($f))), 0, 12) : null;
+    };
+    return [
+        basename(__FILE__) => $hash(__FILE__),
+        'mailtest.php' => $hash(__DIR__ . '/mailtest.php'),
+        'data/.htaccess' => $hash($config['data_dir'] . '/.htaccess'),
+    ];
+}
+
+// Settings in config.php that are missing or wrong – names only, never values
+function config_problems(array $config): array
+{
+    $p = [];
+    if (!recipients($config['to'])) { $p[] = 'to'; }
+    if (filter_var($config['from'], FILTER_VALIDATE_EMAIL) === false) { $p[] = 'from'; }
+    if (strlen((string) $config['secret']) < 32) { $p[] = 'secret'; }
+    if (!is_array($config['allowed_origins']) || !$config['allowed_origins']) { $p[] = 'allowed_origins'; }
+    if (!in_array($config['transport'], ['mail', 'smtp', 'log'], true)) { $p[] = 'transport'; }
+    if ($config['transport'] === 'smtp' && empty($config['smtp']['host'])) { $p[] = 'smtp'; }
+    foreach (['', '/used', '/rate', '/comments'] as $sub) {
+        $d = $config['data_dir'] . $sub;
+        if (is_dir($d) && !is_writable($d)) { $p[] = 'data_dir' . $sub . ' (not writable)'; }
+    }
+    return $p;
+}
+
 function moderation_sig(array $config, string $page, string $id, string $do): string
 {
     return b64url(hash_hmac('sha256', "moderate:$page:$id:$do", $config['secret'], true));
@@ -260,6 +300,14 @@ function moderation_page(int $status, string $title, string $html)
 
 $h = function (string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); };
 
+// --- what is on the webspace (public, no Origin needed; before the setup checks, so a broken config still answers):
+// version of this script, hashes of all files of the folder, and which settings in config.php are missing or wrong
+// (only the names, never values) – compared with the repository by _scripts/check_comment_backend.rb ---
+if ((string) ($_GET['action'] ?? '') === 'version') {
+    respond(200, ['ok' => true, 'version' => endpoint_version(), 'files' => endpoint_files($config),
+        'config_problems' => config_problems($config), 'php' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION]);
+}
+
 if ($config['secret'] === '' || strlen($config['secret']) < 32) { fail('server', 500); }
 if (!is_dir($config['data_dir']) && !mkdir($config['data_dir'], 0700, true)) { fail('server', 500); }
 foreach (['used', 'rate'] as $sub) {
@@ -272,10 +320,6 @@ if (!is_file($config['data_dir'] . '/.htaccess')) { @file_put_contents($config['
 $now = time();
 $action = (string) ($_GET['action'] ?? '');
 
-// --- export of all approved comments (for the site build; public data, no Origin needed) ---
-if ($action === 'export' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
-    respond(200, ['ok' => true, 'generated' => date('c', $now), 'pages' => (object) approved_comments($config)]);
-}
 
 // --- moderation links from the mail: GET shows the comment and a button, POST changes it ---
 if ($action === 'moderate') {
@@ -297,7 +341,7 @@ if ($action === 'moderate') {
             $c['approved'] = date('c', $now);
             file_put_contents($file, json_encode($c, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT), LOCK_EX);
             moderation_page(200, 'Freigegeben ✓', $quote . '<p>Der Kommentar steht ab sofort im Fenster „Frage oder Kommentar?“ der Seite; '
-                . 'Zähler und Liste ohne Klick folgen mit dem nächsten Bauen der Website.</p><p><a href="'
+                . 'Zahl und Liste erscheinen beim nächsten Aufruf der Seite.</p><p><a href="'
                 . $h(moderation_url($config, $mp, $mid, 'delete')) . '">Doch wieder löschen …</a></p>');
         }
         unlink($file);
@@ -323,17 +367,20 @@ if ($method === 'OPTIONS') {
 }
 
 // --- housekeeping: forget used challenges and rate-limit entries once they no longer matter ---
-foreach (glob($config['data_dir'] . '/used/*') ?: [] as $f) {
-    if (@filemtime($f) < $now - $config['max_age']) { @unlink($f); }
-}
-foreach (glob($config['data_dir'] . '/rate/*') ?: [] as $f) {
-    if (@filemtime($f) < $now - 3600) { @unlink($f); }
-}
-// unapproved comments are not kept forever
-foreach (glob($config['data_dir'] . '/comments/*/*.json') ?: [] as $f) {
-    if (@filemtime($f) < $now - 86400 * (int) $config['pending_days']) {
-        $c = json_decode((string) @file_get_contents($f), true);
-        if (is_array($c) && ($c['status'] ?? '') !== 'approved') { @unlink($f); @rmdir(dirname($f)); }
+// (not for the comment list – it is asked for on every page view and should stay cheap)
+if ($action !== 'comments') {
+    foreach (glob($config['data_dir'] . '/used/*') ?: [] as $f) {
+        if (@filemtime($f) < $now - $config['max_age']) { @unlink($f); }
+    }
+    foreach (glob($config['data_dir'] . '/rate/*') ?: [] as $f) {
+        if (@filemtime($f) < $now - 3600) { @unlink($f); }
+    }
+    // unapproved comments are not kept forever
+    foreach (glob($config['data_dir'] . '/comments/*/*.json') ?: [] as $f) {
+        if (@filemtime($f) < $now - 86400 * (int) $config['pending_days']) {
+            $c = json_decode((string) @file_get_contents($f), true);
+            if (is_array($c) && ($c['status'] ?? '') !== 'approved') { @unlink($f); @rmdir(dirname($f)); }
+        }
     }
 }
 
@@ -342,7 +389,7 @@ if ($method === 'GET') {
     if ($action === 'comments') {
         $u = (string) ($_GET['uuid'] ?? '');
         if (!preg_match(UUID_RE, $u)) { fail('invalid'); }
-        respond(200, ['ok' => true, 'comments' => approved_comments($config, $u)[$u] ?? []]);
+        respond(200, ['ok' => true, 'comments' => approved_comments($config, $u)[$u] ?? [], 'version' => endpoint_version()]);
     }
     if ($action !== 'challenge') { fail('invalid'); }
     $payload = b64url(json_encode(['t' => $now, 'r' => bin2hex(random_bytes(12)), 'd' => (int) $config['difficulty']]));

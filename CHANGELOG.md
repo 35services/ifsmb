@@ -7,10 +7,12 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 ## [Unreleased]
 
 ### Hinzugefügt
+- **Kommentar-Endpunkt und Website im Gleichschritt:** `?action=version` meldet die Prüfsummen aller Dateien auf dem Webspace (`index.php`, `mailtest.php`, `data/.htaccess`) und fehlende oder falsche Einstellungen in `config.php` (nur Namen). `_scripts/check_comment_backend.rb` vergleicht sie mit dem Repository und dem lokalen Upload-Ordner (`--sync` bringt ihn auf den Stand); die Website kennt die erwartete Version (`_plugins/comment_version.rb`) und warnt in der Browser-Konsole, das Deployment warnt im Protokoll.
 - **Kommentare an mehrere Empfänger*innen:** `to` in der `config.php` des Kommentar-Endpunkts darf jetzt mehrere Adressen enthalten (mit Komma oder als Liste). Alle bekommen die Mail mit den Links zum Freigeben und Löschen; bei SMTP geht je Adresse ein `RCPT TO` raus, eine abgelehnte Adresse hält die anderen nicht auf.
 - Öffentliche Kommentare: Im Formular von „💬 Frage oder Kommentar?“ lässt sich die Veröffentlichung erlauben. Nur dann speichert `_server/comment/comment.php` Name, Text und Datum (nie die E-Mail-Adresse) als `data/comments/<seiten-uuid>/<id>.json`; die Mail enthält signierte Links zum Freigeben und Löschen (Bestätigungsseite mit Knopf, damit Mail-Scanner nichts freigeben). Freigegebene stehen als „💬 n Kommentare“ oben auf der Seite (`_includes/comment-count.html`) und als Liste oben im Fenster – fest beim Bauen eingetragen (`_plugins/comments.rb`, `?action=export`), beim Öffnen des Fensters aktualisiert (`?action=comments`). `pages.yml` baut dafür viermal am Tag neu. Nicht freigegebene werden nach 60 Tagen gelöscht. Tests: 15 neue Fälle in `test_endpoint.php`, ein E2E-Test vom Absenden über die Freigabe bis zur Liste. Beschrieben in `COMMENTS.md` und im Impressum (`#kommentare`).
 
 ### Geändert
+- **Kommentare nur noch per JavaScript:** Zahl oben und Liste im Fenster lädt `comment.js` beim Seitenaufruf vom Kommentar-Endpunkt – eine Freigabe erscheint sofort, die Website muss dafür nicht mehr neu gebaut werden. Der geplante Neubau viermal am Tag in `pages.yml` entfällt; Impressum (`#kommentare`) entsprechend ergänzt.
 - „💬 Frage oder Kommentar?“ steht jetzt direkt unter dem Inhalt, über den „Verbindungen“, und ist so breit wie der Text (`_includes/verbindungen.html` bindet ihn ein; Seiten ohne „Verbindungen“ zeigen ihn wie bisher unter dem Inhalt).
 
 ### Behoben
@@ -122,6 +124,7 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 
 
 ### Entfernt
+- `_plugins/comments.rb` (Kommentare beim Bauen holen) und `?action=export` des Kommentar-Endpunkts.
 
 - **„Verknüpft“ unten auf den Seiten** (alles mit gemeinsamen Stichworten, `_includes/verknuepft.html`) – doppelt zu den Stichworten oben und zu „Verbindungen“, die die echten Zusammenhänge zeigen. Mit ihr entfallen `_data/tags_broad.yml` und die Stile `.related…`.
 
