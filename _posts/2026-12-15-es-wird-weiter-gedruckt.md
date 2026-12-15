@@ -12,3 +12,14 @@ uuid: 41c674e3-f93b-4974-9edc-5b1e51be3524
 ![Filament fehlt.](/assets/images/news/es-wird-weiter-gedruckt/02.jpg)
 ![Fußball](/assets/images/news/es-wird-weiter-gedruckt/01.jpg)
 {: .gallery}
+
+Wir haben einen ersten Auftrag:
+```
+2xfidget star toys
+105gr pro pro
+```
+
+![10_STAR_FIDGET_TOY](/assets/dateien/news/es-wird-weiter-gedruckt/10-star-fidget-toy.3mf)
+
+![Geslictes Toy](/assets/images/news/es-wird-weiter-gedruckt/03.jpg)
+{: .gallery}
