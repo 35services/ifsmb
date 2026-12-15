@@ -1,0 +1,14 @@
+---
+title: "Es wird weiter gedruckt "
+date: 2026-12-15 12:32:00 +0100
+personal: true
+author: falko-richter
+tags: [rosalind-franklin-gym]
+linked: [/challenges/feuerschutz/, /news/2026/12/08/wir-brauchen-regeln/]
+social_media_preview_image: /assets/images/news/es-wird-weiter-gedruckt/01-social.jpg
+uuid: 41c674e3-f93b-4974-9edc-5b1e51be3524
+---
+
+![Filament fehlt.](/assets/images/news/es-wird-weiter-gedruckt/02.jpg)
+![Fußball](/assets/images/news/es-wird-weiter-gedruckt/01.jpg)
+{: .gallery}
