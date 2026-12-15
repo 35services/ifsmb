@@ -16,8 +16,8 @@ Eine tragbare Power Station von **ATZ POWER** (Artikel ATZ600AEU, Modell PYS-PEP
 - **Steckdosen:** 2 × 230 V, zusammen 600 W, reiner Sinus („Pure Sine Wave“)
 - **12/24 V:** 2 Zigarettenanzünder-Buchsen (24 V und 12 V, je 10 A) und 2 Hohlstecker-Buchsen 5,5 × 2,5 mm (12 V, 10 A; 12-V-Ausgänge zusammen 120 W)
 - **USB:** USB-A 5 V/2,4 A, USB-A Quick Charge 3.0 (18 W), USB-C Power Delivery (60 W)
-- **Laden:** über das Netzteil (29,4 V, 3 A) oder ein Solarpanel (36 V, 100–400 W)
+- **Laden:** über das Netzteil von **winna** (29,4 V ⎓ 3,0 A, 88,2 W) oder ein Solarpanel (36 V, 100–400 W)
 
-![Die Power Station am Laden: Das Netzteil steckt in der Wandsteckdose und im DC-Eingang, das Display zeigt 64 %](/assets/images/ausstattung/power-station/03.jpg)
+![Die Power Station am Laden: Das Netzteil von winna steckt in der Wandsteckdose und im DC-Eingang, das Display zeigt 64 %](/assets/images/ausstattung/power-station/03.jpg)
 ![Typenschild auf der Unterseite: Portable Power Station ATZ POWER, Item No. ATZ600AEU, Model No. PYS-PEP-E00600, Lithium-Ionen-Akku 25,5 Ah/25,2 V (642,6 Wh), Eingänge, Ausgänge und Sicherheitshinweise](/assets/images/ausstattung/power-station/02.jpg)
 {: .gallery}
