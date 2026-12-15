@@ -10,7 +10,7 @@ layout: default
 <main class="container page narrow">
   <article>
     <header class="page-header">
-      <p class="meta">{% include herausforderung-status.html h=page %}{% if page.since %} · <span data-i18n="challenge.since">{{ "challenge.since" | t }}</span> {{ page.since | i18n_date }}{% endif %}{% if page.status == "geloest" and page.solved_on %} · <span data-i18n="challenge.solved_on">{{ "challenge.solved_on" | t }}</span> {{ page.solved_on | i18n_date }}{% endif %}</p>
+      <p class="meta">{% include herausforderung-status.html h=page %}{% if page.since %} · <span data-i18n="challenge.since">{{ "challenge.since" | t }}</span> {{ page.since | i18n_date }}{% endif %}{% if page.status == "geloest" and page.solved_on %} · <span data-i18n="challenge.solved_on">{{ "challenge.solved_on" | t }}</span> {{ page.solved_on | i18n_date }}{% endif %}{% include comment-count.html inline=true before=" · " %}</p>
       <h1>{{ page.title }}</h1>
       {% if page.summary %}<p class="lead">{{ page.summary }}</p>{% endif %}
       {%- if owners.size > 0 %}
@@ -19,7 +19,6 @@ layout: default
       {% include stichworte.html tags=page.tags %}
     </header>
     {% include diashow-knopf.html %}
-    {% include comment-count.html %}
     {% if page.personal %}
     <p class="personal-note"><span data-i18n="challenge.personal">{{ "challenge.personal" | t }}</span>{% if owners.size > 0 %} <span data-i18n="common.by">{{ "common.by" | t }}</span> {% for m in owners %}<a href="{{ m.url | relative_url }}">{{ m.title }}</a>{% unless forloop.last %}, {% endunless %}{% endfor %}{% endif %} <span data-i18n="challenge.personal_note">{{ "challenge.personal_note" | t }}</span></p>
     {% endif %}
