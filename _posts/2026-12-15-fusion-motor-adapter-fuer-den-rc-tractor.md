@@ -5,6 +5,7 @@ author: [opa-andi, falko-richter]
 personal: true
 tags: [rc-tractor-professorboots, rc-modellbau]
 linked: [/projects/rc-tractor-professorboots/, /news/2026/12/02/elektronik-fuer-den-rc-tractor-bestellt/]
+social_media_preview_image: /assets/images/news/fusion-motor-adapter-fuer-den-rc-tractor/01.jpg
 uuid: 097c9a3d-9af4-4691-82c3-f629b5dca454
 ---
 
@@ -18,6 +19,9 @@ Für den [RC Tractor]({{ '/projects/rc-tractor-professorboots/' | relative_url }
 | Motorwelle | 3 mm | 6 mm |
 
 Gleich dazu hat er schon etwas entwickelt: angepasste Teile auf Basis der Originalteile des Traktors, konstruiert in **[Layerling](https://layerling.com/)** – einem einfachen 3D-CAD-Programm für den 3D-Druck, Open Source ([Quellcode auf GitHub](https://github.com/henmedia/layerling), AGPL-3.0).
+
+![Opa Andis Projekt „BootsFusion“ im 3D-Editor von Layerling (layerling.com, Version 1.203.0): auf der Arbeitsfläche das orangefarbene Ritzel, dahinter in Blau Motorhalterung, Hinterachse und Hinterrad, daneben ein Lineal; oben die Werkzeugleiste mit Bereichen wie Shapes, Combine, Mirror & Pattern, Split & Shape und Edges & Walls](/assets/images/news/fusion-motor-adapter-fuer-den-rc-tractor/01.jpg)
+{: .gallery}
 
 ## Motorhalterung mit 26-mm-Lochbild
 
