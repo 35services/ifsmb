@@ -70,3 +70,5 @@ The reviews were honest about where I had to grow. I take them seriously; most o
 One piece of advice I keep in mind:
 
 > "Make sure to don't lose your customer focus and care for the products you build because you end up adjusting too much to the corporate world ;)"
+
+[← Back to the challenge „Wie kann man an vielen Schulen wirken?“ (Dayjob)]({{ '/challenges/wie-kann-man-an-vielen-schulen-wirken/' | relative_url }}#dayjob){: .back-link}

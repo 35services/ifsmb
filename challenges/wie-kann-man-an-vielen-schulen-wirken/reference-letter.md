@@ -63,3 +63,5 @@ Wayfair Deutschland Ltd. & Co. KG
 </div>
 
 *Spelling as in the original ("Lead", "cntinuously", "OWASP10").*
+
+[← Back to the challenge „Wie kann man an vielen Schulen wirken?“ (Dayjob)]({{ '/challenges/wie-kann-man-an-vielen-schulen-wirken/' | relative_url }}#dayjob){: .back-link}
