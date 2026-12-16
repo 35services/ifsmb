@@ -7,7 +7,7 @@ linked: [/challenges/wie-kann-man-an-vielen-schulen-wirken/, /challenges/wie-kan
 uuid: a07f16f4-1286-4ce9-a2c9-ef37c7341727
 ---
 
-This is the text of the reference letter Wayfair Deutschland gave me when I left on 31 October 2025, word for word. Only the letterhead, the company's registration and bank details, my date of birth and the handwritten signature are left out. Back to the [Dayjob section]({{ '/challenges/wie-kann-man-an-vielen-schulen-wirken/' | relative_url }}#dayjob) · [📋 what my reviews say]({{ '/challenges/wie-kann-man-an-vielen-schulen-wirken/feedback/' | relative_url }})
+This is the text of the reference letter Wayfair Deutschland gave me when I left on 31 October 2025, word for word. Only the letterhead, the company's registration and bank details, my date of birth and the handwritten signature are left out. Back to the [Dayjob section]({{ '/challenges/wie-kann-man-an-vielen-schulen-wirken/' | relative_url }}#dayjob) · [📋 what my reviews say]({{ '/challenges/wie-kann-man-an-vielen-schulen-wirken/feedback/' | relative_url }}) · [🎓 certificates]({{ '/challenges/wie-kann-man-an-vielen-schulen-wirken/certificates/' | relative_url }})
 
 <div class="transparency-box" markdown="1">
 
