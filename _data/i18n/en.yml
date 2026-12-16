@@ -742,6 +742,7 @@ diashow:
 
 # „💬 Frage oder Kommentar?“ under content pages (_includes/comment-button.html, assets/js/comment.js)
 comment:
+  encrypted_note: "This page is encrypted – your comment is not: it is sent unencrypted by e-mail (or as a public GitHub issue), and approved comments can be read by anyone. Please don't quote anything from the protected content."
   button: 💬 Question or comment?
   title: Question or comment about “{name}”
   intro: Something missing, wrong or unclear? Got an idea or want to join in? Let us know!
@@ -789,3 +790,20 @@ word_swap_editor:
   status_file: Copied – the whole file with your word. On GitHub, select everything, paste and click “Propose changes”.
   status_entry: Copied – your entry. On GitHub, paste it at the end of the list under “replacements:” and click “Propose changes”.
   status_manual: Copying didn't work – please copy the text below and paste it on GitHub.
+
+crypto:
+  lock: "Lock again"
+  share_button: "🔗 Access link"
+  share_title: "Create an access link"
+  share_intro: "An access link contains the password: anyone who opens it sees the content right away, without typing anything. That's more convenient, but a bit less secure."
+  share_warning: "Please keep in mind:"
+  share_risk_anyone: "Anyone with the link can read everything – even if it gets forwarded or ends up in a group chat."
+  share_risk_traces: "The link stays in chat histories, e-mails, browser history and bookmarks."
+  share_risk_encoding: "The password is only encoded (Base64) in the link, not encrypted – anyone who sees the link can read it."
+  share_risk_revoke: "The only way to take back a link you've sent is to give the page a new password."
+  share_fragment: "Good to know: browsers never send the part after # to the server, and the page removes the password from the address bar as soon as it opens."
+  share_tip: "Safer: send the address and the password through two different channels."
+  share_confirm: "Got it – show the link"
+  share_link_label: "Access link (contains the password)"
+  opened_by_link: "🔗 Opened with an access link. The password is now remembered on this device – “Lock again” forgets it."
+  link_wrong: "The password in the access link doesn't match (any more). Please enter it yourself."

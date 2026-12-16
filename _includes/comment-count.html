@@ -6,7 +6,7 @@
   (_plugins/comments.rb, fetched at build time – no request from the visitor's browser).
 {%- endcomment -%}
 {%- assign cc_p = include.page | default: page -%}
-{%- if cc_p.uuid and cc_p.encrypted != true and cc_p.comments != false and cc_p.layout != "weiterleitung" -%}
+{%- if cc_p.uuid and cc_p.comments != false and cc_p.layout != "weiterleitung" -%}
 {%- assign cc_n = site.data.comments_public[cc_p.uuid].size | default: 0 -%}
 {%- if cc_n > 0 %}
 {%- capture cc_link -%}<a class="badge badge-comments abo-open" href="#comment" data-abo="comment" aria-haspopup="dialog" data-i18n="comment.count" data-i18n-params="{{ "n" | i18n_params: cc_n }}">{{ "comment.count" | t: "n", cc_n }}</a>{%- endcapture -%}

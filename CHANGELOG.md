@@ -7,9 +7,11 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 ## [Unreleased]
 
 ### Hinzugefügt
+- **Zugangslink für verschlüsselte Seiten:** Nach dem Entsperren erzeugt „🔗 Zugangslink“ einen Link mit dem Passwort im Fragment (`<seite>#a=<base64url>`), mit dem man direkt drin ist. Vorher erklärt ein Fenster, dass das bequemer, aber ein bisschen unsicherer ist (jede*r mit dem Link kann lesen, Link bleibt in Chats und Verläufen, Base64 ist keine Verschlüsselung, Zurücknehmen nur per neuem Passwort). Das Fragment geht nicht an den Server; die Seite nimmt es beim Öffnen sofort aus der Adresszeile. Falsches Passwort im Link → Hinweis. Knopf „Wieder sperren“ jetzt übersetzt. Tests: `_tests/e2e/crypto-link.test.js`; im Impressum unter `#verschluesselt`.
 - Öffentliche Kommentare: Im Formular von „💬 Frage oder Kommentar?“ lässt sich die Veröffentlichung erlauben. Nur dann speichert `_server/comment/comment.php` Name, Text und Datum (nie die E-Mail-Adresse) als `data/comments/<seiten-uuid>/<id>.json`; die Mail enthält signierte Links zum Freigeben und Löschen (Bestätigungsseite mit Knopf, damit Mail-Scanner nichts freigeben). Freigegebene stehen als „💬 n Kommentare“ oben auf der Seite (`_includes/comment-count.html`) und als Liste oben im Fenster – fest beim Bauen eingetragen (`_plugins/comments.rb`, `?action=export`), beim Öffnen des Fensters aktualisiert (`?action=comments`). `pages.yml` baut dafür viermal am Tag neu. Nicht freigegebene werden nach 60 Tagen gelöscht. Tests: 15 neue Fälle in `test_endpoint.php`, ein E2E-Test vom Absenden über die Freigabe bis zur Liste. Beschrieben in `COMMENTS.md` und im Impressum (`#kommentare`).
 
 ### Geändert
+- „💬 Frage oder Kommentar?“ und die Kommentarzahl gibt es jetzt auch auf verschlüsselten Seiten – mit dem Hinweis im Fenster, dass der Kommentar selbst nicht verschlüsselt ist. Die Microdata verschlüsselter Seiten nehmen nicht mehr den Geheimtext als Beschreibung.
 - „💬 Frage oder Kommentar?“ steht jetzt direkt unter dem Inhalt, über den „Verbindungen“, und ist so breit wie der Text (`_includes/verbindungen.html` bindet ihn ein; Seiten ohne „Verbindungen“ zeigen ihn wie bisher unter dem Inhalt).
 
 ### Behoben

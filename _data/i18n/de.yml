@@ -751,6 +751,7 @@ diashow:
 
 # „💬 Frage oder Kommentar?“ under content pages (_includes/comment-button.html, assets/js/comment.js)
 comment:
+  encrypted_note: "Diese Seite ist verschlüsselt – dein Kommentar nicht: Er geht unverschlüsselt per Mail (oder als öffentliches GitHub-Issue), und freigegebene Kommentare kann jede*r lesen. Bitte nichts aus dem geschützten Inhalt zitieren."
   button: 💬 Frage oder Kommentar?
   title: Frage oder Kommentar zu „{name}“
   intro: Fehlt etwas, stimmt etwas nicht oder ist unklar? Du hast eine Idee oder willst mitmachen? Schreib uns!
@@ -798,3 +799,20 @@ word_swap_editor:
   status_file: Kopiert – die ganze Datei mit deinem Wort. Auf GitHub alles markieren, einfügen und „Propose changes“ klicken.
   status_entry: Kopiert – dein Eintrag. Auf GitHub ans Ende der Liste unter „replacements:“ einfügen und „Propose changes“ klicken.
   status_manual: Kopieren ging nicht – bitte den Text unten kopieren und auf GitHub einfügen.
+
+crypto:
+  lock: "Wieder sperren"
+  share_button: "🔗 Zugangslink"
+  share_title: "Zugangslink erzeugen"
+  share_intro: "Ein Zugangslink enthält das Passwort: Wer ihn öffnet, sieht den Inhalt sofort, ohne etwas einzutippen. Das ist bequemer, aber ein bisschen unsicherer."
+  share_warning: "Bitte bedenke:"
+  share_risk_anyone: "Jede*r mit dem Link kann alles lesen – auch wenn er weitergeleitet wird oder in einem Gruppenchat landet."
+  share_risk_traces: "Der Link bleibt in Chatverläufen, E-Mails, im Browserverlauf und in Lesezeichen gespeichert."
+  share_risk_encoding: "Das Passwort steht nur umkodiert (Base64) im Link, nicht verschlüsselt – wer den Link sieht, kann es herauslesen."
+  share_risk_revoke: "Zurücknehmen lässt sich ein verschickter Link nur, indem die Seite ein neues Passwort bekommt."
+  share_fragment: "Gut zu wissen: Der Teil hinter # wird vom Browser nicht an den Server geschickt, und die Seite nimmt das Passwort beim Öffnen sofort aus der Adresszeile."
+  share_tip: "Sicherer bleibt: Adresse und Passwort auf zwei verschiedenen Wegen verschicken."
+  share_confirm: "Verstanden – Link anzeigen"
+  share_link_label: "Zugangslink (enthält das Passwort)"
+  opened_by_link: "🔗 Mit einem Zugangslink geöffnet. Das Passwort ist jetzt auf diesem Gerät gemerkt – „Wieder sperren“ vergisst es."
+  link_wrong: "Das Passwort im Zugangslink passt nicht (mehr). Bitte gib es selbst ein."
