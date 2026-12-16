@@ -162,6 +162,10 @@ img { max-width: 100%; height: auto; }
 .slogan-char { white-space: pre; }
 /* Highlight per character while scrambling; no padding so the text does not shift afterwards */
 .slogan .hl { padding: 0; }
+/* links in slogans (_data/slogans.yml: [text](url)): text colour, only underlined */
+.slogan a, .slogan-editor-liste a { color: inherit; text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .14em; }
+.slogan a:hover, .slogan-editor-liste a:hover { text-decoration-thickness: .1em; }
+.slogan-char.link-char { text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .14em; }
 .slogan-char.hl-char { background: linear-gradient(transparent 55%, var(--accent) 55%); }
 .slogan .slogan-char.scrambling { font-family: var(--mono); font-weight: 700; color: var(--accent-2); }
 
