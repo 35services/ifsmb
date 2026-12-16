@@ -1,6 +1,9 @@
 // assets/js/crypto-page.js
 // Client-side decryption and encryption for encrypted Markdown pages and .blob attachments.
 // Passwords cached per page in localStorage ("ifsmb-crypto:<uuid>") and in memory for the current tab.
+// Access link (password in the URL, opt-in, behind a warning dialog): "<page>#a=<base64url of the UTF-8 password>". The fragment is
+// never sent to the server; _includes/encrypted.html removes it from the address bar before this script loads and
+// hands it to init({ hash }).
 (function (root, factory) {
   if (typeof module !== "undefined" && module.exports) module.exports = factory(root);
   else root.CryptoPage = factory(root);
@@ -21,6 +24,40 @@
     var bin = "";
     for (var i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
     return btoa(bin);
+  }
+
+  // UI string with German fallback (assets/js/i18n.js may be missing)
+  function tr(key, fallback, params) {
+    var I = typeof window !== "undefined" ? window.I18n : null;
+    var v = I && I.t ? I.t(key, params) : key;
+    return v && v !== key ? v : fallback;
+  }
+
+  // Base64url without padding – only an encoding, not encryption (the share dialog says so)
+  function encodeLinkPassword(password) {
+    return bytesToBase64(new TextEncoder().encode(password)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function decodeLinkPassword(text) {
+    if (!text || !/^[A-Za-z0-9_-]+$/.test(text)) return null;
+    try {
+      var b64 = text.replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      return new TextDecoder("utf-8", { fatal: true }).decode(base64ToBytes(b64)) || null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // "#a=…" (access; also "#x&a=…") → password or null
+  function passwordFromHash(hash) {
+    var m = /(?:^|[#&])a=([^&]*)/.exec(String(hash || ""));
+    return m ? decodeLinkPassword(m[1]) : null;
+  }
+
+  function linkWithPassword(password, pageUrl) {
+    var base = pageUrl || (location.origin + location.pathname + location.search);
+    return base.replace(/#.*$/, "") + "#a=" + encodeLinkPassword(password);
   }
 
   function getSubtle() {
@@ -319,7 +356,7 @@
   }
 
   // DOM controller for pages with .encrypted-container
-  function initContainer(container) {
+  function initContainer(container, linkPassword) {
     var uuid = container.getAttribute("data-uuid");
     var basePath = container.getAttribute("data-base-path") || (typeof location !== "undefined" ? location.pathname : "");
     var dataEl = container.querySelector(".encrypted-data");
@@ -344,6 +381,10 @@
     var editBtn = container.querySelector(".encrypted-edit-btn");
 
     var pageKey = uuid || basePath;
+    var currentPassword = null; // of the unlocked view, for the share link
+    var linkNote = container.querySelector(".encrypted-link-note");
+    var shareBtn = container.querySelector(".encrypted-share-btn");
+    var shareDialog = container.querySelector(".encrypted-share-dialog");
 
     function showLocked(errMessage) {
       revokeUrls();
@@ -352,6 +393,9 @@
       contentBox.hidden = true;
       promptBox.hidden = false;
       if (lockBtn) lockBtn.hidden = true;
+      if (linkNote) linkNote.hidden = true;
+      currentPassword = null;
+      if (shareDialog && shareDialog.open) shareDialog.close();
       if (errorEl) {
         errorEl.textContent = errMessage || "";
         errorEl.hidden = !errMessage;
@@ -379,6 +423,7 @@
       return decryptPage(payload, password, basePath)
         .then(function (res) {
           setUnlockedPassword(pageKey, password, remember);
+          currentPassword = password;
           if (basePath && basePath !== pageKey) setUnlockedPassword(basePath, password, false);
           var mdRenderer = (root && root.SafeMarkdown) || (typeof window !== "undefined" && window.SafeMarkdown);
           var html = mdRenderer ? mdRenderer.render(res.markdown, res.attachments) : res.markdown;
@@ -423,12 +468,82 @@
       }
     }
 
+    // Share dialog: warning first, the link only after "Verstanden" – every time it opens
+    if (shareBtn) {
+      if (!shareDialog || typeof shareDialog.showModal !== "function") {
+        shareBtn.hidden = true;
+      } else {
+        var step1 = shareDialog.querySelector(".encrypted-share-step1");
+        var step2 = shareDialog.querySelector(".encrypted-share-step2");
+        var urlField = shareDialog.querySelector(".encrypted-share-url");
+        var copyBtn = shareDialog.querySelector(".encrypted-share-copy");
+        shareBtn.addEventListener("click", function () {
+          if (!currentPassword) return;
+          step1.hidden = false;
+          step2.hidden = true;
+          urlField.value = "";
+          shareDialog.showModal();
+        });
+        shareDialog.querySelector(".encrypted-share-confirm").addEventListener("click", function () {
+          if (!currentPassword) return;
+          urlField.value = linkWithPassword(currentPassword);
+          step1.hidden = true;
+          step2.hidden = false;
+          copyBtn.textContent = tr("common.copy", "Kopieren");
+          urlField.focus();
+          urlField.select();
+        });
+        copyBtn.addEventListener("click", function () {
+          var done = function () { copyBtn.textContent = tr("common.copied", "Kopiert ✓"); };
+          urlField.select();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(urlField.value).then(done, function () {
+              try { if (document.execCommand("copy")) done(); } catch (e) {}
+            });
+          } else {
+            try { if (document.execCommand("copy")) done(); } catch (e) {}
+          }
+        });
+        // a closed dialog keeps no link in the page
+        shareDialog.addEventListener("close", function () { urlField.value = ""; });
+      }
+    }
+
     // Expose unlock callback on the DOM element so the ✏️ form can unlock the page view too when unlocked there
     container._cryptoTryUnlock = tryUnlock;
 
-    // Auto-unlock if password is cached
+    // Access link: unlock with its password (also when only the # changed in an open tab, see init)
+    function openWithLink(password) {
+      if (shareDialog && shareDialog.open) shareDialog.close();
+      if (container.hasAttribute("data-no-access-link")) {
+        // switched off for this page (no_access_link: true): never unlock from the address
+        if (!currentPassword) showLocked(tr("crypto.link_disabled", "Für diese Seite sind Zugangslinks ausgeschaltet. Bitte gib das Passwort ein."));
+        return Promise.resolve();
+      }
+      if (password === currentPassword) {
+        if (linkNote) linkNote.hidden = false;
+        return Promise.resolve();
+      }
+      var saved = getUnlockedPassword(pageKey);
+      return tryUnlock(password, true).then(function () {
+        if (linkNote) linkNote.hidden = false;
+      }, function () {
+        var wrong = tr("crypto.link_wrong", "Das Passwort im Link passt nicht (mehr). Bitte gib es selbst ein.");
+        if (saved && saved !== password) {
+          return tryUnlock(saved, true).catch(function () { showLocked(wrong); });
+        }
+        showLocked(wrong);
+      });
+    }
+    container._cryptoOpenWithLink = openWithLink;
+
+    // Auto-unlock: password from the link first, then the cached one
     var savedPw = getUnlockedPassword(pageKey);
-    if (savedPw) {
+    if (linkPassword && !container.hasAttribute("data-no-access-link")) {
+      openWithLink(linkPassword);
+    } else if (linkPassword && !savedPw) {
+      openWithLink(linkPassword); // shows the "switched off" message
+    } else if (savedPw) {
       tryUnlock(savedPw, true).catch(function () {
         showLocked();
       });
@@ -437,10 +552,25 @@
     }
   }
 
-  function init() {
+  // options.hash: the location.hash the page was opened with (encrypted.html strips it from the address bar early)
+  function init(options) {
+    var linkPassword = passwordFromHash(options && options.hash != null ? options.hash : (typeof location !== "undefined" ? location.hash : ""));
     var containers = document.querySelectorAll(".encrypted-container");
     for (var i = 0; i < containers.length; i++) {
-      initContainer(containers[i]);
+      initContainer(containers[i], linkPassword);
+    }
+    // an access link opened in a tab that already shows the page (pasted, or the link in the text) only changes the
+    // fragment – no reload: take it out of the address bar and unlock here
+    if (typeof window !== "undefined" && containers.length) {
+      window.addEventListener("hashchange", function () {
+        var password = passwordFromHash(location.hash);
+        if (!/(?:^|[#&])a=/.test(location.hash)) return;
+        try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
+        if (!password) return;
+        for (var j = 0; j < containers.length; j++) {
+          if (containers[j]._cryptoOpenWithLink) containers[j]._cryptoOpenWithLink(password);
+        }
+      });
     }
   }
 
@@ -462,6 +592,10 @@
     init: init,
     initContainer: initContainer,
     base64ToBytes: base64ToBytes,
-    bytesToBase64: bytesToBase64
+    bytesToBase64: bytesToBase64,
+    encodeLinkPassword: encodeLinkPassword,
+    decodeLinkPassword: decodeLinkPassword,
+    passwordFromHash: passwordFromHash,
+    linkWithPassword: linkWithPassword
   };
 });
