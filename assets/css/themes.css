@@ -483,3 +483,188 @@
   [data-theme="slop"] .brand-mark,
   [data-theme="slop"] .btn:hover::after { animation: none; }
 }
+
+/* ======================================================================
+   augenrahmen – after augenrahmen.de (look only, no code, logo, images or fonts copied):
+   near-black page (#0a0a0a) with a faint gold and teal glow, warm off-white text, gold
+   accent (#c8a96e) and a muted teal (#7a9e9f), light geometric type (the original uses
+   Century Gothic, which is not freely licensed – Lexend at weight 300 instead, already
+   self-hosted for RFFLabs), small widely spaced capitals for navigation, labels and
+   buttons, hairline borders, square corners, no shadows, photos in black and white that
+   turn colour on hover.
+   ====================================================================== */
+:root[data-theme="augenrahmen"] {
+  --ink:      #eeeae3;
+  --ink-soft: #cfcbc3;
+  --muted:    #a9a399;
+  --bg:       #0a0a0a;
+  --paper:    #12110f;
+  --accent:   #c8a96e;
+  --accent-2: #7a9e9f;
+  --blue:     #e5cf9d;   /* links: light gold, 13:1 on the page */
+  --line:     #3b362e;
+  --radius:   0px;
+  --font:     'Lexend', 'Century Gothic', 'AppleGothic', Arial, sans-serif;
+  --heading-font: var(--font);
+  --shadow-color: transparent;
+  --header-bg:   rgba(10, 10, 10, .9);
+  --header-ink:  #eeeae3;
+  --header-line: 1px solid rgba(255, 255, 255, .1);
+  --nav-radius:  0;
+  --btn-radius:  0;
+  --footer-bg:   #0a0a0a;
+  --footer-ink:  #a9a399;
+  --footer-strong: #eeeae3;
+  --footer-link: #e5cf9d;
+  --footer-link-hover: #ffffff;
+  --footer-note: #8a857c;
+  --footer-note-link: #cfcbc3;
+  --ar-label: 400 .72rem/1.5 var(--mono);   /* gold monospace capitals, like the small labels of the original */
+  --ar-gold-soft: rgba(200, 169, 110, .12);
+  color-scheme: dark;
+}
+[data-theme="augenrahmen"] body {
+  font-weight: 300;
+  background:
+    radial-gradient(60rem 40rem at 20% 0%, rgba(200, 169, 110, .07), transparent 60%),
+    radial-gradient(50rem 36rem at 85% 30%, rgba(122, 158, 159, .07), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+[data-theme="augenrahmen"] ::selection { background: var(--accent); color: #0a0a0a; }
+[data-theme="augenrahmen"] strong,
+[data-theme="augenrahmen"] b { font-weight: 500; }
+[data-theme="augenrahmen"] h1,
+[data-theme="augenrahmen"] h2,
+[data-theme="augenrahmen"] h3 { font-weight: 300; letter-spacing: -.02em; color: #f5f5f5; }
+[data-theme="augenrahmen"] .page-header h1,
+[data-theme="augenrahmen"] .member-head h1 { font-weight: 200; letter-spacing: -.03em; }
+[data-theme="augenrahmen"] .card h3 { font-weight: 400; }
+
+/* header: dark glass, hairline, small spaced capitals */
+[data-theme="augenrahmen"] .site-header { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+[data-theme="augenrahmen"] .brand-mark {
+  font-family: var(--font); font-weight: 300; font-size: .95rem; letter-spacing: .12em; color: var(--accent);
+  background: none; border: 1px solid var(--accent); border-radius: 0; box-shadow: none; transform: none; padding: .3rem .6rem;
+}
+[data-theme="augenrahmen"] .brand-name { font-weight: 300; color: var(--ink-soft); }
+[data-theme="augenrahmen"] .site-nav a,
+[data-theme="augenrahmen"] .nav-group-toggle {
+  font-weight: 400; font-size: .74rem; text-transform: uppercase; letter-spacing: .14em; color: var(--ink-soft);
+}
+[data-theme="augenrahmen"] .site-nav a:hover,
+[data-theme="augenrahmen"] .site-nav a.active,
+[data-theme="augenrahmen"] .nav-group-toggle:hover,
+[data-theme="augenrahmen"] .nav-group-toggle.active,
+[data-theme="augenrahmen"] .nav-group:focus-within .nav-group-toggle { background: none; color: #e5cf9d; box-shadow: inset 0 -1px 0 var(--accent); }
+[data-theme="augenrahmen"] .nav-sub { background: #12110f; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, .6); }
+[data-theme="augenrahmen"] .nav-sub a { box-shadow: none; }
+
+/* start page: dark stage, thin large headline, gold-to-white highlight */
+[data-theme="augenrahmen"] .hero { background: transparent; border-bottom: 1px solid var(--line); }
+[data-theme="augenrahmen"] .hero h1 { font-weight: 200; letter-spacing: -.03em; }
+[data-theme="augenrahmen"] .hero .hl,
+[data-theme="augenrahmen"] .slogan-char.hl-char {
+  background: linear-gradient(135deg, #f5f5f5 20%, var(--accent) 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; font-weight: 300;
+}
+[data-theme="augenrahmen"] .slogan .slogan-char.scrambling { color: var(--accent-2); -webkit-text-fill-color: var(--accent-2); }
+[data-theme="augenrahmen"] .kicker,
+[data-theme="augenrahmen"] .meta { font: var(--ar-label); letter-spacing: .12em; text-transform: uppercase; color: #d2b781; }
+[data-theme="augenrahmen"] .hero-text { color: var(--ink-soft); }
+
+/* buttons: gold block with dark text, hollow on hover; ghost = gold hairline */
+[data-theme="augenrahmen"] .btn {
+  font-family: var(--font); font-weight: 400; font-size: .74rem; text-transform: uppercase; letter-spacing: .14em;
+  color: #0a0a0a; background: var(--accent); border: 1px solid var(--accent); box-shadow: none; padding: .7rem 1.4rem;
+  transition: background .3s, color .3s;
+}
+[data-theme="augenrahmen"] .btn:hover { color: var(--accent); background: transparent; transform: none; box-shadow: none; }
+[data-theme="augenrahmen"] .btn-ghost,
+[data-theme="augenrahmen"] .btn-small { color: #e5cf9d; background: transparent; }
+[data-theme="augenrahmen"] .btn-ghost:hover,
+[data-theme="augenrahmen"] .btn-small:hover { color: #0a0a0a; background: var(--accent); }
+[data-theme="augenrahmen"] .btn-small { padding: .4rem .85rem; font-size: .68rem; }
+[data-theme="augenrahmen"] .btn code { text-transform: none; letter-spacing: 0; background: none; color: inherit; }
+
+/* cards: dark panel with a hairline that turns gold */
+[data-theme="augenrahmen"] .card,
+[data-theme="augenrahmen"] .logo-tile { background: rgba(18, 17, 15, .85); border: 1px solid var(--line); box-shadow: none; }
+[data-theme="augenrahmen"] .card-link:hover,
+[data-theme="augenrahmen"] .logo-tile:hover { transform: none; border-color: var(--accent); box-shadow: none; }
+[data-theme="augenrahmen"] .card p { color: var(--ink-soft); }
+[data-theme="augenrahmen"] .logo-tile-dark,
+[data-theme="augenrahmen"] .partner-page-logo-dark { background: #000; }
+
+/* badges, chips, dates */
+[data-theme="augenrahmen"] .badge {
+  font: var(--ar-label); font-size: .66rem; letter-spacing: .12em; text-transform: uppercase;
+  color: #e5cf9d; background: transparent; border: 1px solid rgba(200, 169, 110, .55); border-radius: 0;
+}
+[data-theme="augenrahmen"] .badge-active { color: #0a0a0a; background: var(--accent-2); border-color: var(--accent-2); }
+[data-theme="augenrahmen"] .badge-personal,
+[data-theme="augenrahmen"] .badge-idea,
+[data-theme="augenrahmen"] .badge-open,
+[data-theme="augenrahmen"] .badge-solved,
+[data-theme="augenrahmen"] .badge-past { color: var(--ink-soft); background: transparent; }
+[data-theme="augenrahmen"] .badge-comments:hover { color: #0a0a0a; background: var(--accent); }
+[data-theme="augenrahmen"] .event-date { background: transparent; color: var(--accent); border: 1px solid var(--accent); box-shadow: none; }
+[data-theme="augenrahmen"] .link-list a,
+[data-theme="augenrahmen"] .tag-list a,
+[data-theme="augenrahmen"] .activity-item { color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+[data-theme="augenrahmen"] .link-list a,
+[data-theme="augenrahmen"] .link-list-plain { font-weight: 400; }
+[data-theme="augenrahmen"] .link-list-plain { border-radius: 0; }
+[data-theme="augenrahmen"] .link-private { color: #a9c9ca; border-color: rgba(122, 158, 159, .7); border-radius: 0; }
+[data-theme="augenrahmen"] .link-list a:hover .link-private { color: #0a0a0a; border-color: #0a0a0a; }
+[data-theme="augenrahmen"] .link-list-parents a { border-color: var(--accent); color: #e5cf9d; }
+[data-theme="augenrahmen"] .link-list a:hover,
+[data-theme="augenrahmen"] .tag-list a:hover,
+[data-theme="augenrahmen"] .activity-item:hover { color: #0a0a0a; background: var(--accent); border-color: var(--accent); }
+[data-theme="augenrahmen"] .activity-hot { background: var(--ar-gold-soft); border-color: var(--accent); }
+[data-theme="augenrahmen"] .update-item::before { background: var(--accent); border-color: #0a0a0a; }
+
+/* notes and boxes that are light in the default theme */
+[data-theme="augenrahmen"] .personal-note,
+[data-theme="augenrahmen"] .project-only-note,
+[data-theme="augenrahmen"] .ai-note,
+[data-theme="augenrahmen"] .wip-box,
+[data-theme="augenrahmen"] .transparency-box,
+[data-theme="augenrahmen"] .challenge-solution,
+[data-theme="augenrahmen"] .todos-leiste { color: var(--ink); background: var(--ar-gold-soft); border: 1px solid rgba(200, 169, 110, .45); }
+[data-theme="augenrahmen"] .personal-note { background: rgba(122, 158, 159, .1); border-color: rgba(122, 158, 159, .55); }
+[data-theme="augenrahmen"] .our-note { color: var(--ink); background: var(--ar-gold-soft); }
+[data-theme="augenrahmen"] .todo { color: #f0b8a8; background: rgba(240, 120, 90, .15); }
+
+/* text: gold links with a wide underline offset, hairline quotes, photos in black and white */
+[data-theme="augenrahmen"] .prose a { color: #e5cf9d; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+[data-theme="augenrahmen"] .prose a:hover { color: #fff; }
+[data-theme="augenrahmen"] .prose blockquote { border-left: 1px solid var(--accent); color: var(--ink-soft); }
+[data-theme="augenrahmen"] .prose code { color: #e5cf9d; background: rgba(255, 255, 255, .06); }
+[data-theme="augenrahmen"] .prose pre { background: #12110f; border: 1px solid var(--line); }
+[data-theme="augenrahmen"] .prose img,
+[data-theme="augenrahmen"] .project-image,
+[data-theme="augenrahmen"] .gallery a,
+[data-theme="augenrahmen"] .post-video,
+[data-theme="augenrahmen"] .video-link,
+[data-theme="augenrahmen"] .avatar { border: 1px solid rgba(255, 255, 255, .08); box-shadow: none; }
+[data-theme="augenrahmen"] .gallery img { filter: grayscale(90%) brightness(.85); transition: filter .4s; }
+[data-theme="augenrahmen"] .gallery a:hover img,
+[data-theme="augenrahmen"] .gallery a:focus-visible img { filter: none; }
+
+/* the floating donate badge keeps its colours; dark text instead of the light ink */
+[data-theme="augenrahmen"] .badge-donate,
+[data-theme="augenrahmen"] .badge-donate:hover { color: #0a0a0a; }
+
+/* footer: hairline on top, nothing else */
+[data-theme="augenrahmen"] .site-footer { border-top: 1px solid rgba(255, 255, 255, .1); }
+
+/* forms and dialogs follow the dark page */
+[data-theme="augenrahmen"] input,
+[data-theme="augenrahmen"] select,
+[data-theme="augenrahmen"] textarea { color: var(--ink); background-color: #12110f; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="augenrahmen"] .btn,
+  [data-theme="augenrahmen"] .gallery img { transition: none; }
+}

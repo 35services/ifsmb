@@ -16,6 +16,7 @@ links:
 image: /assets/images/projekte/flash-radio/01.jpg
 social_media_preview_image: /assets/images/projekte/flash-radio/01-social.jpg
 uuid: 7cbb75d2-d8ee-4ee6-81ff-2f4869386b74
+theme: augenrahmen
 ---
 
 Ich wollte morgens auf Play drücken und einen Trance-Mix hören, wie er Anfang der 2000er im Radio lief. Mit einer kleinen Extrabedingung: Die Stücke sollte es vor dem Einschalten noch gar nicht geben.
