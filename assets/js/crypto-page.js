@@ -515,6 +515,11 @@
     // Access link: unlock with its password (also when only the # changed in an open tab, see init)
     function openWithLink(password) {
       if (shareDialog && shareDialog.open) shareDialog.close();
+      if (container.hasAttribute("data-no-access-link")) {
+        // switched off for this page (no_access_link: true): never unlock from the address
+        if (!currentPassword) showLocked(tr("crypto.link_disabled", "Für diese Seite sind Zugangslinks ausgeschaltet. Bitte gib das Passwort ein."));
+        return Promise.resolve();
+      }
       if (password === currentPassword) {
         if (linkNote) linkNote.hidden = false;
         return Promise.resolve();
@@ -534,8 +539,10 @@
 
     // Auto-unlock: password from the link first, then the cached one
     var savedPw = getUnlockedPassword(pageKey);
-    if (linkPassword) {
+    if (linkPassword && !container.hasAttribute("data-no-access-link")) {
       openWithLink(linkPassword);
+    } else if (linkPassword && !savedPw) {
+      openWithLink(linkPassword); // shows the "switched off" message
     } else if (savedPw) {
       tryUnlock(savedPw, true).catch(function () {
         showLocked();

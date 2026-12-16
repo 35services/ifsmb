@@ -801,6 +801,7 @@ word_swap_editor:
   status_manual: Kopieren ging nicht – bitte den Text unten kopieren und auf GitHub einfügen.
 
 crypto:
+  link_disabled: "Für diese Seite sind Zugangslinks ausgeschaltet. Bitte gib das Passwort ein."
   lock: "Wieder sperren"
   share_button: "🔗 Zugangslink"
   share_title: "Zugangslink erzeugen"

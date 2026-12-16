@@ -100,3 +100,37 @@ test("🔗 Zugangslink im schon offenen Tab (nur # ändert sich): entsperrt, # v
   await p.page.waitFor(() => location.hash === "" && !document.querySelector(".encrypted-share-dialog").open, [], { message: "Fenster bleibt offen oder # bleibt" });
   assert.ok(await p.page.evaluate(() => !document.querySelector(".encrypted-link-note").hidden));
 });
+
+test("🚫 no_access_link: true → kein Knopf, Link mit Passwort öffnet nicht, Hinweis; Seite nicht für Suchmaschinen", async () => {
+  const fs = require("node:fs"), path = require("node:path");
+  const { SITE } = require("./lib/helpers.js");
+  const html = fs.readFileSync(path.join(SITE, PAGE, "index.html"), "utf8");
+  assert.match(html, /<meta name="robots" content="noindex, nofollow, noarchive">/);
+  // same page as with `no_access_link: true` (attribute on the container; button and dialog are left out by Liquid)
+  const off = html.replace('<div class="encrypted-container" data-pagefind-ignore', '<div class="encrypted-container" data-pagefind-ignore data-no-access-link')
+    .replace(/<button type="button" class="btn btn-ghost encrypted-share-btn"[^]*?<\/button>/, "")
+    .replace(/<dialog class="abo-dialog encrypted-share-dialog"[^]*?<\/dialog>/, "");
+  const dir = path.join(SITE, "__e2e-no-access-link");
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "index.html"), off);
+  try {
+    const p = await env.person(null);
+    await p.page.goto(env.siteUrl + "/__e2e-no-access-link/#a=" + CP.encodeLinkPassword(PASSWORD));
+    await p.page.waitFor(() => { const e = document.querySelector(".encrypted-error"); return e && !e.hidden; }, [], { timeout: 30000 });
+    const s = await p.page.evaluate(() => ({ hash: location.hash, err: document.querySelector(".encrypted-error").textContent, locked: !document.querySelector(".encrypted-prompt").hidden, btn: !!document.querySelector(".encrypted-share-btn") }));
+    assert.equal(s.hash, "", "Passwort bleibt in der Adresszeile");
+    assert.ok(s.locked, "Seite trotz no_access_link entsperrt");
+    assert.match(s.err, /Zugangslinks ausgeschaltet/);
+    assert.ok(!s.btn);
+    // also not via a fragment change in the open tab
+    await p.page.evaluate((h) => { location.hash = h; }, "a=" + CP.encodeLinkPassword(PASSWORD));
+    await p.page.waitFor(() => location.hash === "");
+    assert.ok(await p.page.evaluate(() => !document.querySelector(".encrypted-prompt").hidden));
+    // typing the password still works
+    await p.page.fill(".encrypted-password", PASSWORD);
+    await p.page.click(".encrypted-form button[type=submit]");
+    await p.page.waitFor(unlocked, [], { timeout: 30000 });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
