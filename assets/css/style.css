@@ -699,6 +699,8 @@ a.fed-missing { text-decoration: line-through; opacity: .7; }
 .tag-list a:hover { background: var(--accent); }
 .tag-index { margin-bottom: 2rem; }
 .tag-section { margin-bottom: 2rem; scroll-margin-top: 90px; }
+/* jump targets in texts (e.g. „Mehr zum Update ↓“) stay below the sticky header */
+.prose :is(h1, h2, h3, h4, h5, h6)[id] { scroll-margin-top: 90px; }
 .tag-section h2 { font-size: 1.3rem; margin-bottom: .6rem; }
 .tag-items { list-style: none; display: grid; gap: .35rem; }
 .tag-items .badge { margin-right: .4rem; }
