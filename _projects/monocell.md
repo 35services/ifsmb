@@ -11,6 +11,7 @@ team:
   - alexander-riedel
 image: /assets/images/projekte/monocell/01.png
 uuid: 91c61984-bc6e-4bdd-b3b4-4994a3f5b2ca
+theme: augenrahmen
 ---
 
 Monocell ist ein Desktop, der komplett aus Textzeichen besteht – und dabei alles hat, was man zum Arbeiten braucht: überlappende Fenster, eine Taskleiste, ein Startmenü mit Kategorien, Dateimanager, Editor, Tabellen, PDF-Betrachter, Bild- und Videowiedergabe, Browser, Mail, Kalender.

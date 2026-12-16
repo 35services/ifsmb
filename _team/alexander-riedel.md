@@ -14,6 +14,7 @@ linked:
   - /projects/3d-druck-ag-ktg/
   - /projects/3d-druck-ag-rosalind-franklin-gymnasium/
 uuid: 4bc4f850-4053-4273-8327-79d380388892
+theme: augenrahmen
 ---
 
 Alexander baut Dinge, die man anfassen kann – und schreibt die Software dafür. Fast zwanzig Jahre 3D-Produktion, seit 2017 in technischer Führung; heute vor allem 3D-Druck, KI-Pipelines und alte Rechner, die wieder benutzbar werden.

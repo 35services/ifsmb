@@ -118,10 +118,10 @@ content:
         type: text
       - name: theme
         label: Theme (Aussehen, optional)
-        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap). Liste: _data/themes.yml"
+        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap), „augenrahmen“ = dunkel mit Gold, im Stil von augenrahmen.de (Alexander Riedel). Liste: _data/themes.yml"
         type: select
         options:
-          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop]
+          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop, augenrahmen]
       - name: encrypted
         label: Inhalt verschlüsseln (Passwort im Browser)
         description: Der Text der Seite ist im Browser mit einem Passwort verschlüsselt (AES-GCM); das Front Matter bleibt öffentlich.
@@ -245,10 +245,10 @@ content:
         type: string
       - name: theme
         label: Theme (Aussehen, optional)
-        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap). Liste: _data/themes.yml"
+        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap), „augenrahmen“ = dunkel mit Gold, im Stil von augenrahmen.de (Alexander Riedel). Liste: _data/themes.yml"
         type: select
         options:
-          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop]
+          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop, augenrahmen]
       - name: encrypted
         label: Inhalt verschlüsseln (Passwort im Browser)
         description: Der Text der Seite ist im Browser mit einem Passwort verschlüsselt (AES-GCM); das Front Matter bleibt öffentlich.
@@ -342,10 +342,10 @@ content:
         type: image
       - name: theme
         label: Theme (Aussehen, optional)
-        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap). Liste: _data/themes.yml"
+        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap), „augenrahmen“ = dunkel mit Gold, im Stil von augenrahmen.de (Alexander Riedel). Liste: _data/themes.yml"
         type: select
         options:
-          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop]
+          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop, augenrahmen]
       - name: encrypted
         label: Inhalt verschlüsseln (Passwort im Browser)
         description: Der Text der Seite ist im Browser mit einem Passwort verschlüsselt (AES-GCM); das Front Matter bleibt öffentlich.
@@ -458,10 +458,10 @@ content:
         type: image
       - name: theme
         label: Theme (Aussehen, optional)
-        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap). Liste: _data/themes.yml"
+        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap), „augenrahmen“ = dunkel mit Gold, im Stil von augenrahmen.de (Alexander Riedel). Liste: _data/themes.yml"
         type: select
         options:
-          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop]
+          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop, augenrahmen]
       - name: encrypted
         label: Inhalt verschlüsseln (Passwort im Browser)
         description: Der Text der Seite ist im Browser mit einem Passwort verschlüsselt (AES-GCM); das Front Matter bleibt öffentlich.
@@ -585,10 +585,10 @@ content:
         type: boolean
       - name: theme
         label: Theme (Aussehen, optional)
-        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap). Liste: _data/themes.yml"
+        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap), „augenrahmen“ = dunkel mit Gold, im Stil von augenrahmen.de (Alexander Riedel). Liste: _data/themes.yml"
         type: select
         options:
-          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop]
+          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop, augenrahmen]
       - name: encrypted
         label: Inhalt verschlüsseln (Passwort im Browser)
         description: Der Text der Seite ist im Browser mit einem Passwort verschlüsselt (AES-GCM); das Front Matter bleibt öffentlich.
@@ -741,10 +741,10 @@ content:
         type: text
       - name: theme
         label: Theme (Aussehen, optional)
-        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap). Liste: _data/themes.yml"
+        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap), „augenrahmen“ = dunkel mit Gold, im Stil von augenrahmen.de (Alexander Riedel). Liste: _data/themes.yml"
         type: select
         options:
-          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop]
+          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop, augenrahmen]
       - name: encrypted
         label: Inhalt verschlüsseln (Passwort im Browser)
         description: Der Text der Seite ist im Browser mit einem Passwort verschlüsselt (AES-GCM); das Front Matter bleibt öffentlich.
@@ -842,10 +842,10 @@ content:
         type: string
       - name: theme
         label: Theme (Aussehen, optional)
-        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap). Liste: _data/themes.yml"
+        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap), „augenrahmen“ = dunkel mit Gold, im Stil von augenrahmen.de (Alexander Riedel). Liste: _data/themes.yml"
         type: select
         options:
-          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop]
+          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop, augenrahmen]
       - name: encrypted
         label: Inhalt verschlüsseln (Passwort im Browser)
         description: Der Text der Seite ist im Browser mit einem Passwort verschlüsselt (AES-GCM); das Front Matter bleibt öffentlich.

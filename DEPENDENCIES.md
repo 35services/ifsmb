@@ -2,7 +2,7 @@
 
 Alles, worauf ifsmb.de angewiesen ist – im Browser, beim Bauen, in den Tests und in lokalen Skripten. Regeln in `CLAUDE.md` unter „Abhängigkeiten“: **Was hier nicht steht, wird nicht benutzt.** Neue, aktualisierte und entfernte Einträge kommen mit genauer Version auch ins `CHANGELOG.md` und in die PR-Beschreibung.
 
-Stand: 11.12.2026
+Stand: 16.12.2026
 
 ## 1. Im Browser (wird an Besucher*innen ausgeliefert)
 
@@ -130,7 +130,7 @@ Stand: 11.12.2026
 
 | | |
 |---|---|
-| Zweck | Theme „RFFLabs“: alle Texte (wie auf rfflabs.fr) |
+| Zweck | Theme „RFFLabs“: alle Texte (wie auf rfflabs.fr); Theme „augenrahmen“: alle Texte in dünnen Schnitten (300) als freier Ersatz für Century Gothic von augenrahmen.de |
 | Version | **5.3.0** – npm `@fontsource-variable/lexend@5.3.0` (Fontsource, nur das Teilset „latin“ – enthält Umlaute, ß, „“ und –) |
 | Herkunft | https://fontsource.org · geholt mit `npm pack @fontsource-variable/lexend@5.3.0` in einen leeren Ordner, daraus `files/lexend-latin-wght-normal.woff2 (variable Schrift, Gewichte 100–900)` und `LICENSE` (21.11.2026) – **nicht** von der Website der Organisation |
 | Liegt in | `assets/fonts/lexend/` (Schrift, `LICENSE`, `README.md`) |

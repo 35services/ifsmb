@@ -11,6 +11,7 @@ team:
   - alexander-riedel
 image: /assets/images/projekte/macro-lens/01.png
 uuid: f1c078a4-272a-4dd8-bf27-ba3ea6fc766e
+theme: augenrahmen
 ---
 
 Im Supermarkt steht man vor einem Regal und hat drei Sekunden. Was auf der Rückseite steht, ist in dieser Zeit nicht zu lesen – und die Zahlen sagen ohnehin wenig, wenn man sie nicht einordnen kann.
