@@ -792,6 +792,8 @@ word_swap_editor:
   status_manual: Copying didn't work – please copy the text below and paste it on GitHub.
 
 crypto:
+  no_access_link: "🔗 Don't allow access links (never send the password in a URL)"
+  no_access_link_help: "only for encrypted pages: no “🔗 Access link” button, and links with the password don't open the page"
   link_disabled: "Access links are switched off for this page. Please enter the password."
   lock: "Lock again"
   share_button: "🔗 Access link"

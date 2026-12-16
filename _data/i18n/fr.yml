@@ -793,6 +793,8 @@ word_swap_editor:
   status_manual: La copie n'a pas marché – copie le texte ci-dessous et colle-le sur GitHub.
 
 crypto:
+  no_access_link: "🔗 Interdire les liens d’accès (jamais de mot de passe dans l’URL)"
+  no_access_link_help: "seulement pour les pages chiffrées : pas de bouton « 🔗 Lien d’accès », et les liens contenant le mot de passe n’ouvrent pas la page"
   link_disabled: "Les liens d’accès sont désactivés pour cette page. Merci de saisir le mot de passe."
   lock: "Verrouiller à nouveau"
   share_button: "🔗 Lien d’accès"

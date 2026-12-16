@@ -108,7 +108,10 @@ var NeuFormular = (function () {
   var persoenlich = function (hilfe, x) { return haken("personal", "Persönlich", Object.assign({ hilfe: hilfe }, x)); };
   var verschluesselt = function () { return haken("encrypted", "🔒 Inhalt mit Passwort verschlüsseln (Ende-zu-Ende im Browser)"); };
   // only matters for encrypted pages: hides „🔗 Zugangslink“, links with the password don't open the page
-  var keinZugangslink = function () { return haken("no_access_link", "🔗 Keinen Zugangslink erlauben (Passwort nie per URL)", { hilfe: "nur bei verschlüsselten Seiten: kein Knopf „🔗 Zugangslink“, Links mit Passwort öffnen die Seite nicht" }); };
+  var keinZugangslink = function () {
+    return haken("no_access_link", t("crypto.no_access_link", null, "🔗 Keinen Zugangslink erlauben (Passwort nie per URL)"),
+      { hilfe: t("crypto.no_access_link_help", null, "nur bei verschlüsselten Seiten: kein Knopf „🔗 Zugangslink“, Links mit Passwort öffnen die Seite nicht") });
+  };
   // Site-specific values (title, url, host, contact_name) from _includes/formular-config.html – none are hard-coded here.
   // Without a page (Node tests) there is no config: empty object, callers fall back.
   function siteCfg() { try { return F.cfg().site || {}; } catch (e) { return {}; } }

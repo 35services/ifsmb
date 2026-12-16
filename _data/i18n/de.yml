@@ -801,6 +801,8 @@ word_swap_editor:
   status_manual: Kopieren ging nicht – bitte den Text unten kopieren und auf GitHub einfügen.
 
 crypto:
+  no_access_link: "🔗 Keinen Zugangslink erlauben (Passwort nie per URL)"
+  no_access_link_help: "nur bei verschlüsselten Seiten: kein Knopf „🔗 Zugangslink“, Links mit Passwort öffnen die Seite nicht"
   link_disabled: "Für diese Seite sind Zugangslinks ausgeschaltet. Bitte gib das Passwort ein."
   lock: "Wieder sperren"
   share_button: "🔗 Zugangslink"
