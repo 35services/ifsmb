@@ -2,8 +2,11 @@
   Container for client-side encrypted pages. Decryption happens purely in the browser.
   Password is saved per page in localStorage ("ifsmb-crypto:<uuid>").
   Attachments are stored as separate .blob files and decrypted into in-memory Blob URLs.
+  „🔗 Zugangslink“ (access link, after unlocking): a dialog warns first, then shows <page>#a=<base64url password>. Opening such
+  a link unlocks the page; the script below removes the fragment from the address bar before anything else loads.
+  `no_access_link: true` in the front matter: no button, no dialog, and a link with the password does not unlock.
 {%- endcomment -%}
-<div class="encrypted-container" data-pagefind-ignore data-uuid="{{ page.uuid }}" data-base-path="{{ page.url | relative_url }}">
+<div class="encrypted-container" data-pagefind-ignore data-uuid="{{ page.uuid }}"{% if page.no_access_link %} data-no-access-link{% endif %} data-base-path="{{ page.url | relative_url }}">
   <div class="encrypted-raw" hidden>
     {{ content }}
   </div>
@@ -33,20 +36,56 @@
     <div class="encrypted-toolbar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border, #eee); font-size: 0.9rem;">
       <span class="muted"><span aria-hidden="true">🔒</span> Verschlüsselter Inhalt · <strong>Entsperrt</strong></span>
       <span style="display: flex; gap: 0.5rem; align-items: center;">
+        {%- unless page.no_access_link %}
+        <button type="button" class="btn btn-ghost encrypted-share-btn" aria-haspopup="dialog" style="font-size: 0.85rem; padding: 0.3rem 0.7rem;" data-i18n="crypto.share_button">{{ "crypto.share_button" | t }}</button>
+        {%- endunless %}
         <button type="button" class="btn btn-ghost encrypted-edit-btn" style="font-size: 0.85rem; padding: 0.3rem 0.7rem;">✏️ Inhalt bearbeiten</button>
-        <button type="button" class="btn btn-ghost encrypted-lock-btn" style="font-size: 0.85rem; padding: 0.3rem 0.7rem;">Wieder sperren</button>
+        <button type="button" class="btn btn-ghost encrypted-lock-btn" style="font-size: 0.85rem; padding: 0.3rem 0.7rem;" data-i18n="crypto.lock">{{ "crypto.lock" | t }}</button>
       </span>
     </div>
+    <p class="encrypted-link-note note small" hidden data-i18n="crypto.opened_by_link">{{ "crypto.opened_by_link" | t }}</p>
     <div class="encrypted-content prose"></div>
   </div>
+
+  {%- unless page.no_access_link %}
+  <dialog class="abo-dialog encrypted-share-dialog" aria-labelledby="encrypted-share-title">
+    <form method="dialog" class="abo-close-form"><button class="abo-close" aria-label="{{ 'common.close' | t }}" data-i18n-attr="aria-label:common.close">×</button></form>
+    <h2 id="encrypted-share-title" data-i18n="crypto.share_title">{{ "crypto.share_title" | t }}</h2>
+    <p data-i18n="crypto.share_intro">{{ "crypto.share_intro" | t }}</p>
+    <div class="note small">
+      <p><strong data-i18n="crypto.share_warning">{{ "crypto.share_warning" | t }}</strong></p>
+      <ul>
+        <li data-i18n="crypto.share_risk_anyone">{{ "crypto.share_risk_anyone" | t }}</li>
+        <li data-i18n="crypto.share_risk_traces">{{ "crypto.share_risk_traces" | t }}</li>
+        <li data-i18n="crypto.share_risk_encoding">{{ "crypto.share_risk_encoding" | t }}</li>
+        <li data-i18n="crypto.share_risk_revoke">{{ "crypto.share_risk_revoke" | t }}</li>
+      </ul>
+    </div>
+    <p class="small muted" style="margin-top: 0.9rem;" data-i18n="crypto.share_fragment">{{ "crypto.share_fragment" | t }}</p>
+    <p class="small" data-i18n="crypto.share_tip">{{ "crypto.share_tip" | t }}</p>
+    <p class="encrypted-share-step1"><button type="button" class="btn encrypted-share-confirm" data-i18n="crypto.share_confirm">{{ "crypto.share_confirm" | t }}</button></p>
+    <div class="encrypted-share-step2" hidden>
+      <label class="small" style="display: block; font-weight: bold; margin-bottom: 0.25rem;" for="encrypted-share-url" data-i18n="crypto.share_link_label">{{ "crypto.share_link_label" | t }}</label>
+      <div style="display: flex; gap: 0.5rem;">
+        <input type="text" id="encrypted-share-url" class="encrypted-share-url" readonly style="flex: 1; min-width: 0; padding: 0.5rem; font-family: monospace; font-size: 0.85rem;">
+        <button type="button" class="btn encrypted-share-copy" data-i18n="common.copy">{{ "common.copy" | t }}</button>
+      </div>
+    </div>
+  </dialog>
+  {%- endunless %}
 </div>
 
 <script>
   (function () {
+    // link with password: take it out of the address bar (and history entry) right away, keep it only in memory
+    var linkHash = location.hash;
+    if (/(?:^|[#&])a=/.test(linkHash)) {
+      try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
+    }
     function boot() {
       if (window.ladeSkripte) {
         window.ladeSkripte(["safe-markdown.js", "crypto-page.js"]).then(function () {
-          window.CryptoPage.init();
+          window.CryptoPage.init({ hash: linkHash });
         });
       } else {
         var base = "{{ '/assets/js/' | relative_url }}";
@@ -56,7 +95,7 @@
           var s2 = document.createElement("script");
           s2.src = base + "crypto-page.js";
           s2.onload = function () {
-            window.CryptoPage.init();
+            window.CryptoPage.init({ hash: linkHash });
           };
           document.head.appendChild(s2);
         };

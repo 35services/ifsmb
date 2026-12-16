@@ -56,9 +56,10 @@
       var resolved = resolveAttachment(href, attachments);
       var isBlob = resolved.startsWith("blob:");
       var downloadName = isBlob ? href.split("/").pop() : "";
+      // jump links within the page ("#anchor") stay in the tab
       var attr = isBlob
         ? ' download="' + escapeHtml(downloadName) + '"'
-        : ' target="_blank" rel="noopener"';
+        : (resolved.charAt(0) === "#" ? "" : ' target="_blank" rel="noopener"');
       if (!/^(https?:\/\/|blob:|mailto:|\/|#)/.test(resolved)) return label;
       return '<a href="' + resolved + '"' + attr + ">" + label + "</a>";
     });
@@ -237,7 +238,11 @@
       if (hMatch) {
         closeList();
         var level = hMatch[1].length;
-        html.push("<h" + level + ">" + renderInline(hMatch[2], attachments) + "</h" + level + ">");
+        // "## Heading {#anchor}" (kramdown syntax) → id for jump links; only letters, digits, - and _
+        var hText = hMatch[2], hId = "";
+        var idMatch = hText.match(/\s*\{#([A-Za-z][\w-]*)\}\s*$/);
+        if (idMatch) { hId = ' id="' + idMatch[1] + '"'; hText = hText.slice(0, idMatch.index); }
+        html.push("<h" + level + hId + ">" + renderInline(hText, attachments) + "</h" + level + ">");
         continue;
       }
 
