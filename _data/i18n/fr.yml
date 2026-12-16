@@ -743,6 +743,7 @@ diashow:
 
 # „💬 Frage oder Kommentar?“ under content pages (_includes/comment-button.html, assets/js/comment.js)
 comment:
+  encrypted_note: "Cette page est chiffrée – ton commentaire ne l’est pas : il part en clair par e-mail (ou comme issue GitHub publique), et les commentaires validés sont lisibles par tout le monde. Merci de ne rien citer du contenu protégé."
   button: 💬 Une question ou un commentaire ?
   title: Question ou commentaire sur « {name} »
   intro: Il manque quelque chose, une erreur, un point pas clair ? Une idée, envie de participer ? Écris-nous !
@@ -790,3 +791,23 @@ word_swap_editor:
   status_file: Copié – le fichier entier avec ton mot. Sur GitHub, tout sélectionner, coller et cliquer sur « Propose changes ».
   status_entry: Copié – ton entrée. Sur GitHub, la coller à la fin de la liste sous « replacements: » et cliquer sur « Propose changes ».
   status_manual: La copie n'a pas marché – copie le texte ci-dessous et colle-le sur GitHub.
+
+crypto:
+  no_access_link: "🔗 Interdire les liens d’accès (jamais de mot de passe dans l’URL)"
+  no_access_link_help: "seulement pour les pages chiffrées : pas de bouton « 🔗 Lien d’accès », et les liens contenant le mot de passe n’ouvrent pas la page"
+  link_disabled: "Les liens d’accès sont désactivés pour cette page. Merci de saisir le mot de passe."
+  lock: "Verrouiller à nouveau"
+  share_button: "🔗 Lien d’accès"
+  share_title: "Créer un lien d’accès"
+  share_intro: "Un lien d’accès contient le mot de passe : qui l’ouvre voit le contenu immédiatement, sans rien taper. C’est plus pratique, mais un peu moins sûr."
+  share_warning: "À garder en tête :"
+  share_risk_anyone: "Quiconque a le lien peut tout lire – même s’il est transféré ou atterrit dans un groupe de discussion."
+  share_risk_traces: "Le lien reste dans les historiques de discussion, les e-mails, l’historique du navigateur et les favoris."
+  share_risk_encoding: "Le mot de passe n’est qu’encodé (Base64) dans le lien, pas chiffré – qui voit le lien peut le lire."
+  share_risk_revoke: "Le seul moyen de reprendre un lien envoyé est de donner un nouveau mot de passe à la page."
+  share_fragment: "Bon à savoir : le navigateur n’envoie jamais au serveur la partie après #, et la page retire le mot de passe de la barre d’adresse dès l’ouverture."
+  share_tip: "Plus sûr : envoyer l’adresse et le mot de passe par deux canaux différents."
+  share_confirm: "Compris – afficher le lien"
+  share_link_label: "Lien d’accès (contient le mot de passe)"
+  opened_by_link: "🔗 Ouvert avec un lien d’accès. Il est désormais mémorisé sur cet appareil – « Verrouiller à nouveau » l’oublie."
+  link_wrong: "Le mot de passe du lien d’accès ne correspond pas (ou plus). Merci de le saisir toi-même."

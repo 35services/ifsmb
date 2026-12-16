@@ -21,6 +21,11 @@
     })();
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  {%- comment -%}encrypted pages: search engines must not index them – a crawler that gets an access link (#a=…, see
+    _includes/encrypted.html) would otherwise render and index the decrypted text{%- endcomment %}
+  {%- if page.encrypted %}
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  {%- endif %}
   <title>{% if page.title %}{{ page.title }} – {% endif %}{{ site.title }}</title>
   <meta name="description" content="{{ page.description | default: page.excerpt | default: site.description | strip_html | strip_newlines | truncate: 160 }}">
   <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">

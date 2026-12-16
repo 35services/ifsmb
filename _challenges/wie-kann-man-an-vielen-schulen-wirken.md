@@ -22,9 +22,9 @@ Falko würde gerne das, was er hier bei ifsmb.de dokumentiert und ehrenamtlich m
 
 > **Vorsicht: viel Text 🙂** Enthält Spuren von Selbstbeweihräucherung.
 
-*Stichworte: Servant Leadership, Sicherheit und Gefährdungsbeurteilung, IT-Sicherheit und Datenschutz, Wissen teilen, Monitoring as Code, Wissenshierarchien, Kompetenzhierarchien, rollenbasiertes Arbeiten*
+*Stichworte: Servant Leadership, Teambuilding, Sicherheit und Gefährdungsbeurteilung, IT-Sicherheit und Datenschutz, Wissen teilen, Monitoring as Code, Wissenshierarchien, Kompetenzhierarchien, rollenbasiertes Arbeiten*
 
-Besides the work at schools, I'm also open to a day job as a manager. This is how I see myself in that role.
+Besides the work at schools, I'm looking for a full-time job as an engineering manager. This is how I see myself in that role.
 
 **A servant leader.** I see my job as a manager as working for my team, not the other way round: clearing the way, getting people what they need, and making sure their work is seen. The people doing the work know best what is in their way, so I listen first and then help to remove it.
 
@@ -69,13 +69,15 @@ Besides the work at schools, I'm also open to a day job as a manager. This is ho
 - **Across team borders:** payments on mobile, integrating a loyalty programme into the apps, and a discussion on AI: an AI work group, standardised documentation and transparency about AI-generated code.
 - **Why:** knowledge that stays in one head or one team is a risk. Explaining something is also the best test of whether I really understood it.
 
-**Difficult conversations.** I've had many of them, and I've grown through them. As a volunteer board member – formerly at [35services e.V.](https://35services.de/), now at the [Verbund Offener Werkstätten]({{ '/projects/vorstand-beim-vow/' | relative_url }}) – I moderate between fellow board members when a disagreement turns into a power struggle, for example when resigning is used as a threat instead of arguing about the matter, and bring the conversation back to the issue itself. As a parent representative at school and district level, I talk with schools and parents about their children: helping parents see that their child needs special support – not being able to read yet is okay, but not accepting it puts the child under stress. In the 3D printing club I work with neurodivergent children, each with their own needs. I took coaching in non-aggressive communication, and "I" statements shape how I give feedback and handle conflict: say what I observe and how it affects me, ask instead of accuse.
+**Difficult conversations.** I've had many of them, and I've grown through them. As a member of the executive board (Vorstand) of two NGOs – formerly [35services e.V.](https://35services.de/), now the [Verbund Offener Werkstätten]({{ '/projects/vorstand-beim-vow/' | relative_url }}), the German network of open workshops, both run by volunteers – I moderate between fellow board members when a disagreement turns into a power struggle, for example when resigning is used as a threat instead of arguing about the matter, and bring the conversation back to the issue itself. As a parent representative at school and district level, I talk with schools and parents about their children: helping parents see that their child needs special support – not being able to read yet is okay, but not accepting it puts the child under stress. In the 3D printing club I work with neurodivergent children, each with their own needs. I took coaching in non-aggressive communication, and "I" statements shape how I give feedback and handle conflict: say what I observe and how it affects me, ask instead of accuse.
 
 **Knowledge and competence hierarchies, role-based work.** I know and use knowledge hierarchies, competence hierarchies and role-based working (Wissenshierarchien, Kompetenzhierarchien, rollenbasiertes Arbeiten): decisions sit with whoever knows the subject best, not with whoever has the title, and responsibilities are tied to roles rather than to persons, so they can be handed over. On the [board of the Verbund Offener Werkstätten]({{ '/projects/vorstand-beim-vow/' | relative_url }}) that means clarifying who is in charge of IT, defining an admin role and writing runbooks for handovers.
 
 **Empowerment and growth.** What I care about most is that people grow: children who design their first part in Tinkercad ([second year]({{ '/projects/ktg-ag-jahr-2/' | relative_url }})), teachers who discover what a printer can do for their own lessons, schools that build their own makespace ([Rosalind-Franklin-Gymnasium]({{ '/projects/3d-druck-ag-rosalind-franklin-gymnasium/' | relative_url }})). I build tools so that others can do things without me – [writing on this website without knowing GitHub]({{ '/news/2026/11/17/mitschreiben-leicht-gemacht/' | relative_url }}), turning any drawing into a multicolour print with the [Ornament-Macher]({{ '/ornament-macher/' | relative_url }}). Success for me is when a team or a school runs on its own.
 
 **A process person.** I like good processes – the kind that make the right thing the easy thing. This website is my own self-optimisation tool: [challenges]({{ '/challenges/' | relative_url }}) collect what is open, [todos]({{ '/todos/' | relative_url }}) sort what I actually tackle by urgency and importance, the [network]({{ '/network/' | relative_url }}) shows how everything connects and what happened when. Every change goes through a pull request; automated checks catch dead links, photos with location data and broken galleries before anything goes live; a changelog records what changed and why, and written rules capture what we learned so nobody has to learn it twice. I don't see process as control, but as a way to take load off people: when the routine is clear and automated, there is more room for the interesting work – and for others to join in safely.
+
+**Team building.** I'm a strong believer in team building, and I like to organise it myself. Some of it is simply fun: a barbecue in the park, or a do-it-yourself Thanksgiving dinner at a local restaurant. Some of it builds the bond while practising the craft: at Wayfair I organised coding katas, where small teams solved a realistic problem against the clock – a bank account under the rules of Object Calisthenics (one level of indentation, no `else`, small classes) in 90 minutes, or a point-of-sale machine for a store opening in Berlin, with vouchers like "buy 3 for 2", in 60 minutes – and pushed their solutions as branches. People get to know each other through how they think and work, not only over dinner.
 
 **How that shows in practice:**
 
@@ -88,6 +90,7 @@ Besides the work at schools, I'm also open to a day job as a manager. This is ho
 - Measure before judging: monitor what customers feel, make every alert actionable, and act on warnings before they become incidents.
 - Stick to facts, talk in person where possible, follow up with a written summary – and give a heads-up before anything becomes a surprise.
 - Lower the barrier for others to contribute, instead of being the bottleneck myself.
+- Invest in the team as a team: regular fun events, and katas where we learn together.
 - Improve the process itself continuously: write down what we learned, automate the checks, and make the next time easier.
 - Take on the unglamorous work that keeps a group running, as on the [board of the Verbund Offener Werkstätten]({{ '/projects/vorstand-beim-vow/' | relative_url }}): onboarding, handovers, runbooks.
 
@@ -120,6 +123,7 @@ How I see myself against the competencies typically expected of a first-line sof
 | Trust and transparency | Everything documented in the open, including what didn't work | strong |
 | Psychological safety | Open calls for ideas, children design their own projects, neurodivergent children in the club | strong |
 | Difficult conversations | Moderating between board members, talks with schools and parents, coaching in "I" statements | strong |
+| Team building | Organised fun events (barbecue in the park, a DIY Thanksgiving dinner at a local restaurant) and coding katas at Wayfair (bank account with Object Calisthenics, point of sale with vouchers) that build bonds while practising real skills | strong |
 | Coach and develop people | Clubs, co-leading with Gregor, onboarding in a volunteer board; no formal development plans yet | good / growing |
 | Spot and address performance issues | Love of data helps to see issues early; no formal performance plans yet | good / growing |
 

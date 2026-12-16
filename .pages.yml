@@ -127,6 +127,11 @@ content:
         description: Der Text der Seite ist im Browser mit einem Passwort verschlüsselt (AES-GCM); das Front Matter bleibt öffentlich.
         type: boolean
         default: false
+      - name: no_access_link
+        label: Keinen Zugangslink erlauben
+        description: "Nur bei verschlüsselten Seiten: kein Knopf „🔗 Zugangslink“, und Links mit dem Passwort in der Adresse (#a=…) öffnen die Seite nicht – das Passwort muss eingetippt werden."
+        type: boolean
+        default: false
       - name: social_media_preview_image
         label: Social-Media-Vorschaubild (1200×630 px, optional)
         description: Vorschaubild beim Teilen auf WhatsApp, Signal, Mastodon, LinkedIn, Facebook oder X (og:image). Ohne Angabe wird das erste Seitenbild oder das Standardbild genutzt. Ohne GPS-Metadaten hochladen!
@@ -249,6 +254,11 @@ content:
         description: Der Text der Seite ist im Browser mit einem Passwort verschlüsselt (AES-GCM); das Front Matter bleibt öffentlich.
         type: boolean
         default: false
+      - name: no_access_link
+        label: Keinen Zugangslink erlauben
+        description: "Nur bei verschlüsselten Seiten: kein Knopf „🔗 Zugangslink“, und Links mit dem Passwort in der Adresse (#a=…) öffnen die Seite nicht – das Passwort muss eingetippt werden."
+        type: boolean
+        default: false
       - name: social_media_preview_image
         label: Social-Media-Vorschaubild (1200×630 px, optional)
         description: Vorschaubild beim Teilen auf WhatsApp, Signal, Mastodon, LinkedIn, Facebook oder X (og:image). Ohne Angabe wird das erste Beitragsbild oder das Standardbild genutzt. Ohne GPS-Metadaten hochladen!
@@ -339,6 +349,11 @@ content:
       - name: encrypted
         label: Inhalt verschlüsseln (Passwort im Browser)
         description: Der Text der Seite ist im Browser mit einem Passwort verschlüsselt (AES-GCM); das Front Matter bleibt öffentlich.
+        type: boolean
+        default: false
+      - name: no_access_link
+        label: Keinen Zugangslink erlauben
+        description: "Nur bei verschlüsselten Seiten: kein Knopf „🔗 Zugangslink“, und Links mit dem Passwort in der Adresse (#a=…) öffnen die Seite nicht – das Passwort muss eingetippt werden."
         type: boolean
         default: false
       - name: social_media_preview_image
@@ -450,6 +465,11 @@ content:
       - name: encrypted
         label: Inhalt verschlüsseln (Passwort im Browser)
         description: Der Text der Seite ist im Browser mit einem Passwort verschlüsselt (AES-GCM); das Front Matter bleibt öffentlich.
+        type: boolean
+        default: false
+      - name: no_access_link
+        label: Keinen Zugangslink erlauben
+        description: "Nur bei verschlüsselten Seiten: kein Knopf „🔗 Zugangslink“, und Links mit dem Passwort in der Adresse (#a=…) öffnen die Seite nicht – das Passwort muss eingetippt werden."
         type: boolean
         default: false
       - name: social_media_preview_image
@@ -572,6 +592,11 @@ content:
       - name: encrypted
         label: Inhalt verschlüsseln (Passwort im Browser)
         description: Der Text der Seite ist im Browser mit einem Passwort verschlüsselt (AES-GCM); das Front Matter bleibt öffentlich.
+        type: boolean
+        default: false
+      - name: no_access_link
+        label: Keinen Zugangslink erlauben
+        description: "Nur bei verschlüsselten Seiten: kein Knopf „🔗 Zugangslink“, und Links mit dem Passwort in der Adresse (#a=…) öffnen die Seite nicht – das Passwort muss eingetippt werden."
         type: boolean
         default: false
       - name: social_media_preview_image
@@ -725,6 +750,11 @@ content:
         description: Der Text der Seite ist im Browser mit einem Passwort verschlüsselt (AES-GCM); das Front Matter bleibt öffentlich.
         type: boolean
         default: false
+      - name: no_access_link
+        label: Keinen Zugangslink erlauben
+        description: "Nur bei verschlüsselten Seiten: kein Knopf „🔗 Zugangslink“, und Links mit dem Passwort in der Adresse (#a=…) öffnen die Seite nicht – das Passwort muss eingetippt werden."
+        type: boolean
+        default: false
       - name: social_media_preview_image
         label: Social-Media-Vorschaubild (1200×630 px, optional)
         description: Vorschaubild beim Teilen (og:image). Ohne Angabe wird das Standardbild genutzt.
@@ -819,6 +849,11 @@ content:
       - name: encrypted
         label: Inhalt verschlüsseln (Passwort im Browser)
         description: Der Text der Seite ist im Browser mit einem Passwort verschlüsselt (AES-GCM); das Front Matter bleibt öffentlich.
+        type: boolean
+        default: false
+      - name: no_access_link
+        label: Keinen Zugangslink erlauben
+        description: "Nur bei verschlüsselten Seiten: kein Knopf „🔗 Zugangslink“, und Links mit dem Passwort in der Adresse (#a=…) öffnen die Seite nicht – das Passwort muss eingetippt werden."
         type: boolean
         default: false
       - name: social_media_preview_image
