@@ -512,19 +512,30 @@
     // Expose unlock callback on the DOM element so the ✏️ form can unlock the page view too when unlocked there
     container._cryptoTryUnlock = tryUnlock;
 
-    // Auto-unlock: password from the link first, then the cached one
-    var savedPw = getUnlockedPassword(pageKey);
-    if (linkPassword) {
-      tryUnlock(linkPassword, true).then(function () {
+    // Access link: unlock with its password (also when only the # changed in an open tab, see init)
+    function openWithLink(password) {
+      if (shareDialog && shareDialog.open) shareDialog.close();
+      if (password === currentPassword) {
+        if (linkNote) linkNote.hidden = false;
+        return Promise.resolve();
+      }
+      var saved = getUnlockedPassword(pageKey);
+      return tryUnlock(password, true).then(function () {
         if (linkNote) linkNote.hidden = false;
       }, function () {
         var wrong = tr("crypto.link_wrong", "Das Passwort im Link passt nicht (mehr). Bitte gib es selbst ein.");
-        if (savedPw && savedPw !== linkPassword) {
-          tryUnlock(savedPw, true).catch(function () { showLocked(wrong); });
-        } else {
-          showLocked(wrong);
+        if (saved && saved !== password) {
+          return tryUnlock(saved, true).catch(function () { showLocked(wrong); });
         }
+        showLocked(wrong);
       });
+    }
+    container._cryptoOpenWithLink = openWithLink;
+
+    // Auto-unlock: password from the link first, then the cached one
+    var savedPw = getUnlockedPassword(pageKey);
+    if (linkPassword) {
+      openWithLink(linkPassword);
     } else if (savedPw) {
       tryUnlock(savedPw, true).catch(function () {
         showLocked();
@@ -540,6 +551,19 @@
     var containers = document.querySelectorAll(".encrypted-container");
     for (var i = 0; i < containers.length; i++) {
       initContainer(containers[i], linkPassword);
+    }
+    // an access link opened in a tab that already shows the page (pasted, or the link in the text) only changes the
+    // fragment – no reload: take it out of the address bar and unlock here
+    if (typeof window !== "undefined" && containers.length) {
+      window.addEventListener("hashchange", function () {
+        var password = passwordFromHash(location.hash);
+        if (!/(?:^|[#&])a=/.test(location.hash)) return;
+        try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
+        if (!password) return;
+        for (var j = 0; j < containers.length; j++) {
+          if (containers[j]._cryptoOpenWithLink) containers[j]._cryptoOpenWithLink(password);
+        }
+      });
     }
   }
 

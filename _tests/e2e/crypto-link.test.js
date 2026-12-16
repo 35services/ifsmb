@@ -84,3 +84,19 @@ test("💬 verschlüsselte Seite hat das Kommentar-Fenster mit Hinweis „Kommen
   assert.ok(s.button, "kein „💬 Frage oder Kommentar?“");
   assert.match(s.note, /dein Kommentar nicht/);
 });
+
+test("🔗 Zugangslink im schon offenen Tab (nur # ändert sich): entsperrt, # verschwindet, offenes Fenster schließt", async () => {
+  const p = await env.person(null);
+  await p.page.goto(env.siteUrl + PAGE);
+  await p.page.waitFor(() => { const f = document.querySelector(".encrypted-prompt"); return f && !f.hidden; }, [], { timeout: 30000 });
+  // locked page, link pasted into the same tab
+  await p.page.evaluate((h) => { location.hash = h; }, "a=" + CP.encodeLinkPassword(PASSWORD));
+  await p.page.waitFor(unlocked, [], { timeout: 30000, message: "nicht entsperrt nach hashchange" });
+  await p.page.waitFor(() => location.hash === "", [], { message: "# bleibt in der Adresszeile" });
+  // share dialog open, link clicked again (e.g. the one in the text)
+  await p.page.click(".encrypted-share-btn");
+  assert.ok(await p.page.evaluate(() => document.querySelector(".encrypted-share-dialog").open));
+  await p.page.evaluate((h) => { location.hash = h; }, "a=" + CP.encodeLinkPassword(PASSWORD));
+  await p.page.waitFor(() => location.hash === "" && !document.querySelector(".encrypted-share-dialog").open, [], { message: "Fenster bleibt offen oder # bleibt" });
+  assert.ok(await p.page.evaluate(() => !document.querySelector(".encrypted-link-note").hidden));
+});
