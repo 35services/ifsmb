@@ -24,7 +24,7 @@ Falko würde gerne das, was er hier bei ifsmb.de dokumentiert und ehrenamtlich m
 
 *Stichworte: Servant Leadership, Sicherheit und Gefährdungsbeurteilung, Wissenshierarchien, Kompetenzhierarchien, rollenbasiertes Arbeiten*
 
-Besides the work at schools, I'm also open to a day job as a manager. This is how I see myself in that role.
+Besides the work at schools, I'm looking for a full-time job as an engineering manager. This is how I see myself in that role.
 
 **A servant leader.** I see my job as a manager as working for my team, not the other way round: clearing the way, getting people what they need, and making sure their work is seen. The people doing the work know best what is in their way, so I listen first and then help to remove it.
 
