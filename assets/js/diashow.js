@@ -8,6 +8,9 @@
  *   L / 🏷️       logo of the site top left on/off (a copy of the header's .brand-mark, so it fits the instance and theme;
  *                remembered in localStorage "ifsmb-diashow-logo", on by default)
  *
+ * While it plays, the screen stays on (Screen Wake Lock API, where the browser has it): released on pause and close,
+ * requested again when the tab becomes visible (the browser drops it when the tab is hidden).
+ *
  * Under each photo: its alt text, and the post it comes from (title, date, link). The next photo is loaded ahead.
  *
  * Deep links: <project>/#diashow starts the slideshow, #diashow-12 at photo 12 (counted from 1, oldest first). While
@@ -130,8 +133,21 @@
       clearTimeout(timer);
       if (playing) timer = setTimeout(function () { show(i + 1); }, secs * 1000);
     }
+    // keep the screen on while playing; browsers without the API or that refuse (low battery …) just ignore it
+    var wakeLock = null, open_ = true;
+    function wake(on) {
+      if (!on) { if (wakeLock) wakeLock.release().catch(function () {}); wakeLock = null; return; }
+      if (wakeLock || !navigator.wakeLock || document.visibilityState !== "visible") return;
+      navigator.wakeLock.request("screen").then(function (l) {
+        if (!open_ || !playing) { l.release().catch(function () {}); return; }
+        wakeLock = l;
+        l.addEventListener("release", function () { if (wakeLock === l) wakeLock = null; });
+      }).catch(function () {});
+    }
+    function onVisible() { if (document.visibilityState === "visible" && playing) wake(true); }
     function setPlaying(on) {
       playing = on;
+      wake(on);
       playBtn.textContent = on ? "⏸" : "▶";
       playBtn.setAttribute("aria-label", on ? t("pause", null, "Pause") : t("play", null, "Abspielen"));
       box.classList.toggle("diashow-pause", !on);
@@ -139,6 +155,9 @@
     }
     function close() {
       clearTimeout(timer);
+      open_ = false;
+      wake(false);
+      document.removeEventListener("visibilitychange", onVisible);
       if (useHash) setHash("");
       document.removeEventListener("keydown", onKey, true);
       if (document.fullscreenElement === box && document.exitFullscreen) document.exitFullscreen().catch(function () {});
@@ -187,6 +206,7 @@
       if (Math.abs(dx) > 50) show(i + (dx < 0 ? 1 : -1));
     });
     document.addEventListener("keydown", onKey, true);
+    document.addEventListener("visibilitychange", onVisible);
     document.body.appendChild(box);
     document.body.style.overflow = "hidden";
     box.focus();

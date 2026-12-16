@@ -127,3 +127,39 @@ test("▶ Diashow auf allen Seitenarten – und nur mit Fotos aus Beiträgen (ni
   }
   for (const k of ["projects", "team", "partners", "equipment", "calendar"]) assert.ok(kinds.has(k), "Diashow auf " + k);
 });
+
+test("▶ Diashow: hält den Bildschirm an (Wake Lock), gibt ihn bei Pause und Schließen frei", async () => {
+  const p = projectWithSlideshow();
+  const alice = await env.person(null);
+  await alice.open(p.url);
+  // fake Screen Wake Lock API: counts requests, knows whether a lock is held
+  await alice.page.evaluate(() => {
+    window.__wl = { requests: 0, held: 0 };
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: {
+      request: (type) => {
+        window.__wl.requests++; window.__wl.type = type; window.__wl.held++;
+        const l = new EventTarget();
+        l.release = () => { window.__wl.held--; l.dispatchEvent(new Event("release")); return Promise.resolve(); };
+        window.__wl.last = l;
+        return Promise.resolve(l);
+      },
+    } });
+  });
+  const wl = () => alice.page.evaluate(() => window.__wl);
+  await alice.page.click("[data-diashow]");
+  await alice.page.waitForSelector(".diashow img");
+  await alice.page.waitFor(() => window.__wl.held === 1, [], { timeout: 2000, message: "kein Wake Lock beim Start" });
+  assert.equal((await wl()).type, "screen");
+
+  await alice.page.evaluate(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true })));
+  assert.equal((await wl()).held, 0, "Pause gibt ihn frei");
+  await alice.page.evaluate(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true })));
+  await alice.page.waitFor(() => window.__wl.held === 1, [], { timeout: 2000, message: "Weiter holt ihn nicht wieder" });
+
+  // the browser drops the lock when the tab is hidden; back on the tab it is requested again
+  await alice.page.evaluate(() => window.__wl.last.release().then(() => document.dispatchEvent(new Event("visibilitychange"))));
+  await alice.page.waitFor(() => window.__wl.held === 1, [], { timeout: 2000, message: "nach visibilitychange nicht neu angefordert" });
+
+  await alice.page.evaluate(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+  assert.equal((await wl()).held, 0, "Schließen gibt ihn frei");
+});
