@@ -162,6 +162,10 @@ img { max-width: 100%; height: auto; }
 .slogan-char { white-space: pre; }
 /* Highlight per character while scrambling; no padding so the text does not shift afterwards */
 .slogan .hl { padding: 0; }
+/* links in slogans (_data/slogans.yml: [text](url)): text colour, only underlined */
+.slogan a, .slogan-editor-liste a { color: inherit; text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .14em; }
+.slogan a:hover, .slogan-editor-liste a:hover { text-decoration-thickness: .1em; }
+.slogan-char.link-char { text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .14em; }
 .slogan-char.hl-char { background: linear-gradient(transparent 55%, var(--accent) 55%); }
 .slogan .slogan-char.scrambling { font-family: var(--mono); font-weight: 700; color: var(--accent-2); }
 
@@ -699,6 +703,8 @@ a.fed-missing { text-decoration: line-through; opacity: .7; }
 .tag-list a:hover { background: var(--accent); }
 .tag-index { margin-bottom: 2rem; }
 .tag-section { margin-bottom: 2rem; scroll-margin-top: 90px; }
+/* jump targets in texts (e.g. „Mehr zum Update ↓“) stay below the sticky header */
+.prose :is(h1, h2, h3, h4, h5, h6)[id] { scroll-margin-top: 90px; }
 .tag-section h2 { font-size: 1.3rem; margin-bottom: .6rem; }
 .tag-items { list-style: none; display: grid; gap: .35rem; }
 .tag-items .badge { margin-right: .4rem; }

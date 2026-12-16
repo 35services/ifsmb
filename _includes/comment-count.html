@@ -8,7 +8,7 @@
 {%- endcomment -%}
 {%- assign cc_p = include.page | default: page -%}
 {%- assign cc_endpoint = site.comments.endpoint | default: "" | strip -%}
-{%- if cc_endpoint != "" and cc_p.uuid and cc_p.encrypted != true and cc_p.comments != false and cc_p.layout != "weiterleitung" -%}
+{%- if cc_endpoint != "" and cc_p.uuid and cc_p.comments != false and cc_p.layout != "weiterleitung" -%}
 {%- capture cc_link -%}<span class="comment-count" hidden>{{ include.before }}<a class="badge badge-comments abo-open" href="#comment" data-abo="comment" aria-haspopup="dialog" data-i18n="comment.count" data-i18n-params="{{ "n" | i18n_params: 0 }}">{{ "comment.count" | t: "n", 0 }}</a></span>{%- endcapture -%}
 {%- if include.inline %}{{ cc_link }}{% else %}
 <p class="meta comment-count-line" hidden>{{ cc_link }}</p>{% endif -%}

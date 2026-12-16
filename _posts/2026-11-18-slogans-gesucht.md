@@ -6,6 +6,8 @@ tags: [ifsmb-de]
 uuid: 237e4f2e-a937-4602-8e12-4aecaf1ecb6a
 ---
 
+**UPDATE 16.12.2026: Slogans dürfen jetzt Links enthalten.** Mit `[Text](https://…)` wird ein Teil des Slogans zum Link – unterstrichen, aber nicht blau. [Mehr zum Update ↓](#update-2026-12-16)
+
 Wer die [Startseite](/) eine Weile offen lässt, sieht es: Der große Satz oben bleibt nicht stehen. Alle paar Sekunden flackern die Buchstaben, und ein neuer Slogan erscheint. Gerade wechseln sich fünf ab, von „Wir bauen Makespaces. **Spontan.**“ bis „kein Thinktank – ein **Make**tank“ (alle stehen unten unter „Alle bisherigen Slogans“).
 
 Da geht noch mehr. **Wir suchen deine Slogans!**
@@ -24,3 +26,7 @@ Tipp deinen Slogan unten ins Feld. Jede Zeile wird eine Zeile auf der Startseite
 {% include slogan-editor.html %}
 
 Wir nehmen nicht jeden Vorschlag, aber wir lesen alle – und die besten laufen bald oben über die Startseite.
+
+## Update 16.12.2026: Links in Slogans {#update-2026-12-16}
+
+Manche Slogans zitieren jemanden – wie „Bis dahin kann ich nur **all in**“ von Kloppo. Damit man nachsehen kann, woher ein Zitat stammt, darf ein Slogan jetzt einen Link enthalten: `[Kloppo](https://…)` im Feld oben, genauso wie in Markdown. Auf der Startseite, in der Vorschau und in der Liste bleibt der Link in der Schriftfarbe und ist nur unterstrichen, damit der Slogan nicht blau gesprenkelt aussieht. Erlaubt sind Adressen mit `https://` und Seiten dieser Website (`/news/…`); alles andere bleibt einfacher Text.

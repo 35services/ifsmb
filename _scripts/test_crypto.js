@@ -236,3 +236,11 @@ test("SafeMarkdown: 3D-Modelle, Audio, Video als eigene Zeile + „📎 Dateien�
   const bad = SafeMarkdown.render("![x](javascript:alert(1).stl)\n");
   assert.ok(!bad.includes("javascript:"), bad);
 });
+
+test("SafeMarkdown: heading anchors {#id} and jump links stay in the tab", () => {
+  const html = SafeMarkdown.render("## Update {#update-2026-12-16}\n\n[Details](#update-2026-12-16) [Seite](/news/)\n\n## Kaputt {#a\"b}", []);
+  assert.match(html, /<h2 id="update-2026-12-16">Update<\/h2>/);
+  assert.match(html, /<a href="#update-2026-12-16">Details<\/a>/);
+  assert.match(html, /<a href="\/news\/" target="_blank" rel="noopener">Seite<\/a>/);
+  assert.doesNotMatch(html, /id="a/);
+});

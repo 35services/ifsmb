@@ -2,28 +2,23 @@
   Rotating slogan on the homepage.
   <h1 class="slogan" data-slogans='["Line 1\n**Line 2**", …]'>
   Slogans are maintained in _data/slogans.yml; index.html renders them as a JSON list into data-slogans.
-  Each slogan: one line per "\n", **bold** = highlighted (.hl), anywhere in the text.
+  Each slogan: one line per "\n", **bold** = highlighted (.hl), [text](url) = link (underlined, text colour);
+  the format is in assets/js/slogan-format.js (loaded before this file).
   The first slogan is plain HTML inside the <h1> (search engines, no JavaScript).
   "Scramble" effect (like jugendhackt.org): letters flicker briefly as random glyphs, then the new text settles.
 */
 (function () {
   var h1 = document.querySelector('h1.slogan');
-  if (!h1 || !h1.dataset.slogans) return;
+  if (!h1 || !h1.dataset.slogans || !window.SloganFormat) return;
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   var texts;
   try { texts = JSON.parse(h1.dataset.slogans); } catch (e) { return; }
   if (!Array.isArray(texts) || texts.length < 2) return;
 
-  // "Line 1\n**Line 2**" -> [[{ch, hl}, …], …] (one array of characters per line)
+  // "Line 1\n**Line 2**" -> [[{ch, hl, href}, …], …] (one array of characters per line)
   function parse(text) {
-    return String(text).trim().split('\n').map(function (line) {
-      var cells = [];
-      line.split('**').forEach(function (part, i) {
-        part.split('').forEach(function (ch) { cells.push({ ch: ch, hl: i % 2 === 1 }); });
-      });
-      return cells;
-    });
+    return String(text).trim().split('\n').map(function (line) { return window.SloganFormat.cells(line.trim()); });
   }
 
   var slogans = texts.map(parse);
@@ -41,33 +36,16 @@
     h1.style.minHeight = max + 'px';
   }
 
-  // Final state: consecutive characters with the same highlight become one text node / span.hl
+  // Final state: consecutive characters with the same highlight/link become one text node / span.hl / <a>
   function render(lines) {
     h1.innerHTML = '';
     lines.forEach(function (cells, i) {
       if (i) h1.appendChild(document.createElement('br'));
-      var run = '', hl = false;
-      function flush() {
-        if (!run) return;
-        if (hl) {
-          var span = document.createElement('span');
-          span.className = 'hl';
-          span.textContent = run;
-          h1.appendChild(span);
-        } else {
-          h1.appendChild(document.createTextNode(run));
-        }
-        run = '';
-      }
-      cells.forEach(function (c) {
-        if (c.hl !== hl) { flush(); hl = c.hl; }
-        run += c.ch;
-      });
-      flush();
+      window.SloganFormat.appendCells(h1, cells);
     });
   }
 
-  var BLANK = { ch: ' ', hl: false };
+  var BLANK = { ch: ' ', hl: false, href: null };
   function pad(cells, n) { cells = cells.slice(); while (cells.length < n) cells.push(BLANK); return cells; }
 
   var GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*+=?!<>/_';
@@ -86,7 +64,7 @@
           word = document.createElement('span'); word.className = 'slogan-word'; lineEl.appendChild(word);
         }
         var c = document.createElement('span');
-        c.className = 'slogan-char' + (t[i].hl ? ' hl-char' : '');
+        c.className = 'slogan-char' + (t[i].hl ? ' hl-char' : '') + (t[i].href ? ' link-char' : '');
         c.textContent = f[i].ch;
         word.appendChild(c);
         cells.push(c);

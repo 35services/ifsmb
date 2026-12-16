@@ -1,6 +1,6 @@
 {%- comment -%}
-  „💬 Frage oder Kommentar?“ under every content page (pages with a uuid; not on redirects, encrypted pages or with
-  `comments: false` in the front matter). The button opens a dialog (assets/js/abo.js; <page>#comment opens it directly)
+  „💬 Frage oder Kommentar?“ under every content page (pages with a uuid; not on redirects or with `comments: false`
+  in the front matter). On encrypted pages a note says that the comment itself is not encrypted. The button opens a dialog (assets/js/abo.js; <page>#comment opens it directly)
   with two ways to answer:
   - Form (only with site.comments.endpoint): sent by assets/js/comment.js to our own PHP endpoint
     (_server/comment/comment.php), which mails it on – no third-party service. Hidden fields carry the page address,
@@ -19,7 +19,7 @@
 {%- endcomment -%}
 {%- assign cm_p = include.page -%}
 {%- assign cm_endpoint = site.comments.endpoint | default: "" | strip -%}
-{%- if cm_p.uuid and cm_p.layout != "weiterleitung" and cm_p.encrypted != true and cm_p.comments != false -%}
+{%- if cm_p.uuid and cm_p.layout != "weiterleitung" and cm_p.comments != false -%}
 {%- if site.repository or cm_endpoint != "" -%}
 {%- include microdata-type.html page=cm_p -%}
 {%- assign cm_type = md_type | default: "WebPage" -%}
@@ -43,6 +43,9 @@
       <ol class="comment-items"></ol>
     </section>
     <p data-i18n="comment.intro">{{ "comment.intro" | t }}</p>
+    {%- if cm_p.encrypted %}
+    <p class="note small comment-encrypted-note" data-i18n="comment.encrypted_note">{{ "comment.encrypted_note" | t }}</p>
+    {%- endif %}
     {%- if cm_endpoint != "" %}
     <div class="comment-form-part" hidden>
     <h3 data-i18n="comment.form_heading">{{ "comment.form_heading" | t }}</h3>
