@@ -3,11 +3,11 @@ layout: page
 title: What my reviews at Wayfair say
 lead: A summary of four years of performance reviews at Wayfair (2021–2025) – the praise and the growth areas.
 permalink: /challenges/wie-kann-man-an-vielen-schulen-wirken/feedback/
-linked: [/challenges/wie-kann-man-an-vielen-schulen-wirken/, /team/falko-richter/]
+linked: [/challenges/wie-kann-man-an-vielen-schulen-wirken/, /challenges/wie-kann-man-an-vielen-schulen-wirken/reference-letter/, /team/falko-richter/]
 uuid: 6062162d-633d-43fa-a603-250c274de85e
 ---
 
-I joined Wayfair in Berlin in 2021 as a mobile engineer in payments: building the frontend payments SDK for Android and iOS that brought PayPal, Klarna and Afterpay into the Wayfair apps. I learned a lot at Wayfair and grew a lot – these reviews are part of how. This page summarises what my managers and peers wrote, in my own words and with a few short quotes. Names, internal details and numbers stay out. Back to the [Dayjob section]({{ '/challenges/wie-kann-man-an-vielen-schulen-wirken/' | relative_url }}).
+I joined Wayfair in Berlin in 2021 as a mobile engineer in payments: building the frontend payments SDK for Android and iOS that brought PayPal, Klarna and Afterpay into the Wayfair apps. I learned a lot at Wayfair and grew a lot – these reviews are part of how. This page summarises what my managers and peers wrote, in my own words and with a few short quotes. Names, internal details and numbers stay out. Back to the [Dayjob section]({{ '/challenges/wie-kann-man-an-vielen-schulen-wirken/' | relative_url }}). The full [📄 reference letter]({{ '/challenges/wie-kann-man-an-vielen-schulen-wirken/reference-letter/' | relative_url }}) is online, too.
 
 **Overall:** every cycle ended with "consistently met our high expectations" ("You consistently added value to your team and Wayfair as a whole") – in winter 2023 with "frequently above our high expectations" for both *We Win Together* and *We Are Always Improving*. The 2025 cycle: "Achieves".
 
