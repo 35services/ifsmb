@@ -7,6 +7,7 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.0.0/).
 ## [Unreleased]
 
 ### Hinzugefügt
+- **Links in Slogans:** In `_data/slogans.yml` wird `[Text](https://…)` zum Link – auf der Startseite, in der Vorschau und der Liste des Slogan-Editors in Textfarbe und unterstrichen (nicht blau). Nur `http(s)://` und Pfade ab `/`, alles andere bleibt Text. Das Format steht in `assets/js/slogan-format.js` und als Liquid-Filter `slogan_line` (`_plugins/slogan_format.rb`); `_scripts/test_slogan_format.js` (Workflow „Prüfen“) prüft beide gegeneinander.
 - Öffentliche Kommentare: Im Formular von „💬 Frage oder Kommentar?“ lässt sich die Veröffentlichung erlauben. Nur dann speichert `_server/comment/comment.php` Name, Text und Datum (nie die E-Mail-Adresse) als `data/comments/<seiten-uuid>/<id>.json`; die Mail enthält signierte Links zum Freigeben und Löschen (Bestätigungsseite mit Knopf, damit Mail-Scanner nichts freigeben). Freigegebene stehen als „💬 n Kommentare“ oben auf der Seite (`_includes/comment-count.html`) und als Liste oben im Fenster – fest beim Bauen eingetragen (`_plugins/comments.rb`, `?action=export`), beim Öffnen des Fensters aktualisiert (`?action=comments`). `pages.yml` baut dafür viermal am Tag neu. Nicht freigegebene werden nach 60 Tagen gelöscht. Tests: 15 neue Fälle in `test_endpoint.php`, ein E2E-Test vom Absenden über die Freigabe bis zur Liste. Beschrieben in `COMMENTS.md` und im Impressum (`#kommentare`).
 
 ### Geändert

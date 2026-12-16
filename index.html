@@ -14,11 +14,7 @@ layout: default
     <h1 class="slogan" data-slogans="{{ site.data.slogans | map: 'text' | jsonify | escape }}">
       {%- for zeile in zeilen -%}
         {%- unless forloop.first %}<br>{% endunless -%}
-        {%- assign teile = zeile | split: '**' -%}
-        {%- for teil in teile -%}
-          {%- assign rest = forloop.index0 | modulo: 2 -%}
-          {%- if rest == 1 %}<span class="hl">{{ teil | escape }}</span>{% else %}{{ teil | escape }}{% endif -%}
-        {%- endfor -%}
+        {{- zeile | strip | slogan_line -}}
       {%- endfor -%}
     </h1>
     <p class="hero-text">
@@ -131,4 +127,5 @@ layout: default
   </div>
 </section>
 </main>
+<script src="{{ '/assets/js/slogan-format.js' | relative_url }}" defer></script>
 <script src="{{ '/assets/js/slogan.js' | relative_url }}" defer></script>

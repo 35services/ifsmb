@@ -2,7 +2,7 @@
   Slogan editor (_includes/slogan-editor.html): live preview of a proposed homepage slogan and
   "copy and open on GitHub" – the current _data/slogans.yml (from /source/…) plus the new entry
   goes to the clipboard, GitHub's editor for the file opens in a new tab. Format as in _data/slogans.yml:
-  one line per line, **bold** = highlighted.
+  one line per line, **bold** = highlighted, [text](url) = link (assets/js/slogan-format.js).
 */
 (function () {
   var box = document.getElementById('slogan-vorschlagen');
@@ -22,24 +22,18 @@
     return feld.value.split('\n').map(function (z) { return z.trim(); }).filter(Boolean);
   }
 
-  // One line -> DOM nodes, **bold** parts as span.hl
+  // One line -> DOM nodes: **bold** as span.hl, [text](url) as link (assets/js/slogan-format.js)
   function zeileRendern(ziel, zeile) {
-    zeile.split('**').forEach(function (teil, i) {
-      if (!teil) return;
-      if (i % 2 === 1) {
-        var s = document.createElement('span');
-        s.className = 'hl';
-        s.textContent = teil;
-        ziel.appendChild(s);
-      } else ziel.appendChild(document.createTextNode(teil));
-    });
+    if (window.SloganFormat) window.SloganFormat.append(ziel, zeile);
+    else ziel.appendChild(document.createTextNode(zeile));
   }
+  function sichtbar(zeile) { return window.SloganFormat ? window.SloganFormat.plain(zeile) : zeile.replace(/\*\*/g, ''); }
 
   function pruefen(z) {
     var probleme = [];
     if (z.some(function (l) { return (l.split('**').length - 1) % 2 === 1; })) probleme.push('Ein ** ist nicht geschlossen – Hervorhebungen brauchen ** davor und dahinter.');
     if (z.length > 3) probleme.push('Mehr als drei Zeilen werden auf der Startseite sehr hoch.');
-    if (z.some(function (l) { return l.replace(/\*\*/g, '').length > MAX_ZEILE; })) probleme.push('Eine Zeile ist länger als ' + MAX_ZEILE + ' Zeichen und bricht auf dem Handy um.');
+    if (z.some(function (l) { return sichtbar(l).length > MAX_ZEILE; })) probleme.push('Eine Zeile ist länger als ' + MAX_ZEILE + ' Zeichen und bricht auf dem Handy um.');
     if (z.length && !/\*\*/.test(z.join(''))) probleme.push('Tipp: Mit **…** wird ein Teil gelb hervorgehoben.');
     return probleme;
   }

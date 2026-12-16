@@ -3,6 +3,7 @@
   Live preview in the hero style; "copy and open on GitHub" puts the whole _data/slogans.yml
   (loaded from /source/_data/slogans.yml, see _plugins/source_files.rb) plus the new entry
   on the clipboard and opens GitHub's editor for the file. Without JS only the GitHub link remains.
+  Lines are formatted by assets/js/slogan-format.js (preview) and the slogan_line filter (list): **bold**, [text](url).
 {%- endcomment -%}
 {%- assign kontakt = site.data.press -%}
 <div class="slogan-editor card" id="slogan-vorschlagen" data-pagefind-ignore
@@ -10,7 +11,7 @@
      data-datei="_data/slogans.yml">
   <h3>Dein Slogan</h3>
   <div class="form-feld">
-    <label for="slogan-text">Text – jede Zeile wird eine Zeile, <strong>**fett**</strong> wird gelb</label>
+    <label for="slogan-text">Text – jede Zeile wird eine Zeile, <strong>**fett**</strong> wird gelb, <code>[Text](https://…)</code> wird ein Link</label>
     <textarea id="slogan-text" rows="3" spellcheck="true" placeholder="Chaos Theorie.&#10;**Praktisch gestalten.**"></textarea>
   </div>
   <p class="slogan-editor-werkzeug">
@@ -32,10 +33,11 @@
     <summary>Alle {{ site.data.slogans | size }} bisherigen Slogans</summary>
     <ul>
       {%- for s in site.data.slogans %}
-      <li>{% assign zeilen = s.text | strip | newline_to_br | split: '<br />' %}{% for zeile in zeilen %}{% unless forloop.first %} / {% endunless %}{% assign teile = zeile | strip | split: '**' %}{% for teil in teile %}{% assign rest = forloop.index0 | modulo: 2 %}{% if rest == 1 %}<mark class="hl">{{ teil | escape }}</mark>{% else %}{{ teil | escape }}{% endif %}{% endfor %}{% endfor %}</li>
+      <li>{% assign zeilen = s.text | strip | newline_to_br | split: '<br />' %}{% for zeile in zeilen %}{% unless forloop.first %} / {% endunless %}{{ zeile | strip | slogan_line: "mark" }}{% endfor %}</li>
       {%- endfor %}
     </ul>
   </details>
 </div>
 <script type="application/json" id="slogan-beispiele">{{ site.data.slogans | map: 'text' | jsonify }}</script>
+<script src="{{ '/assets/js/slogan-format.js' | relative_url }}" defer></script>
 <script src="{{ '/assets/js/slogan-editor.js' | relative_url }}" defer></script>
