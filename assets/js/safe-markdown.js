@@ -1,6 +1,6 @@
 // assets/js/safe-markdown.js
 // Minimal, safe Markdown renderer (0 dependencies).
-// Escapes raw HTML to prevent XSS, resolves decrypted attachment blobs, and renders {: .gallery} blocks and tables.
+// Escapes raw HTML to prevent XSS, resolves decrypted attachment blobs, and renders {: .gallery} blocks, tables and task lists.
 (function (root, factory) {
   if (typeof module !== "undefined" && module.exports) module.exports = factory();
   else root.SafeMarkdown = factory();
@@ -152,7 +152,7 @@
   function render(md, attachments) {
     attachments = attachments || {};
     var lines = (md || "").replace(/\r\n/g, "\n").split("\n");
-    var html = [], inCode = false, codeBuf = [], listType = null;
+    var html = [], inCode = false, codeBuf = [], listType = null, ulIndex = -1;
 
     function closeList() {
       if (listType === "ul") html.push("</ul>");
@@ -260,8 +260,17 @@
           closeList();
           html.push("<ul>");
           listType = "ul";
+          ulIndex = html.length - 1;
         }
-        html.push("<li>" + renderInline(ulMatch[1], attachments) + "</li>");
+        // Task list item "- [ ] …" / "- [x] …": disabled checkbox, same markup as kramdown (GFM) on normal pages
+        var task = ulMatch[1].match(/^\[([ xX])\]\s+(.*)$/);
+        if (task) {
+          html[ulIndex] = '<ul class="task-list">';
+          html.push('<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled="disabled"' +
+            (task[1] === " " ? "" : ' checked="checked"') + " />" + renderInline(task[2], attachments) + "</li>");
+        } else {
+          html.push("<li>" + renderInline(ulMatch[1], attachments) + "</li>");
+        }
         continue;
       }
 

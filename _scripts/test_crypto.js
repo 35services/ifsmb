@@ -244,3 +244,11 @@ test("SafeMarkdown: heading anchors {#id} and jump links stay in the tab", () =>
   assert.match(html, /<a href="\/news\/" target="_blank" rel="noopener">Seite<\/a>/);
   assert.doesNotMatch(html, /id="a/);
 });
+
+test("SafeMarkdown: task lists \"- [ ]\" / \"- [x]\" as disabled checkboxes like kramdown", () => {
+  const html = SafeMarkdown.render("- [ ] offen\n- [x] **erledigt**\n- normal\n\n- ohne Haken\n");
+  assert.match(html, /<ul class="task-list">\n<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled="disabled" \/>offen<\/li>/);
+  assert.match(html, /<input type="checkbox" class="task-list-item-checkbox" disabled="disabled" checked="checked" \/><strong>erledigt<\/strong><\/li>/);
+  assert.match(html, /<li>normal<\/li>\n<\/ul>\n<ul>\n<li>ohne Haken<\/li>/);
+  assert.doesNotMatch(SafeMarkdown.render("- [<b>] x\n"), /checkbox/);
+});
