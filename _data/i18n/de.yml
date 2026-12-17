@@ -73,6 +73,15 @@ pages:
     lead: Was gerade im Institut passiert.
     empty: Noch keine Neuigkeiten.
     personal_link: → Persönliche Blogs aus dem Team ({n})
+    topics_title: "Worüber wir am meisten schreiben"
+    topics_lead: "Projekte und Geräte mit den meisten Beiträgen – ein Klick führt zu allen Neuigkeiten dazu."
+    tools_title: "🧰 Werkzeuge zum Ausprobieren"
+    tools_lead: "Kleine Werkzeuge, die direkt hier im Browser laufen."
+    all_title: "📰 Alle Neuigkeiten"
+    platform_title: "🖥️ Neues von der Website"
+    platform_lead: "Neue Funktionen und Änderungen an dieser Website selbst."
+    kind_project: "Projekt"
+    kind_device: "Gerät"
   personal_news:
     title: Persönliche Blogs
     lead: Private Makespace-Updates aus dem Team – was wir zu Hause und nebenbei bauen.
@@ -824,3 +833,6 @@ crypto:
   share_link_label: "Zugangslink (enthält das Passwort)"
   opened_by_link: "🔗 Mit einem Zugangslink geöffnet. Das Passwort ist jetzt auf diesem Gerät gemerkt – „Wieder sperren“ vergisst es."
   link_wrong: "Das Passwort im Zugangslink passt nicht (mehr). Bitte gib es selbst ein."
+carousel:
+  prev: "Zurück"
+  next: "Weiter"
