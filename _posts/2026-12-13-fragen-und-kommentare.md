@@ -7,6 +7,8 @@ linked: [/impressum/, /angebot/, /maschinenlesbar/, /projects/mini-250gr-nurflug
 uuid: 2a8d65c3-abef-4ad8-90b4-17c54712280a
 ---
 
+**UPDATE 17.12.2026: Freigeben können jetzt mehrere, Kommentare erscheinen sofort, und das Skript auf dem Webspace spielt sich selbst ein.** Statt per Hand mit FTP lädt jetzt GitHub den Endpunkt hoch und prüft danach, ob alles passt. [Mehr zum Update ↓](#update-2026-12-17)
+
 Auf ifsmb.de steht inzwischen eine ganze Menge: AGs, Projekte, Termine, Geräte, Herausforderungen. Und immer wieder fehlt etwas, stimmt nicht mehr oder wirft eine Frage auf – „Gibt es die AG auch bei uns?“, „Der Termin ist doch eine Woche später?“, „Wie habt ihr das gelöst?“. Bisher musste man dafür eine E-Mail-Adresse suchen oder sich bei GitHub auskennen. Das geht jetzt einfacher.
 
 ### Unten auf jeder Seite: 💬 Frage oder Kommentar?
@@ -59,3 +61,23 @@ Wer wissen will, wie das genau funktioniert – hier die Kurzfassung. Die ausfü
 - **Ohne JavaScript** führt der Knopf direkt zum GitHub-Issue; das Formular erscheint nur, wenn der Browser die Aufgabe auch lösen kann.
 
 Der ganze Code ist offen. Wer das für die eigene Website übernehmen will: [COMMENTS.md](https://github.com/falkorichter/ifsmb.de/blob/main/COMMENTS.md) und die [Anleitung zum Einrichten](https://github.com/falkorichter/ifsmb.de/blob/main/_server/comment/README.md) erklären alles. Und wenn etwas nicht klappt – ihr wisst ja jetzt, wo der Knopf ist. 💬
+
+## Update 17.12.2026: Mehr Freigebende, Kommentare sofort, automatisches Einspielen {#update-2026-12-17}
+
+**Was sich für euch ändert:**
+
+- **Freigegebene Kommentare erscheinen sofort.** Bisher wurden sie beim Neubau der Website eingesammelt, viermal am Tag. Jetzt fragt die Seite beim Aufruf direkt beim Skript nach – ein Klick auf „Freigeben“ in der Mail, und der Kommentar steht da. Ohne JavaScript gibt es Zahl und Liste deshalb nicht mehr (der Knopf führt dann weiter zu GitHub). Im [Datenschutz]({{ '/impressum/#kommentare' | relative_url }}) steht, dass dabei die Kennung der Seite an unseren Webspace geht.
+- **Mehrere Leute können freigeben.** Die Mail mit den Links zum Freigeben und Löschen geht jetzt an alle, die in der Konfiguration stehen – lehnt ein Postfach ab, bekommen die anderen sie trotzdem.
+
+**Wie das Skript auf den Webspace kommt (DevOps):**
+
+Das PHP-Skript läuft nicht bei GitHub, sondern auf einem gewöhnlichen Webspace, der nur FTP kann. Bisher hieß das: Datei umbenennen, Cyberduck öffnen, hochladen, hoffen. Dabei kann eine Datei fehlen, halb ankommen oder veraltet sein – und niemand merkt es. Jetzt ist das ein Ablauf mit vier Schritten:
+
+1. **Jede Datei hat eine Prüfsumme.** Die Website kennt für jede Datei des Skripts den SHA-256-Hash aus dem Repository; das Skript auf dem Webspace nennt auf Nachfrage (`?action=version`) die Hashes der Dateien, die dort *wirklich* liegen – plus eine Liste von Problemen in seiner Konfiguration, nur mit Namen, nie mit Werten. Passt etwas nicht, warnt die Website in der Konsole und das Deployment der Website im Protokoll.
+2. **Die Schnittstelle hat eine Version.** Alles, was die Website vom Skript erwartet, steht in einer Beschreibung ([`api.yml`](https://github.com/falkorichter/ifsmb.de/blob/main/_server/comment/api.yml), Version 2.0.0 nach [Semantic Versioning](https://semver.org/lang/de/)) mit eigenem [Changelog](https://github.com/falkorichter/ifsmb.de/blob/main/_server/comment/CHANGELOG.md). Ein Test vergleicht jede Änderung mit dem Stand auf `main`: Fällt etwas weg oder wird strenger, muss die Hauptversion steigen – und jede Antwort des laufenden Skripts wird gegen ihr Schema geprüft.
+3. **GitHub spielt es ein.** Wird eine Änderung am Skript in `main` übernommen, startet eine [GitHub Action](https://github.com/falkorichter/ifsmb.de/blob/main/.github/workflows/comment-deploy.yml): Sie vergleicht die Prüfsummen, lädt **nur die geänderten Dateien** per FTP mit TLS hoch und fasst die Konfiguration und die gespeicherten Kommentare nie an. Jede Datei kommt erst unter einem Zwischennamen in einen gesperrten Ordner und wird dann an ihren Platz umbenannt – ein halb hochgeladenes Skript beantwortet also nie eine Anfrage. Zugangsdaten liegen nur als verschlüsselte Secrets bei GitHub, nicht im Code und nicht im Protokoll. Von Hand lässt sich das als Probelauf starten, der nur nachsieht und nichts ändert.
+4. **Danach wird geprüft.** Zum Schluss fragt die Action den Webspace nach seinen Prüfsummen. Stimmt eine nicht oder meldet die Konfiguration ein Problem, wird der Lauf rot – und es fällt auf, bevor jemand vergeblich einen Kommentar schreibt.
+
+**Was beim ersten echten Lauf schiefging – und warum das gut ist:** Er brach mit „The certificate issuer is unknown“ ab. Der FTP-Server schickt nur sein eigenes Zertifikat, nicht die Zwischenzertifikate von Let's Encrypt. Browser holen die fehlenden selbst nach (die Adresse steht im Zertifikat), das FTP-Programm `lftp` nicht. Die bequeme Lösung wäre gewesen, die Prüfung abzuschalten – dann könnte sich aber jemand dazwischenschalten und Passwort und Skript abfangen. Stattdessen holt das [Hochlade-Skript](https://github.com/falkorichter/ifsmb.de/blob/main/_scripts/deploy_comment_endpoint.sh) die Zwischenzertifikate jetzt genauso nach wie ein Browser, prüft sie mit `openssl` gegen die Stammzertifikate und den Servernamen und gibt sie erst dann an `lftp` weiter. Außerdem meldete der Lauf, dass ein Ordner auf dem Webspace nicht beschreibbar ist – genau so ein Fehler, der vorher unbemerkt geblieben wäre.
+
+Wie man das einrichtet, prüft und von Hand startet, steht in [COMMENTS.md, Abschnitt „Version prüfen und hochladen“](https://github.com/falkorichter/ifsmb.de/blob/main/COMMENTS.md#version).
