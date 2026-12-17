@@ -2096,10 +2096,21 @@ var NeuFormular = (function () {
       var f = direct.existingFiles()[i]; if (!f || f.used) return;
       direct.insertBlock(f.kind === "photo" && /^!\[/.test(f.line) ? f.line + "\n{: .gallery}" : f.line);
     },
+    // short help under "📎 Fotos und Dateien": which gallery classes exist (_plugins/galerie.rb) and the rules
+    galleryHelp: function () {
+      var opt = function (cls, key, fb) { return "<li><code>" + esc(cls) + "</code> – " + esc(t(key, null, fb)) + "</li>"; };
+      return '<details class="media-help small"><summary>' + esc(t("form.gallery_help", null, "Galerie-Optionen")) + "</summary><ul>"
+        + opt("{: .gallery}", "form.gallery_help_default", "Raster mit Bildunterschrift (Alt-Text); ein einzelnes Bild wird groß")
+        + opt("{: .gallery .gallery-small}", "form.gallery_help_small", "kleine Vorschaubilder ohne Unterschrift – ein Klick öffnet das Foto groß")
+        + opt("{: .gallery .gallery-single}", "form.gallery_help_single", "jedes Bild in voller Breite, untereinander")
+        + "</ul><p>" + esc(t("form.gallery_help_rules", null, "Bilder ohne Leerzeile untereinander, die Zeile mit {: …} direkt darunter; eine Leerzeile beginnt eine neue Galerie. Jedes Bild braucht einen Alt-Text.")) + "</p></details>";
+    },
     showFiles: function () {
       var files = (aktiv && aktiv.files) || [], existing = direct.existingFiles();
       if (!files.length && !existing.length) { filesEl.innerHTML = ""; return; }
-      filesEl.innerHTML = '<p class="media-title"><strong>📎 ' + esc(existing.some(function (f) { return f.kind === "photo"; }) ? t("form.files_photos_title", null, "Fotos und Dateien") : t("form.files_title", null, "Dateien")) + "</strong></p><ul class=\"media-files\">"
+      var hasPhotos = existing.some(function (f) { return f.kind === "photo"; });
+      filesEl.innerHTML = '<p class="media-title"><strong>📎 ' + esc(hasPhotos ? t("form.files_photos_title", null, "Fotos und Dateien") : t("form.files_title", null, "Dateien")) + "</strong></p>"
+        + (hasPhotos ? direct.galleryHelp() : "") + "<ul class=\"media-files\">"
         + existing.map(function (f, i) {
           var label = f.used ? '<span class="muted small">' + esc(t("form.file_existing", null, "schon auf der Seite")) + "</span>"
             : '<strong class="small">' + esc(f.own ? t("form.file_will_delete", null, "🗑️ wird mit dem Pull Request gelöscht") : t("form.file_unlinked", null, "nicht mehr eingebunden (Datei bleibt, sie liegt nicht im Ordner dieser Seite)")) + "</strong>";
