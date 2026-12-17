@@ -24,6 +24,8 @@ beide Richtungen (ein Eintrag auf einer der beiden Seiten reicht).
 Frühere deutsche Adressen (`/projekte/…`, `/kalender/…`, `/herausforderungen/…`, `/ausstattung/…`,
 `/partner/…`, `/presse/…`, `/news/persoenlich/`, `/suche/`, `/netzwerk/`, `/karte/`, `/stichworte/`) leitet `_plugins/alte_adressen.rb` automatisch weiter.
 
+**Werkzeuge** sind normale Seiten (z. B. `/ornament-macher/`) mit `tool: true` und optional `tool_icon: "🎄"` im Front Matter – `/news/` listet sie unter „🧰 Werkzeuge zum Ausprobieren“ (Text aus `lead`, Zahl der Beiträge mit der Seite in `linked`).
+
 ## Wie sie zusammenhängen
 
 Jede Ressource zeigt mit ihren Feldern auf andere. Die Pfeile gelten immer auch rückwärts:

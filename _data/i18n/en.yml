@@ -70,6 +70,15 @@ pages:
     lead: What’s happening at the institute right now.
     empty: No news yet.
     personal_link: → Personal blogs from the team ({n})
+    topics_title: "What we write about most"
+    topics_lead: "Projects and devices with the most posts – click through to all their news."
+    tools_title: "🧰 Tools to try"
+    tools_lead: "Small tools that run right here in your browser."
+    all_title: "📰 All news"
+    platform_title: "🖥️ News about the website"
+    platform_lead: "New features and changes to this website itself."
+    kind_project: "Project"
+    kind_device: "Device"
   personal_news:
     title: Personal blogs
     lead: Private Makespace updates from the team – what we build at home and on the side.
@@ -815,3 +824,6 @@ crypto:
   share_link_label: "Access link (contains the password)"
   opened_by_link: "🔗 Opened with an access link. The password is now remembered on this device – “Lock again” forgets it."
   link_wrong: "The password in the access link doesn't match (any more). Please enter it yourself."
+carousel:
+  prev: "Previous"
+  next: "Next"
