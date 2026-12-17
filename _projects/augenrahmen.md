@@ -18,6 +18,7 @@ linked:
   - /projects/nonplanarer-druck/#impasto
 image: /assets/images/projekte/augenrahmen/01.jpg
 uuid: 52931a75-f8b0-44ae-8fc8-e1542f29e662
+theme: augenrahmen
 ---
 
 Unter **[augenrahmen.de](https://augenrahmen.de/)** entwirft und fertigt Alexander Brillenfassungen – nicht als Massenware, sondern als Einzelstück. Jeder Rahmen wird auf Abruf gedruckt, in Berlin, und lässt sich in Größe, Farbe und Muster an die Person anpassen, die ihn trägt.

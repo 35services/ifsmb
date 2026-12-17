@@ -15,6 +15,7 @@ linked:
   - /projects/monocell/
 image: /assets/images/projekte/drucker-kleinanzeigen-alexander/01.jpg
 uuid: 7e2e4f16-4f66-42a2-96d5-3504be25357e
+theme: augenrahmen
 ---
 
 Ein **IBM Proprinter** ist kein Drucker, den man wegwirft. 24 Nadeln, ein robustes Stahlgestell, eine rauchgraue Abdeckung, die man hochklappen kann, um zu sehen, was im Inneren passiert – und ein Handbuch, das noch erklärt, wie man das Ding wartet.

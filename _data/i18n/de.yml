@@ -579,6 +579,11 @@ form:
   new_files: Neue Dateien
   files_title: Dateien
   files_photos_title: Fotos und Dateien
+  gallery_help: "Galerie-Optionen"
+  gallery_help_default: "Raster mit Bildunterschrift (Alt-Text); ein einzelnes Bild wird groß"
+  gallery_help_small: "kleine Vorschaubilder ohne Unterschrift – ein Klick öffnet das Foto groß"
+  gallery_help_single: "jedes Bild in voller Breite, untereinander"
+  gallery_help_rules: "Bilder ohne Leerzeile untereinander, die Zeile mit {: …} direkt darunter; eine Leerzeile beginnt eine neue Galerie. Jedes Bild braucht einen Alt-Text."
   file_existing: schon auf der Seite
   file_will_delete: "🗑️ wird mit dem Pull Request gelöscht"
   file_unlinked: "nicht mehr eingebunden (Datei bleibt, sie liegt nicht im Ordner dieser Seite)"

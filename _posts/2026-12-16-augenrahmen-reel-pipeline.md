@@ -11,6 +11,7 @@ links:
     category: link
 social_media_preview_image: /assets/images/news/augenrahmen-reel-pipeline/00-social.jpg
 uuid: d2b55124-a929-4180-bc09-e8ff59aa1576
+theme: augenrahmen
 ---
 
 Für [augenrahmen]({{ '/projects/augenrahmen/' | relative_url }}) entstehen kurze vertikale Videos für Instagram. Das jüngste ist „Drei Maulwürfe – Cheers!“: 35 Sekunden, drei gehäkelte Maulwürfe, ein schiefgehendes Prost und am Ende passende Brillen von [augenrahmen.de](https://augenrahmen.de/).
