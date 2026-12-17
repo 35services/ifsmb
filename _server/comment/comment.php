@@ -5,11 +5,14 @@
  * Setup and testing: README.md next to this file; checking mail on the webspace: mailtest.php. Settings (recipient, allowed origins, secret): config.php
  * (copy of config.example.php, never committed).
  *
+ * HTTP API: api.yml next to this file (machine-readable, checked by _scripts/check_comment_api.rb), history in CHANGELOG.md.
  * Protocol (both requests cross-origin from the static site, answered with CORS headers for allowed origins only):
  *   GET  comment.php?action=challenge  → {"challenge": "<payload>.<hmac>", "difficulty": n}
- *   GET  comment.php?action=comments&uuid=<page uuid> → {"ok": true, "comments": [...]} (approved ones of a page)
- *   GET  comment.php?action=export     → {"ok": true, "pages": {"<uuid>": [...]}} (all approved; for the site build,
- *                                        no Origin needed – the comments are public anyway)
+ *   GET  comment.php?action=comments&uuid=<page uuid> → {"ok": true, "comments": [...], "version": "…"} (approved ones
+ *                                        of a page; comment.js asks on every page view for the count and the list)
+ *   GET  comment.php?action=version    → {"ok": true, "version": "<12 hex>"} (no Origin needed): hash of this file, so the
+ *                                        site (_plugins/comment_version.rb) and _scripts/check_comment_backend.rb can tell
+ *                                        whether the uploaded script is the one from the repository
  *   GET/POST comment.php?action=moderate&page=…&id=…&do=approve|delete&sig=… → small HTML page (link from the mail;
  *                                        GET only shows a button, POST changes something – mail scanners open links)
  *   POST comment.php (form-urlencoded) → {"ok": true} or {"ok": false, "error": "<code>"}
@@ -23,16 +26,19 @@
  *
  * Public comments: only with the visitor's consent (field publish=1) a comment is stored as
  * data_dir/comments/<page uuid>/<id>.json (name, message, date – never the e-mail address), status "pending".
- * The mail carries signed links to approve or delete it; approved ones are listed by action=comments/export.
+ * The mail carries signed links to approve or delete it; approved ones are listed by action=comments.
  */
 declare(strict_types=1);
+
+// Version of the HTTP API described in api.yml next to this file (semantic versioning; history in CHANGELOG.md there)
+const COMMENT_API_VERSION = '2.0.0';
 
 // mailtest.php only needs the functions (smtp_send …): they are declared when the file is compiled, so stop here
 if (defined('COMMENT_ENDPOINT_FUNCTIONS_ONLY')) { return; }
 
 $config = require __DIR__ . '/config.php';
 $config += [
-    'to' => '',
+    'to' => '',              // one address, several separated by commas, or a list (see recipients())
     'from' => '',
     'subject_prefix' => 'Kommentar: ',
     'allowed_origins' => [],
@@ -51,10 +57,26 @@ $config += [
     'pending_days' => 60,    // unapproved comments are deleted after this many days            // ['host' => 'smtp.example.org', 'port' => 587, 'secure' => 'tls', 'user' => '…', 'pass' => '…', 'timeout' => 15]
 ];
 
-// Sends one mail over SMTP (secure: "tls" = STARTTLS, "ssl" = implicit TLS, "" = plain, only for tests)
-// → '' on success, otherwise a short reason (server reply without addresses)
-function smtp_send(array $smtp, string $from, string $to, string $data): string
+// `to` in config.php: one address, several separated by commas, or a list → the valid addresses, each once
+function recipients($to): array
 {
+    $out = [];
+    foreach (is_array($to) ? $to : explode(',', (string) $to) as $address) {
+        $address = trim((string) $address);
+        if ($address === '' || filter_var($address, FILTER_VALIDATE_EMAIL) === false) { continue; }
+        if (!in_array(strtolower($address), array_map('strtolower', $out), true)) { $out[] = $address; }
+    }
+    return $out;
+}
+
+// Sends one mail over SMTP (secure: "tls" = STARTTLS, "ssl" = implicit TLS, "" = plain, only for tests)
+// to one or more recipients (see recipients()): one RCPT TO each; it is sent if at least one is accepted,
+// $rejected counts the others. → '' on success, otherwise a short reason (server reply without addresses)
+function smtp_send(array $smtp, string $from, $to, string $data, ?int &$rejected = null): string
+{
+    $rejected = 0;
+    $to = recipients($to);
+    if (!$to) { return 'no valid recipient'; }
     $smtp += ['host' => '', 'port' => 587, 'secure' => 'tls', 'user' => '', 'pass' => '', 'timeout' => 15, 'helo' => ''];
     if ($smtp['host'] === '') { return 'smtp host missing'; }
     $remote = ($smtp['secure'] === 'ssl' ? 'ssl://' : 'tcp://') . $smtp['host'] . ':' . (int) $smtp['port'];
@@ -88,7 +110,14 @@ function smtp_send(array $smtp, string $from, string $to, string $data): string
         $err = $cmd('AUTH PLAIN ' . base64_encode("\0" . $smtp['user'] . "\0" . $smtp['pass']), [235], 'AUTH');
     }
     if ($err === '') { $err = $cmd("MAIL FROM:<$from>", [250], 'MAIL FROM'); }
-    if ($err === '') { $err = $cmd("RCPT TO:<$to>", [250, 251], 'RCPT TO'); }
+    if ($err === '') {
+        $first = '';
+        foreach ($to as $rcpt) {
+            $e = $cmd("RCPT TO:<$rcpt>", [250, 251], 'RCPT TO');
+            if ($e !== '') { $rejected++; $first = $first ?: $e; }
+        }
+        if ($rejected === count($to)) { $err = $first; }
+    }
     if ($err === '') { $err = $cmd('DATA', [354], 'DATA'); }
     if ($err === '') {
         // CRLF line endings, dot-stuffing (RFC 5321 4.5.2)
@@ -198,6 +227,44 @@ function approved_comments(array $config, string $only = ''): array
     return $pages;
 }
 
+// Version = first 12 hex digits of SHA-256 over this file (line endings normalised, so an FTP upload in text mode
+// gives the same value). The same formula is in _plugins/comment_version.rb and _scripts/check_comment_backend.rb.
+function endpoint_version(): string
+{
+    return substr(hash('sha256', str_replace("\r\n", "\n", (string) file_get_contents(__FILE__))), 0, 12);
+}
+
+// Hash (as in endpoint_version) of every file that belongs in the folder; null = missing.
+// index.php = this file, mailtest.php is optional (only for checking mail, may be deleted)
+function endpoint_files(array $config): array
+{
+    $hash = function (string $f) {
+        return is_file($f) ? substr(hash('sha256', str_replace("\r\n", "\n", (string) file_get_contents($f))), 0, 12) : null;
+    };
+    return [
+        basename(__FILE__) => $hash(__FILE__),
+        'mailtest.php' => $hash(__DIR__ . '/mailtest.php'),
+        'data/.htaccess' => $hash($config['data_dir'] . '/.htaccess'),
+    ];
+}
+
+// Settings in config.php that are missing or wrong – names only, never values
+function config_problems(array $config): array
+{
+    $p = [];
+    if (!recipients($config['to'])) { $p[] = 'to'; }
+    if (filter_var($config['from'], FILTER_VALIDATE_EMAIL) === false) { $p[] = 'from'; }
+    if (strlen((string) $config['secret']) < 32) { $p[] = 'secret'; }
+    if (!is_array($config['allowed_origins']) || !$config['allowed_origins']) { $p[] = 'allowed_origins'; }
+    if (!in_array($config['transport'], ['mail', 'smtp', 'log'], true)) { $p[] = 'transport'; }
+    if ($config['transport'] === 'smtp' && empty($config['smtp']['host'])) { $p[] = 'smtp'; }
+    foreach (['', '/used', '/rate', '/comments'] as $sub) {
+        $d = $config['data_dir'] . $sub;
+        if (is_dir($d) && !is_writable($d)) { $p[] = 'data_dir' . $sub . ' (not writable)'; }
+    }
+    return $p;
+}
+
 function moderation_sig(array $config, string $page, string $id, string $do): string
 {
     return b64url(hash_hmac('sha256', "moderate:$page:$id:$do", $config['secret'], true));
@@ -237,6 +304,14 @@ function moderation_page(int $status, string $title, string $html)
 
 $h = function (string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); };
 
+// --- what is on the webspace (public, no Origin needed; before the setup checks, so a broken config still answers):
+// version of this script, hashes of all files of the folder, and which settings in config.php are missing or wrong
+// (only the names, never values) – compared with the repository by _scripts/check_comment_backend.rb ---
+if ((string) ($_GET['action'] ?? '') === 'version') {
+    respond(200, ['ok' => true, 'api' => COMMENT_API_VERSION, 'version' => endpoint_version(), 'files' => endpoint_files($config),
+        'config_problems' => config_problems($config), 'php' => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION]);
+}
+
 if ($config['secret'] === '' || strlen($config['secret']) < 32) { fail('server', 500); }
 if (!is_dir($config['data_dir']) && !mkdir($config['data_dir'], 0700, true)) { fail('server', 500); }
 foreach (['used', 'rate'] as $sub) {
@@ -249,10 +324,6 @@ if (!is_file($config['data_dir'] . '/.htaccess')) { @file_put_contents($config['
 $now = time();
 $action = (string) ($_GET['action'] ?? '');
 
-// --- export of all approved comments (for the site build; public data, no Origin needed) ---
-if ($action === 'export' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
-    respond(200, ['ok' => true, 'generated' => date('c', $now), 'pages' => (object) approved_comments($config)]);
-}
 
 // --- moderation links from the mail: GET shows the comment and a button, POST changes it ---
 if ($action === 'moderate') {
@@ -274,7 +345,7 @@ if ($action === 'moderate') {
             $c['approved'] = date('c', $now);
             file_put_contents($file, json_encode($c, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT), LOCK_EX);
             moderation_page(200, 'Freigegeben ✓', $quote . '<p>Der Kommentar steht ab sofort im Fenster „Frage oder Kommentar?“ der Seite; '
-                . 'Zähler und Liste ohne Klick folgen mit dem nächsten Bauen der Website.</p><p><a href="'
+                . 'Zahl und Liste erscheinen beim nächsten Aufruf der Seite.</p><p><a href="'
                 . $h(moderation_url($config, $mp, $mid, 'delete')) . '">Doch wieder löschen …</a></p>');
         }
         unlink($file);
@@ -300,17 +371,20 @@ if ($method === 'OPTIONS') {
 }
 
 // --- housekeeping: forget used challenges and rate-limit entries once they no longer matter ---
-foreach (glob($config['data_dir'] . '/used/*') ?: [] as $f) {
-    if (@filemtime($f) < $now - $config['max_age']) { @unlink($f); }
-}
-foreach (glob($config['data_dir'] . '/rate/*') ?: [] as $f) {
-    if (@filemtime($f) < $now - 3600) { @unlink($f); }
-}
-// unapproved comments are not kept forever
-foreach (glob($config['data_dir'] . '/comments/*/*.json') ?: [] as $f) {
-    if (@filemtime($f) < $now - 86400 * (int) $config['pending_days']) {
-        $c = json_decode((string) @file_get_contents($f), true);
-        if (is_array($c) && ($c['status'] ?? '') !== 'approved') { @unlink($f); @rmdir(dirname($f)); }
+// (not for the comment list – it is asked for on every page view and should stay cheap)
+if ($action !== 'comments') {
+    foreach (glob($config['data_dir'] . '/used/*') ?: [] as $f) {
+        if (@filemtime($f) < $now - $config['max_age']) { @unlink($f); }
+    }
+    foreach (glob($config['data_dir'] . '/rate/*') ?: [] as $f) {
+        if (@filemtime($f) < $now - 3600) { @unlink($f); }
+    }
+    // unapproved comments are not kept forever
+    foreach (glob($config['data_dir'] . '/comments/*/*.json') ?: [] as $f) {
+        if (@filemtime($f) < $now - 86400 * (int) $config['pending_days']) {
+            $c = json_decode((string) @file_get_contents($f), true);
+            if (is_array($c) && ($c['status'] ?? '') !== 'approved') { @unlink($f); @rmdir(dirname($f)); }
+        }
     }
 }
 
@@ -319,7 +393,7 @@ if ($method === 'GET') {
     if ($action === 'comments') {
         $u = (string) ($_GET['uuid'] ?? '');
         if (!preg_match(UUID_RE, $u)) { fail('invalid'); }
-        respond(200, ['ok' => true, 'comments' => approved_comments($config, $u)[$u] ?? []]);
+        respond(200, ['ok' => true, 'comments' => approved_comments($config, $u)[$u] ?? [], 'version' => endpoint_version()]);
     }
     if ($action !== 'challenge') { fail('invalid'); }
     $payload = b64url(json_encode(['t' => $now, 'r' => bin2hex(random_bytes(12)), 'd' => (int) $config['difficulty']]));
@@ -403,6 +477,9 @@ if ($publish) {
 } else {
     $body = "Darf veröffentlicht werden: nein\n\n" . $body;
 }
+$to_list = recipients($config['to']);
+if (!$to_list) { log_error($config, 'no valid recipient in config "to"'); fail('server', 500); }
+$to_header = implode(', ', array_map('header_value', $to_list));
 $headers = [
     'MIME-Version: 1.0',
     'Content-Type: text/plain; charset=UTF-8',
@@ -415,14 +492,15 @@ $encoded_subject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
 if ($config['transport'] === 'smtp') {
     $data = 'Date: ' . date('r') . "\r\n"
         . 'Message-ID: <' . bin2hex(random_bytes(12)) . '@' . (substr(strrchr($config['from'], '@'), 1) ?: 'localhost') . ">\r\n"
-        . 'To: ' . header_value($config['to']) . "\r\n"
+        . 'To: ' . $to_header . "\r\n"
         . "Subject: $encoded_subject\r\n" . implode("\r\n", $headers) . "\r\n\r\n" . $body;
-    $err = smtp_send((array) $config['smtp'], $config['from'], $config['to'], $data);
+    $err = smtp_send((array) $config['smtp'], $config['from'], $to_list, $data, $rejected);
     if ($err !== '') { log_error($config, 'smtp: ' . $err); fail('mail', 500); }
+    if ($rejected) { log_error($config, "smtp: $rejected of " . count($to_list) . ' recipients rejected (RCPT TO)'); }
     $sent = true;
 } elseif ($config['transport'] === 'log') {
     $sent = file_put_contents($config['data_dir'] . '/mail.log',
-        '=== ' . date('c') . "\nTo: " . $config['to'] . "\nSubject: $subject\n" . implode("\n", $headers) . "\n\n" . $body . "\n",
+        '=== ' . date('c') . "\nTo: " . $to_header . "\nSubject: $subject\n" . implode("\n", $headers) . "\n\n" . $body . "\n",
         FILE_APPEND | LOCK_EX) !== false;
 } else {
     // with envelope sender first (if configured and a valid address), then once without
@@ -430,12 +508,12 @@ if ($config['transport'] === 'smtp') {
     $sent = false;
     if ($config['envelope_from'] && $from_ok) {
         error_clear_last();
-        $sent = @mail($config['to'], $encoded_subject, $body, implode("\r\n", $headers), '-f' . $config['from']);
+        $sent = @mail($to_header, $encoded_subject, $body, implode("\r\n", $headers), '-f' . $config['from']);
         if (!$sent) { log_error($config, 'mail() with -f failed'); }
     }
     if (!$sent) {
         error_clear_last();
-        $sent = @mail($config['to'], $encoded_subject, $body, implode("\r\n", $headers));
+        $sent = @mail($to_header, $encoded_subject, $body, implode("\r\n", $headers));
         if (!$sent) { log_error($config, 'mail() failed'); }
     }
     if (!$sent) { fail('mail', 500); }

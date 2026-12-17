@@ -219,6 +219,7 @@ while ($c = @stream_socket_accept($srv, 60)) {
         $u = strtoupper(substr($l, 0, 4));
         if ($u === 'EHLO') { $w('250-fake'); $w('250 AUTH PLAIN'); }
         elseif ($u === 'AUTH') { $w(trim(substr($l, 11)) === base64_encode("\0konto\0geheim") ? '235 ok' : '535 5.7.8 bad credentials for konto@example.org'); }
+        elseif ($u === 'RCPT' && strpos($l, 'abgelehnt@') !== false) { $w('550 5.1.1 no such user abgelehnt@example.org'); }
         elseif ($u === 'MAIL' || $u === 'RCPT') { $w('250 ok'); }
         elseif ($u === 'DATA') { $data = true; $w('354 go'); }
         elseif ($u === 'QUIT') { $w('221 bye'); break; }
@@ -237,9 +238,10 @@ register_shutdown_function(function () use ($smtp_proc) { if (is_resource($smtp_
 for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $smtp_port); $i++) { usleep(100000); }
 // writes the SMTP settings and restarts the server (OPcache would keep the old config.php for a while);
 // sendmail stays broken – SMTP must not need it
-$smtp_config = function (array $smtp) use ($dir, $broken) {
+$smtp_config = function (array $smtp, $to = 'empfang@example.org') use ($dir, $broken) {
     $c = require $dir . '/config.php';
     $c['transport'] = 'smtp';
+    $c['to'] = $to;
     $c['smtp'] = $smtp;
     file_put_contents($dir . '/config.php', '<?php return ' . var_export($c, true) . ';');
     start_server(['sendmail_path' => $broken . ' -t -i']);
@@ -267,6 +269,29 @@ $smtp_config(['host' => '127.0.0.1', 'port' => 9, 'secure' => '', 'timeout' => 3
 $x = solved(); $wait(); list($s, $j) = comment($x);
 check('smtp: Server nicht erreichbar → „mail“, Protokoll „connect“', ($j['error'] ?? '') === 'mail' && strpos($errors(), 'smtp: connect') !== false, [$j, $errors()]);
 
+// several recipients ('to' as list or comma-separated): one RCPT TO each, all in "To:"; one rejected → still sent
+$ok_smtp = ['host' => '127.0.0.1', 'port' => $smtp_port, 'secure' => '', 'user' => 'konto', 'pass' => 'geheim', 'timeout' => 5];
+@unlink($smtp_log); @unlink($dir . '/data/error.log');
+$smtp_config($ok_smtp, ['empfang@example.org', 'zweite@example.org', 'EMPFANG@example.org', 'keine-adresse']);
+$x = solved(); $wait(); list($s, $j) = comment($x);
+$talk = (string) @file_get_contents($smtp_log);
+check('smtp: Liste → ein RCPT TO je gültiger Adresse, doppelte und ungültige weg', $s === 200 && substr_count($talk, 'RCPT TO:') === 2
+    && strpos($talk, 'RCPT TO:<zweite@example.org>') !== false && strpos($talk, "To: empfang@example.org, zweite@example.org\r\n") !== false, [$s, $j, $talk]);
+@unlink($smtp_log);
+$smtp_config($ok_smtp, 'empfang@example.org, abgelehnt@example.org');
+$x = solved(); $wait(); list($s, $j) = comment($x);
+$talk = (string) @file_get_contents($smtp_log);
+check('smtp: kommagetrennt, eine Adresse abgelehnt → trotzdem verschickt', $s === 200 && substr_count($talk, 'RCPT TO:') === 2
+    && strpos($talk, "\r\n.\r\n") !== false, [$s, $j, $talk]);
+check('… Protokoll „1 of 2 recipients rejected“, ohne Adressen', strpos($errors(), '1 of 2 recipients rejected') !== false && strpos($errors(), '@') === false, $errors());
+$smtp_config($ok_smtp, 'abgelehnt@example.org');
+$x = solved(); $wait(); list($s, $j) = comment($x);
+check('smtp: einzige Adresse abgelehnt → 500 „mail“', $s === 500 && ($j['error'] ?? '') === 'mail' && strpos($errors(), 'RCPT TO: 550') !== false, [$s, $j, $errors()]);
+$smtp_config($ok_smtp, 'keine-adresse');
+$x = solved(); $wait(); list($s, $j) = comment($x);
+check('keine gültige Empfängeradresse → 500 „server“, Protokoll', $s === 500 && ($j['error'] ?? '') === 'server' && strpos($errors(), 'no valid recipient') !== false, [$s, $j, $errors()]);
+$smtp_config($ok_smtp, 'empfang@example.org');
+
 
 // ---- mailtest.php (check on the webspace) ----
 $mt = function (string $query = '') use ($base) { return (string) @file_get_contents($base . 'mailtest.php' . $query); };
@@ -288,7 +313,7 @@ check('mailtest: mit Schlüssel → Testmail per SMTP', strpos($o, 'SMTP mit Anm
     && strpos((string) @file_get_contents($smtp_log), 'Subject: Mailtest ') !== false, [$o, @file_get_contents($smtp_log)]);
 
 
-// ---- public comments: consent, storage, approval links, list, export ----
+// ---- public comments: consent, storage, approval links, list, version ----
 $c = require $dir . '/config.php';
 $c['transport'] = 'log';
 $c['rate_limit'] = 100;
@@ -335,8 +360,33 @@ list($s, $j) = $list('https://fremd.example');
 check('Liste für fremde Origin: 403', $s === 403, [$s, $j]);
 list($s, $j) = request('GET', ['action' => 'comments', 'uuid' => '../used'], null, $origin);
 check('Liste mit ungültiger uuid: „invalid“', ($j['error'] ?? '') === 'invalid', $j);
+$want = substr(hash('sha256', str_replace("\r\n", "\n", (string) file_get_contents(__DIR__ . '/comment.php'))), 0, 12);
+list($s, $j) = request('GET', ['action' => 'version']);
+check('Version ohne Origin: Hash der Datei (12 Zeichen)', $s === 200 && ($j['version'] ?? '') === $want, [$s, $j, $want]);
+check('… und in der Kommentarliste', ($list()[1]['version'] ?? '') === $want);
+$fh = function (string $text) { return substr(hash('sha256', str_replace("\r\n", "\n", $text)), 0, 12); };
+list(, $j) = request('GET', ['action' => 'version']);
+check('Version: Hash jeder Datei im Ordner (index.php, mailtest.php, data/.htaccess)', ($j['files']['index.php'] ?? '') === $want
+    && ($j['files']['mailtest.php'] ?? '') === $fh((string) file_get_contents(__DIR__ . '/mailtest.php'))
+    && ($j['files']['data/.htaccess'] ?? '') === $fh("Require all denied\n"), $j);
+check('Version: Einstellungen in Ordnung → keine Probleme, nur Namen', ($j['config_problems'] ?? null) === [] && isset($j['php']), $j);
+// a broken config.php still answers – with the names of the settings, never their values
+$good = file_get_contents($dir . '/config.php');
+$bad = require $dir . '/config.php';
+$bad['secret'] = 'kurz'; $bad['to'] = 'keine-adresse'; $bad['transport'] = 'smtp'; $bad['smtp'] = [];
+file_put_contents($dir . '/config.php', '<?php return ' . var_export($bad, true) . ';');
+start_server();
+list($s, $j) = request('GET', ['action' => 'version']);
+check('Version mit kaputter config.php: antwortet, nennt secret, to, smtp', $s === 200 && ($j['config_problems'] ?? []) === ['to', 'secret', 'smtp']
+    && strpos(json_encode($j), 'kurz') === false && strpos(json_encode($j), 'keine-adresse') === false, [$s, $j]);
+@unlink($dir . '/mailtest.php');
+list(, $j) = request('GET', ['action' => 'version']);
+check('Version: fehlende Datei → null', array_key_exists('mailtest.php', $j['files'] ?? []) && $j['files']['mailtest.php'] === null, $j);
+copy(__DIR__ . '/mailtest.php', $dir . '/mailtest.php');
+file_put_contents($dir . '/config.php', $good);
+start_server();
 list($s, $j) = request('GET', ['action' => 'export']);
-check('Export ohne Origin: alle freigegebenen nach Seite', $s === 200 && count($j['pages'][$page_uuid] ?? []) === 1 && isset($j['generated']), [$s, $j]);
+check('Export gibt es nicht mehr', $s !== 200 || !isset($j['pages']), [$s, $j]);
 list($s, $html) = $get($md[1] ?? $base, 'POST');
 check('Löschen (POST): Datei weg, Liste leer', $s === 200 && $stored() === [] && ($list()[1]['comments'] ?? null) === [], [$s, $html]);
 list($s) = $get($md[1] ?? $base);

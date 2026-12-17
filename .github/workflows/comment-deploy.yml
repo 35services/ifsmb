@@ -1,0 +1,105 @@
+# Uploads the comment endpoint (_server/comment/) to the webspace via FTP over explicit TLS and checks it afterwards.
+# Runs after every push to main that changes a file which ends up on the webspace (or how it is uploaded), and by hand
+# (workflow_dispatch, dry run by default). The work is done by _scripts/deploy_comment_endpoint.sh (lftp) and
+# _scripts/check_comment_backend.rb – explained in COMMENTS.md ("Version prüfen und hochladen").
+#
+# Needs the repository secrets FTP_HOST, FTP_USER, FTP_PASSWORD, FTP_PATH. Without them (forks, other instances) the
+# job only prints a notice and stays green. The secrets only ever reach the script as environment variables; GitHub
+# masks them in the log, and nothing here prints them.
+name: Kommentar-Endpunkt hochladen
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - _server/comment/comment.php
+      - _server/comment/mailtest.php
+      - _scripts/check_comment_backend.rb
+      - _scripts/deploy_comment_endpoint.sh
+      - .github/workflows/comment-deploy.yml
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Probelauf: nur verbinden und zeigen, was hochgeladen würde"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# One upload at a time; a second one waits instead of cancelling a running upload halfway
+concurrency:
+  group: comment-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+    steps:
+      - name: Zugangsdaten vorhanden?
+        id: secrets
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_PATH: ${{ secrets.FTP_PATH }}
+        run: |
+          missing=""
+          for v in FTP_HOST FTP_USER FTP_PASSWORD FTP_PATH; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice title=Kommentar-Endpunkt nicht hochgeladen::Repository-Secrets fehlen:$missing – Hochladen übersprungen (COMMENTS.md, Abschnitt Version prüfen und hochladen)."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.configured == 'true'
+
+      - uses: ruby/setup-ruby@v1
+        if: steps.secrets.outputs.configured == 'true'
+        with:
+          ruby-version: "3.1"
+
+      # Exact version documented in DEPENDENCIES.md; if Ubuntu has replaced it, take the current one and warn
+      - name: lftp installieren
+        if: steps.secrets.outputs.configured == 'true'
+        env:
+          LFTP_VERSION: 4.9.2-2ubuntu1.1
+        run: |
+          sudo apt-get update -qq
+          if ! sudo apt-get install -y -qq "lftp=$LFTP_VERSION" >/dev/null; then
+            sudo apt-get install -y -qq lftp >/dev/null
+            echo "::warning::lftp $LFTP_VERSION nicht mehr verfügbar – installiert: $(dpkg-query -W -f='${Version}' lftp). DEPENDENCIES.md und LFTP_VERSION aktualisieren."
+          fi
+          echo "lftp $(dpkg-query -W -f='${Version}' lftp)"
+
+      - name: ${{ env.DRY_RUN == 'true' && 'Probelauf (nichts wird geändert)' || 'Hochladen (FTP mit TLS)' }}
+        if: steps.secrets.outputs.configured == 'true'
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_PATH: ${{ secrets.FTP_PATH }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            _scripts/deploy_comment_endpoint.sh --dry-run
+          else
+            _scripts/deploy_comment_endpoint.sh
+          fi
+
+      # PHP caches compiled scripts (opcache) and only looks at the file again after a few seconds – so try a few times.
+      # Fails if a hash differs or config.php has problems.
+      - name: Webspace prüfen (Hashes wie im Repository?)
+        if: steps.secrets.outputs.configured == 'true' && env.DRY_RUN != 'true'
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if ruby _scripts/check_comment_backend.rb; then exit 0; fi
+            [ "$attempt" = 5 ] || { echo "… noch nicht auf dem Stand, neuer Versuch in 15 s"; sleep 15; }
+          done
+          exit 1

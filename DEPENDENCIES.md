@@ -2,7 +2,7 @@
 
 Alles, worauf ifsmb.de angewiesen ist – im Browser, beim Bauen, in den Tests und in lokalen Skripten. Regeln in `CLAUDE.md` unter „Abhängigkeiten“: **Was hier nicht steht, wird nicht benutzt.** Neue, aktualisierte und entfernte Einträge kommen mit genauer Version auch ins `CHANGELOG.md` und in die PR-Beschreibung.
 
-Stand: 16.12.2026
+Stand: 17.12.2026
 
 ## 1. Im Browser (wird an Besucher*innen ausgeliefert)
 
@@ -184,18 +184,35 @@ Stand: 16.12.2026
 
 | Was | Version | Festgelegt in | Hinweis |
 |---|---|---|---|
-| Ruby | 3.1.x (lokal `.ruby-version` 3.1.2) | `pages.yml`, `pruefen.yml` (`ruby/setup-ruby`) | 3.1.2 gibt es auf neuen Runnern nicht mehr, daher „3.1“ |
+| Ruby | 3.1.x (lokal `.ruby-version` 3.1.2) | `pages.yml`, `pruefen.yml`, `comment-deploy.yml` (`ruby/setup-ruby`) | 3.1.2 gibt es auf neuen Runnern nicht mehr, daher „3.1“ |
 | Jekyll | `~> 4.3` | `Gemfile` | ⚠️ Bereich, keine genaue Version (siehe offene Punkte) |
 | webrick | `~> 1.8` | `Gemfile` | nur für `jekyll serve` lokal |
 | kramdown, Liquid, Rouge … | wie Jekyll mitbringt | – | Markdown → HTML; GFM-Eingabe (`~~ ~~` → `<del>`) |
-| `actions/checkout` | `@v4` | beide Workflows | ⚠️ Major-Tag, kein Commit-SHA |
-| `ruby/setup-ruby` | `@v1` | beide Workflows | ⚠️ Major-Tag |
+| `actions/checkout` | `@v4` | alle Workflows | ⚠️ Major-Tag, kein Commit-SHA |
+| `ruby/setup-ruby` | `@v1` | `pages.yml`, `pruefen.yml`, `comment-deploy.yml` | ⚠️ Major-Tag |
 | `actions/configure-pages` | `@v5` | `pages.yml` | ⚠️ Major-Tag |
 | `actions/upload-pages-artifact` | `@v3` | `pages.yml` | ⚠️ Major-Tag |
 | `actions/deploy-pages` | `@v4` | `pages.yml` | ⚠️ Major-Tag |
 | `actions/setup-node` | `@v4`, Node **22.12.0** | `e2e.yml` | ⚠️ Major-Tag; Node-Version genau festgelegt (E2E-Tests brauchen ≥ 22) |
 | Pagefind | 1.5.2 | `pages.yml` | siehe oben |
+| lftp (Ubuntu-Paket) | **4.9.2-2ubuntu1.1** (Ubuntu 24.04, `runs-on: ubuntu-24.04`) | `comment-deploy.yml` (Schritt „lftp installieren“, `LFTP_VERSION`) | siehe „lftp – Kommentar-Endpunkt hochladen“ unten |
 | Python 3 + Pillow (`python3-pil`) | wie Ubuntu auf dem Runner mitbringt | `pages.yml`, `pruefen.yml` (`apt-get install python3-pil`) | ⚠️ keine genaue Version; nur für `_scripts/og_bilder.py` (Logo in die Social-Media-Vorschaubilder, #345). Die meisten Logo-Bilder sind eingecheckt (`assets/images/og/`); der Schritt ergänzt nur fehlende (neue Seiten aus den Web-Formularen). Ohne ihn bleiben nur diese ohne Logo. Entfernen: die beiden Schritte „Logo in Vorschaubilder einbrennen“ löschen |
+
+### lftp – Kommentar-Endpunkt hochladen
+
+| | |
+|---|---|
+| Zweck | Lädt den Kommentar-Endpunkt (`_server/comment/`) per FTP mit TLS (Explicit AUTH TLS/FTPES, Port 21) auf den PHP-Webspace (#500). Ohne lftp: von Hand hochladen wie in `COMMENTS.md` → „Version prüfen und hochladen“ beschrieben |
+| Version | **4.9.2-2ubuntu1.1** – das Paket aus `noble-updates` (Ubuntu 24.04), getestet am 17.12.2026 im Container `ubuntu:24.04` gegen vsftpd 3.0.5 mit TLS |
+| Herkunft | https://lftp.yar.ru (Ubuntu-Paket `lftp`); im Workflow `sudo apt-get install -y lftp=4.9.2-2ubuntu1.1`. Hat Ubuntu die Version ersetzt, installiert der Schritt die aktuelle und warnt (`::warning::` mit der installierten Version) – dann hier und in `LFTP_VERSION` nachziehen |
+| Festgelegt in | `.github/workflows/comment-deploy.yml` (`LFTP_VERSION`, `runs-on: ubuntu-24.04`) |
+| Benutzt von | `_scripts/deploy_comment_endpoint.sh` (nur im Workflow „Kommentar-Endpunkt hochladen“ oder lokal von Hand) – wird nie ausgeliefert |
+| Wann geladen | nur im Workflow, und nur wenn die Secrets `FTP_HOST`, `FTP_USER`, `FTP_PASSWORD`, `FTP_PATH` gesetzt sind |
+| Lizenz | GPL-3.0-or-later – wird nur ausgeführt, nicht weitergegeben |
+| Geprüft | Einstellungen im Skript: `ftp:ssl-force`, `ftp:ssl-protect-data` (TLS auch für Daten), `ssl:verify-certificate` und `ssl:check-hostname` an; Passwort nur über `LFTP_PASSWORD` (`--env-password`), Befehle über die Standardeingabe, kein `set -x` – nichts davon im Protokoll. Ein nicht vertrauenswürdiges Zertifikat und ein falsches Passwort brechen ab |
+| Änderungen | keine (unverändertes Ubuntu-Paket) |
+| Aktualisieren | `LFTP_VERSION` in `comment-deploy.yml` und diese Tabelle ändern; Version nachsehen mit `docker run --rm ubuntu:24.04 bash -c 'apt-get update -qq && apt-cache policy lftp'`. Danach von Hand einen Probelauf starten (`gh workflow run comment-deploy.yml -f dry_run=true`). Beim Wechsel des Runners (`ubuntu-24.04`) dasselbe |
+| Entfernen | `.github/workflows/comment-deploy.yml` und `_scripts/deploy_comment_endpoint.sh` löschen, `--upload-plan` in `_scripts/check_comment_backend.rb` darf bleiben; Abschnitt in `COMMENTS.md`, `_server/comment/README.md` und `CLAUDE.md` anpassen. Hochladen dann wieder von Hand |
 
 ## 3. Tests und Prüfskripte (laufen auch in CI)
 
@@ -245,4 +262,5 @@ Bekannte Lücken – nicht stillschweigend lassen, sondern hier abhaken, wenn er
 - [ ] **Node-Version in CI nicht festgelegt** (`pruefen.yml`, `pages.yml`) – Vorschlag: `actions/setup-node` mit fester Version wie in `e2e.yml` (dort 22.12.0).
 - [ ] **ffmpeg-Version in CI nicht festgelegt** (`e2e.yml` installiert das Ubuntu-Paket von `ubuntu-latest`) – nur für den einen Video-Test; bei Problemen eine feste statische Version holen.
 - [ ] **PHP-Version in CI nicht festgelegt** (`pruefen.yml`, `e2e.yml` nehmen das PHP von `ubuntu-latest`) – für die Tests des Kommentar-Endpunkts; bei Problemen `shivammathur/setup-php` mit fester Version (vorher hier eintragen).
+- [ ] **lftp: Zertifikat des Webspace noch nicht gegen den echten Server geprüft** (#500) – `comment-deploy.yml` prüft Zertifikat und Hostnamen (`ssl:verify-certificate`, `ssl:check-hostname`). Scheitert der erste Probelauf daran, `FTP_HOST` auf den Servernamen setzen, auf den das Zertifikat des Hosters ausgestellt ist; die Prüfung nicht abschalten. Erst abhaken, wenn ein Lauf gegen den Webspace grün war.
 - [ ] **Chrome-Version für die E2E-Tests nicht festgelegt** (lokal und auf `ubuntu-latest` die installierte) – bisher unkritisch, das DevTools-Protokoll ist stabil; bei Problemen in CI eine feste Version installieren (z. B. Chrome for Testing).

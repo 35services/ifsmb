@@ -2,15 +2,14 @@
   Number of approved public comments at the top of a page („💬 3 Kommentare“) as a badge like „Persönlich“/„Aktuell“ –
   inline=true: only the badge, for the meta line of a layout (before = text in front of it, e.g. " · "); otherwise in its
   own line under the header (layouts without a meta line: team profile, page). Opens the dialog of
-  _includes/comment-button.html, where they are listed. Only with at least one comment. Data: site.data.comments_public
-  (_plugins/comments.rb, fetched at build time – no request from the visitor's browser).
+  _includes/comment-button.html, where they are listed. Rendered hidden; assets/js/comment.js asks the endpoint
+  (?action=comments) when the page loads, fills in the number and shows the badge from one comment on.
+  Nothing without site.comments.endpoint or without JavaScript.
 {%- endcomment -%}
 {%- assign cc_p = include.page | default: page -%}
-{%- if cc_p.uuid and cc_p.comments != false and cc_p.layout != "weiterleitung" -%}
-{%- assign cc_n = site.data.comments_public[cc_p.uuid].size | default: 0 -%}
-{%- if cc_n > 0 %}
-{%- capture cc_link -%}<a class="badge badge-comments abo-open" href="#comment" data-abo="comment" aria-haspopup="dialog" data-i18n="comment.count" data-i18n-params="{{ "n" | i18n_params: cc_n }}">{{ "comment.count" | t: "n", cc_n }}</a>{%- endcapture -%}
-{%- if include.inline %}{{ include.before }}{{ cc_link }}{% else %}
-<p class="meta comment-count-line">{{ cc_link }}</p>{% endif -%}
-{%- endif -%}
+{%- assign cc_endpoint = site.comments.endpoint | default: "" | strip -%}
+{%- if cc_endpoint != "" and cc_p.uuid and cc_p.comments != false and cc_p.layout != "weiterleitung" -%}
+{%- capture cc_link -%}<span class="comment-count" hidden>{{ include.before }}<a class="badge badge-comments abo-open" href="#comment" data-abo="comment" aria-haspopup="dialog" data-i18n="comment.count" data-i18n-params="{{ "n" | i18n_params: 0 }}">{{ "comment.count" | t: "n", 0 }}</a></span>{%- endcapture -%}
+{%- if include.inline %}{{ cc_link }}{% else %}
+<p class="meta comment-count-line" hidden>{{ cc_link }}</p>{% endif -%}
 {%- endif -%}
