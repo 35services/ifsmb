@@ -572,6 +572,11 @@ form:
   new_files: Nouveaux fichiers
   files_title: Fichiers
   files_photos_title: Photos et fichiers
+  gallery_help: "Options de galerie"
+  gallery_help_default: "grille avec légendes (texte alternatif) ; une seule image s’affiche en grand"
+  gallery_help_small: "petites vignettes sans légende – un clic ouvre la photo en grand"
+  gallery_help_single: "chaque image en pleine largeur, l’une sous l’autre"
+  gallery_help_rules: "Mettez les images sur des lignes qui se suivent, la ligne {: …} juste en dessous ; une ligne vide commence une nouvelle galerie. Chaque image a besoin d’un texte alternatif."
   file_existing: déjà sur la page
   file_will_delete: "🗑️ sera supprimé avec la pull request"
   file_unlinked: "n’est plus intégré (le fichier reste – il n’est pas dans le dossier de cette page)"

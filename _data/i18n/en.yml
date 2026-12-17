@@ -571,6 +571,11 @@ form:
   new_files: New files
   files_title: Files
   files_photos_title: Photos and files
+  gallery_help: "Gallery options"
+  gallery_help_default: "grid with captions (alt text); a single image is shown large"
+  gallery_help_small: "small thumbnails without captions – click to open the photo large"
+  gallery_help_single: "each image full width, one below the other"
+  gallery_help_rules: "Put the images on consecutive lines with the {: …} line right below; a blank line starts a new gallery. Every image needs alt text."
   file_existing: already on the page
   file_will_delete: "🗑️ will be deleted with the pull request"
   file_unlinked: "no longer embedded (the file stays – it isn't in this page's folder)"

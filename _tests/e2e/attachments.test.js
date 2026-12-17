@@ -157,6 +157,7 @@ test("✏️ vorhandene Dateien: ✕ entfernt Einbettung und löscht die Datei i
     const alice = await env.person("token-alice");
     await alice.openEdit(page.url);
     await alice.page.waitFor(() => document.querySelectorAll("#neu-dialog [data-existing-file]").length === 3, [], { message: "vorhandene Dateien fehlen" });
+    assert.equal(await alice.page.evaluate(() => !!document.querySelector("#neu-dialog .media-help")), false, "ohne Fotos keine Galerie-Hilfe");
     const removeBtn = (name) => alice.page.evaluate((n) => { [...document.querySelectorAll("#neu-dialog [data-existing-file]")].find((li) => li.getAttribute("data-existing-file") === n).querySelector("button").click(); }, name);
 
     await removeBtn("erstes.3mf");
@@ -200,6 +201,10 @@ test("✏️ vorhandene Fotos: ✕ entfernt das Bild und löscht NN.jpg + NN-600
     const alice = await env.person("token-alice");
     await alice.openEdit(page.url);
     await alice.page.waitFor(() => document.querySelectorAll("#neu-dialog [data-existing-file]").length === 2, [], { message: "vorhandene Fotos fehlen" });
+    // with photos the panel explains the gallery options (folded)
+    assert.match(await alice.page.text("#neu-dialog .media-help summary"), /Galerie-Optionen/);
+    const help = await alice.page.evaluate(() => document.querySelector("#neu-dialog .media-help").textContent);
+    for (const cls of ["{: .gallery}", "{: .gallery .gallery-small}", "{: .gallery .gallery-single}"]) assert.ok(help.includes(cls), cls + " fehlt in der Hilfe");
     const click = (name) => alice.page.evaluate((n) => { [...document.querySelectorAll("#neu-dialog [data-existing-file]")].find((li) => li.getAttribute("data-existing-file") === n).querySelector("button").click(); }, name);
     await click("01.jpg");
     await click("02.jpg");
