@@ -43,7 +43,9 @@ Kommen keine Mails an: `mailtest.php` – siehe `COMMENTS.md` → „Mailversand
 
 ## Aktualisieren
 
-Bei jeder Änderung an `comment.php` (oder regelmäßig) den lokalen Upload-Ordner auf den Stand bringen, hochladen und prüfen:
+**Automatisch:** Nach jedem Merge auf `main`, der `comment.php` oder `mailtest.php` ändert, lädt die GitHub Action „Kommentar-Endpunkt hochladen“ (`.github/workflows/comment-deploy.yml`, `_scripts/deploy_comment_endpoint.sh`) die geänderten Dateien per FTP mit TLS hoch – nie `config.php` und nichts aus `data/` außer `.htaccess` – und prüft danach mit `check_comment_backend.rb`, ob alle Hashes stimmen. Zugangsdaten als Repository-Secrets `FTP_HOST`, `FTP_USER`, `FTP_PASSWORD`, `FTP_PATH`; ohne sie wird nichts hochgeladen. Probelauf von Hand: `gh workflow run comment-deploy.yml -f dry_run=true`. Einzelheiten: `COMMENTS.md` → „Version prüfen und hochladen“. Das erste Einrichten (`config.php`, `data/`) bleibt Handarbeit.
+
+**Von Hand** (ohne Secrets, andere Instanzen): bei jeder Änderung an `comment.php` (oder regelmäßig) den lokalen Upload-Ordner auf den Stand bringen, hochladen und prüfen:
 
 ```bash
 ruby _scripts/check_comment_backend.rb --sync <upload-ordner>   # index.php, data/.htaccess; config.php und Kommentare bleiben

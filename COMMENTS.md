@@ -47,7 +47,9 @@ Ohne JavaScript (oder ohne `fetch`/`crypto.subtle`) bleibt das Formular ausgeble
 | `_config.yml` → `comments.endpoint` | Adresse des Endpunkts; leer = nur GitHub |
 | `_includes/comment-count.html` | „💬 3 Kommentare“ oben auf der Seite – versteckt im HTML, `comment.js` füllt die Zahl und zeigt es ab einem Kommentar; öffnet das Fenster |
 | `_plugins/comment_version.rb` | Hash von `_server/comment/comment.php` → `site.comments.version` → `data-version` am Formular (erwartete Version des Endpunkts) |
-| `_scripts/check_comment_backend.rb` | vergleicht jede Datei auf dem Webspace und im Upload-Ordner mit dem Repository, zeigt Probleme in `config.php`; `--sync <ordner>` bringt den Upload-Ordner auf den Stand (siehe „Version prüfen und hochladen“) |
+| `_scripts/check_comment_backend.rb` | vergleicht jede Datei auf dem Webspace und im Upload-Ordner mit dem Repository, zeigt Probleme in `config.php`; `--sync <ordner>` bringt den Upload-Ordner auf den Stand (siehe „Version prüfen und hochladen“); `--upload-plan <ordner>` sagt dem Workflow, welche Dateien hochzuladen sind |
+| `.github/workflows/comment-deploy.yml` | **lädt den Endpunkt automatisch hoch** (FTP mit TLS) nach jedem Push auf `main`, der `comment.php` oder `mailtest.php` ändert, und prüft danach den Webspace; von Hand als Probelauf (siehe „Version prüfen und hochladen“) |
+| `_scripts/deploy_comment_endpoint.sh` | das Hochladen selbst (`lftp`): nur geänderte Dateien, je über eine temporäre Datei in `data/` und Umbenennen; nie `config.php` oder Kommentare; `--dry-run` ändert nichts |
 | `.github/workflows/pages.yml` | ruft beim Deployment `check_comment_backend.rb --nur-warnen` auf: Warnung, wenn der Webspace nicht auf dem Stand ist |
 | `_data/i18n/*.yml` → `comment.*` | Texte auf Deutsch, Englisch, Französisch |
 | `impressum/index.md` (`#kommentare`) | Datenschutz |
@@ -193,7 +195,38 @@ Die Website weiß, welche Version des Endpunkts zu ihr gehört; der Endpunkt sag
 - **Im Browser:** `comment.js` vergleicht die `version` aus der Kommentarliste mit `data-version` am Formular. Weicht sie ab, steht in der Konsole „Kommentar-Endpunkt: Version … auf dem Server, erwartet …“ und `<html data-comment-endpoint="outdated">`. Besucher*innen merken nichts.
 - **Beim Deployment** warnt `pages.yml`, wenn der Webspace nicht auf dem Stand ist (bricht nicht ab).
 
-So wird hochgeladen:
+#### Automatisch: GitHub Action „Kommentar-Endpunkt hochladen“
+
+`.github/workflows/comment-deploy.yml` lädt den Endpunkt nach jedem Push auf `main` hoch, der `_server/comment/comment.php`, `mailtest.php`, `_scripts/check_comment_backend.rb`, `_scripts/deploy_comment_endpoint.sh` oder den Workflow selbst ändert (README, Changelog, `api.yml`, Tests und `config.example.php` landen nicht auf dem Webspace und lösen nichts aus).
+
+1. `check_comment_backend.rb --upload-plan` baut den Upload-Ordner in einem temporären Ordner (dieselbe Dateiliste wie `--sync`) und vergleicht jede Datei mit `?action=version`: hochgeladen wird **nur, was abweicht**. `mailtest.php` nur, wenn sie schon auf dem Webspace liegt (sie soll nach dem Mailtest gelöscht werden). Ohne Dateiliste vom Webspace (kaputte oder sehr alte `index.php`): `index.php` und `data/.htaccess`.
+2. `_scripts/deploy_comment_endpoint.sh` verbindet sich per **FTP mit TLS** (Explicit AUTH TLS/FTPES, Port 21, `lftp`; TLS auch für die Datenverbindung, Zertifikat und Hostname werden geprüft) und bricht ab, wenn im Zielordner `config.php` oder `data/` fehlen – das erste Einrichten bleibt Handarbeit (README, „Einrichten“).
+3. **Reihenfolge und halbe Dateien:** Jede Datei geht zuerst als `data/<name>.upload` hoch (in `data/`, das die `.htaccess` sperrt – nie aufrufbar) und wird dann an ihren Platz **umbenannt**; ein Umbenennen ersetzt die Datei auf einen Schlag, ein abgebrochener Upload lässt die alte Datei stehen. `data/.htaccess` und `mailtest.php` zuerst, `index.php` zuletzt. Lehnt der Server das Umbenennen auf eine bestehende Datei ab, wird die alte erst gelöscht (Warnung im Protokoll; kurz 404, nie ein halbes Skript).
+4. **Nie angefasst:** `config.php`, alles in `data/` außer `.htaccess` (`comments/`, `used/`, `rate/`, `error.log`). Kein Spiegeln, nichts wird gelöscht.
+5. Danach `ruby _scripts/check_comment_backend.rb` **ohne** `--nur-warnen`: Der Lauf schlägt fehl, wenn ein Hash nicht stimmt oder `config.php` Probleme meldet. Bis zu fünf Versuche im Abstand von 15 s, weil PHP kompilierte Skripte (opcache) noch ein paar Sekunden zwischenspeichert.
+
+**Zugangsdaten** als Repository-Secrets (nur Falko kann sie anlegen; nie in Dateien, Commits, Issues oder Protokolle schreiben):
+
+```bash
+gh secret set FTP_HOST     -R falkorichter/ifsmb.de   # Server (ohne ftp://), fragt nach dem Wert
+gh secret set FTP_USER     -R falkorichter/ifsmb.de
+gh secret set FTP_PASSWORD -R falkorichter/ifsmb.de
+gh secret set FTP_PATH     -R falkorichter/ifsmb.de   # Zielordner, hier /www/formsubmit/
+```
+
+Fehlen sie (Forks, andere Instanzen), überspringt der Workflow alles mit einem Hinweis und bleibt grün. Das Passwort bekommt `lftp` über eine Umgebungsvariable (`--env-password`), die Befehle über die Standardeingabe – nichts davon steht im Protokoll.
+
+**Von Hand** (Actions → „Kommentar-Endpunkt hochladen“ → „Run workflow“, oder):
+
+```bash
+gh workflow run comment-deploy.yml -R falkorichter/ifsmb.de -f dry_run=true    # Probelauf: verbinden, Zielordner ansehen, Plan zeigen
+gh workflow run comment-deploy.yml -R falkorichter/ifsmb.de -f dry_run=false   # wirklich hochladen und prüfen
+gh run watch -R falkorichter/ifsmb.de                                           # Protokoll verfolgen
+```
+
+Lokal geht dasselbe mit `FTP_HOST=… FTP_USER=… FTP_PASSWORD=… FTP_PATH=/www/formsubmit/ _scripts/deploy_comment_endpoint.sh --dry-run` (braucht `lftp`). Scheitert die Verbindung an „Certificate verification“, passt das Zertifikat nicht zum Namen in `FTP_HOST` – dann den Servernamen nehmen, auf den das Zertifikat des Hosters ausgestellt ist; die Prüfung nicht abschalten.
+
+#### Von Hand
 
 ```bash
 # 1. Upload-Ordner auf den Stand des Repositorys bringen (index.php, data/.htaccess, leere data/used, data/rate;
