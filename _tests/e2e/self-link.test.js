@@ -3,14 +3,12 @@
 "use strict";
 const { test, before, after, beforeEach, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
-const { startEnv, pageWithNewButton } = require("./lib/helpers.js");
+const { startEnv, pageWithNewButton, CONFIG } = require("./lib/helpers.js");
 // a challenge page – or, on an instance without challenges, another page with „➕ Herausforderung“ (e.g. a team profile)
 const CHALLENGE_PAGE = pageWithNewButton("herausforderung");
 const NO_CHALLENGE = !CHALLENGE_PAGE && "keine Seite mit ➕ Herausforderung";
-const fs = require("node:fs");
-const path = require("node:path");
 // this site's own address (url in _config.yml)
-const SITE = (fs.readFileSync(path.join(__dirname, "../../_config.yml"), "utf8").match(/^url:\s*"?([^"\s]+)/m) || [])[1] || "";
+const SITE = CONFIG.url;
 
 let env;
 before(async () => { env = await startEnv(); });
