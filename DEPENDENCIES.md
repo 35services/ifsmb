@@ -206,7 +206,7 @@ Stand: 17.12.2026
 | Version | **4.9.2-2ubuntu1.1** – das Paket aus `noble-updates` (Ubuntu 24.04), getestet am 17.12.2026 im Container `ubuntu:24.04` gegen vsftpd 3.0.5 mit TLS |
 | Herkunft | https://lftp.yar.ru (Ubuntu-Paket `lftp`); im Workflow `sudo apt-get install -y lftp=4.9.2-2ubuntu1.1`. Hat Ubuntu die Version ersetzt, installiert der Schritt die aktuelle und warnt (`::warning::` mit der installierten Version) – dann hier und in `LFTP_VERSION` nachziehen |
 | Festgelegt in | `.github/workflows/comment-deploy.yml` (`LFTP_VERSION`, `runs-on: ubuntu-24.04`) |
-| Benutzt von | `_scripts/deploy_comment_endpoint.sh` (nur im Workflow „Kommentar-Endpunkt hochladen“ oder lokal von Hand) – wird nie ausgeliefert |
+| Benutzt von | `_scripts/deploy_comment_endpoint.sh` (nur im Workflow „Kommentar-Endpunkt hochladen“ oder lokal von Hand) – wird nie ausgeliefert Das Skript nutzt außerdem `openssl` und `curl` (im Runner vorinstalliert), um fehlende Zwischenzertifikate des Servers nachzuladen und zu prüfen. |
 | Wann geladen | nur im Workflow, und nur wenn die Secrets `FTP_HOST`, `FTP_USER`, `FTP_PASSWORD`, `FTP_PATH` gesetzt sind |
 | Lizenz | GPL-3.0-or-later – wird nur ausgeführt, nicht weitergegeben |
 | Geprüft | Einstellungen im Skript: `ftp:ssl-force`, `ftp:ssl-protect-data` (TLS auch für Daten), `ssl:verify-certificate` und `ssl:check-hostname` an; Passwort nur über `LFTP_PASSWORD` (`--env-password`), Befehle über die Standardeingabe, kein `set -x` – nichts davon im Protokoll. Ein nicht vertrauenswürdiges Zertifikat und ein falsches Passwort brechen ab |

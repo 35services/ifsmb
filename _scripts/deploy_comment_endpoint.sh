@@ -38,6 +38,47 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 UPLOAD="$WORK/upload"
 
+# Some servers send only their own certificate without the intermediates (here: Let's Encrypt YR1 → Root YR, cross-signed
+# by ISRG Root X1). Browsers fetch the missing ones from the certificate's "CA Issuers" address (AIA), lftp/GnuTLS does
+# not – it fails with "The certificate issuer is unknown". So: fetch the chain the same way, verify it with openssl
+# against the system's root certificates and the host name, and only then hand the intermediates to lftp as extra trust
+# (ssl:ca-file = system roots + verified intermediates). A forged answer to the plain-http AIA download fails `openssl
+# verify` and is not used; certificate and host name checks in lftp stay on.
+CA_FILE=""
+prepare_ca() {
+  local roots="" leaf="$WORK/tls-leaf.pem" extra="$WORK/tls-extra.pem" cur url i
+  for f in /etc/ssl/certs/ca-certificates.crt /etc/ssl/cert.pem; do [[ -s "$f" ]] && { roots="$f"; break; }; done
+  [[ -n "$roots" ]] || { echo "  (keine System-Stammzertifikate gefunden – lftp prüft mit seinen Standards)"; return 0; }
+  if ! openssl s_client -connect "$FTP_HOST:$PORT" -starttls ftp </dev/null 2>/dev/null | openssl x509 -out "$leaf" 2>/dev/null; then
+    echo "  (Zertifikat nicht abrufbar – lftp prüft mit seinen Standards)"; return 0
+  fi
+  echo "  Zertifikat: $(openssl x509 -in "$leaf" -noout -subject -nameopt multiline | sed -n 's/ *commonName *= *//p'), gültig bis $(openssl x509 -in "$leaf" -noout -enddate | cut -d= -f2)"
+  if ! openssl x509 -in "$leaf" -noout -checkhost "$FTP_HOST" | grep -q "does match"; then
+    echo "  ✗ Das Zertifikat gilt nicht für FTP_HOST. Es gilt für: $(openssl x509 -in "$leaf" -noout -ext subjectAltName | tail -n +2 | tr -d ' ')" >&2
+    echo "    → Secret FTP_HOST auf einen dieser Namen setzen (gleicher Server, gleiche Zugangsdaten)." >&2
+    exit 3
+  fi
+  if openssl verify -CAfile "$roots" "$leaf" >/dev/null 2>&1; then
+    echo "  Zertifikatskette vollständig ✓"; return 0
+  fi
+  : > "$extra"; cur="$leaf"
+  for i in 1 2 3 4; do
+    url=$(openssl x509 -in "$cur" -noout -ext authorityInfoAccess 2>/dev/null | sed -n 's/.*CA Issuers - URI:\(http[^ ]*\).*/\1/p' | head -1)
+    [[ -n "$url" ]] || break
+    curl -fsS --max-time 20 "$url" -o "$WORK/tls-$i.der" || break
+    openssl x509 -inform DER -in "$WORK/tls-$i.der" -out "$WORK/tls-$i.pem" 2>/dev/null \
+      || openssl x509 -in "$WORK/tls-$i.der" -out "$WORK/tls-$i.pem" 2>/dev/null || break
+    cat "$WORK/tls-$i.pem" >> "$extra"; cur="$WORK/tls-$i.pem"
+    openssl verify -CAfile "$roots" -untrusted "$extra" "$leaf" >/dev/null 2>&1 && break
+  done
+  if openssl verify -CAfile "$roots" -untrusted "$extra" -verify_hostname "$FTP_HOST" "$leaf" >/dev/null 2>&1; then
+    CA_FILE="$WORK/tls-ca.pem"; cat "$roots" "$extra" > "$CA_FILE"
+    echo "  Server schickt keine Zwischenzertifikate – $(grep -c 'BEGIN CERTIFICATE' "$extra") über die Adresse im Zertifikat geholt und geprüft ✓"
+  else
+    echo "  ✗ Zertifikatskette auch mit nachgeladenen Zwischenzertifikaten nicht gültig – lftp wird abbrechen." >&2
+  fi
+}
+
 # Runs lftp commands (stdin) on the server, inside FTP_PATH. TLS is mandatory for control and data connection, the
 # certificate must be valid for the host name. Errors stop the script (cmd:fail-exit).
 lftp_run() {
@@ -49,6 +90,7 @@ set ftp:ssl-protect-data true
 set ftp:ssl-allow true
 set ssl:verify-certificate true
 set ssl:check-hostname true
+${CA_FILE:+set ssl:ca-file "$CA_FILE"}
 set ftp:passive-mode true
 set net:timeout 30
 set net:max-retries 3
@@ -63,7 +105,12 @@ EOF
 
 echo "▶ Upload-Ordner erzeugen und mit dem Webspace vergleichen"
 ruby "$ROOT/_scripts/check_comment_backend.rb" --upload-plan "$UPLOAD" > "$WORK/plan"
-mapfile -t PLAN < "$WORK/plan"
+# No mapfile: must also run with bash 3.2 (macOS) for local tests
+PLAN=()
+while IFS= read -r line; do if [[ -n "$line" ]]; then PLAN+=("$line"); fi; done < "$WORK/plan"
+
+echo "▶ Zertifikat des Servers prüfen"
+prepare_ca
 
 echo "▶ Verbinden (FTP mit TLS) und Ordner prüfen"
 # config.php and data/ are set up by hand once (README, "Einrichten"); without them this is not an update.

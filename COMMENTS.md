@@ -224,7 +224,11 @@ gh workflow run comment-deploy.yml -R falkorichter/ifsmb.de -f dry_run=false   #
 gh run watch -R falkorichter/ifsmb.de                                           # Protokoll verfolgen
 ```
 
-Lokal geht dasselbe mit `FTP_HOST=… FTP_USER=… FTP_PASSWORD=… FTP_PATH=/www/formsubmit/ _scripts/deploy_comment_endpoint.sh --dry-run` (braucht `lftp`). Scheitert die Verbindung an „Certificate verification“, passt das Zertifikat nicht zum Namen in `FTP_HOST` – dann den Servernamen nehmen, auf den das Zertifikat des Hosters ausgestellt ist; die Prüfung nicht abschalten.
+Lokal geht dasselbe mit `FTP_HOST=… FTP_USER=… FTP_PASSWORD=… FTP_PATH=/www/formsubmit/ _scripts/deploy_comment_endpoint.sh --dry-run` (braucht `lftp`). **Zertifikat:** Vor dem Verbinden prüft das Skript das Zertifikat des Servers selbst (Schritt „Zertifikat des Servers prüfen“ im Protokoll):
+- **Gilt es nicht für `FTP_HOST`** (bei geteiltem Webspace meist auf den Servernamen des Hosters ausgestellt, nicht auf die eigene Domain), bricht es ab und nennt die Namen, für die es gilt – dann das Secret `FTP_HOST` auf einen davon setzen (gleicher Server, gleiche Zugangsdaten).
+- **Schickt der Server keine Zwischenzertifikate** (lftp meldet sonst „The certificate issuer is unknown“), holt das Skript sie wie ein Browser über die Adresse im Zertifikat (AIA, „CA Issuers“), prüft sie mit `openssl verify` gegen die Stammzertifikate des Systems und den Hostnamen und gibt sie nur dann an lftp (`ssl:ca-file`). Eine gefälschte Antwort beim Nachladen fällt bei der Prüfung durch.
+
+Die Prüfung in lftp (`ssl:verify-certificate`, `ssl:check-hostname`) bleibt immer an – nie abschalten.
 
 #### Von Hand
 
