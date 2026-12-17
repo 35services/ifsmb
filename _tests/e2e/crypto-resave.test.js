@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { startEnv, pageWithNewButton, findEditPage, ROOT } = require("./lib/helpers.js");
 // a page with „➕ Projekt“ and an unencrypted project to edit – instances without projects skip these tests
-const NEW_PROJECT = pageWithNewButton("projekt");
+const NEW_PROJECT = pageWithNewButton("projekt", "/projects/");
 const PLAIN_PROJECT = findEditPage("projekt", (p) => !/^encrypted: true$/m.test(fs.readFileSync(path.join(ROOT, p.path), "utf8")));
 const NO_PROJECT = !PLAIN_PROJECT && "kein unverschlüsseltes Projekt mit ✏️";
 

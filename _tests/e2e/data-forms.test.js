@@ -6,8 +6,8 @@ const { test, before, after, beforeEach, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
 const { startEnv, pageWithNewButton } = require("./lib/helpers.js");
 // /partners/ and /press/ – instances without these overview pages have no ➕ for partners / press reports
-const NEW_PARTNER = pageWithNewButton("partner");
-const NEW_PRESS_REPORT = pageWithNewButton("pressebericht");
+const NEW_PARTNER = pageWithNewButton("partner", "/partners/");
+const NEW_PRESS_REPORT = pageWithNewButton("pressebericht", "/press/");
 
 let env;
 before(async () => { env = await startEnv(); });

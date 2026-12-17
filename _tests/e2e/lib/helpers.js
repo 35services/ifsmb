@@ -80,11 +80,12 @@ function newButtons(urlPath) {
   return [...fs.readFileSync(f, "utf8").matchAll(/data-neu="([^"]+)"/g)].map((m) => JSON.parse(decodeEntities(m[1])));
 }
 // a page with ✏️ (source in the working tree) and a ➕ button of type typ that leaves „Verknüpft“ empty – preferably a
-// page of that type itself (e.g. a challenge), else any other (e.g. a team profile); null if the instance has none
-function pageWithNewButton(typ) {
+// page of that type itself (e.g. a challenge), else any other (e.g. a team profile); null if the instance has none.
+// prefer: an address to take first if it fits (e.g. the overview "/projects/")
+function pageWithNewButton(typ, prefer) {
   const fits = (url) => newButtons(url).some((b) => b.typ === typ && !(b.werte && b.werte.linked));
   const pages = findEditPages().filter((p) => fs.existsSync(path.join(ROOT, p.path)) && fits(p.url));
-  return pages.find((p) => p.type === typ) || pages[0] || null;
+  return pages.find((p) => p.url === prefer) || pages.find((p) => p.type === typ) || pages[0] || null;
 }
 // whether the built site has a page at this address ("/projects/")
 function hasPage(urlPath) {

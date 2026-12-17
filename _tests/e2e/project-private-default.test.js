@@ -4,7 +4,7 @@ const { test, before, after, beforeEach, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
 const { startEnv, pageWithNewButton } = require("./lib/helpers.js");
 // /projects/ – or, on an instance without projects, another page with „➕ Projekt“ (e.g. a team profile)
-const NEW_PROJECT = pageWithNewButton("projekt");
+const NEW_PROJECT = pageWithNewButton("projekt", "/projects/");
 
 let env;
 before(async () => { env = await startEnv(); });
