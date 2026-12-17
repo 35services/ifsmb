@@ -12,6 +12,12 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same pull request cancels the run that is still going (the web editor often pushes
+# several commits within a minute) – only the newest commit needs a result
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   pruefen:
     runs-on: ubuntu-latest
