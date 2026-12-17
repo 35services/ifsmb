@@ -7,6 +7,8 @@ uuid: 6e37240e-4c67-4153-b0f9-b9ecc5b5cdef
 
 ## Angaben gemäß § 5 DDG
 
+# Diese Seite ist ein Testprojekt vom IfsMB und keine offizielle 35services e.V. Seite.
+
 **Institut für spontane Makespace Buildung – Falko Richter**<br>
 Falko Richter<br>
 c/o Kulturfabrik<br>
@@ -21,9 +23,6 @@ E-Mail: <a href="#" class="obf-mail" data-em="ZmFsa29AMzVzZXJ2aWNlcy5kZQ==">falk
 
 Falko Richter, c/o Kulturfabrik, Lehrter Straße 35, 10557 Berlin
 
-## Hinweis zum Namen
-
-Das „Institut für spontane Makespace Buildung“ ist **keine Hochschule, keine Behörde und kein wissenschaftliches Forschungsinstitut**, sondern eine private, ehrenamtliche Initiative von Falko Richter. Das Institut hat (noch) keine eigene Rechtsform.
 
 ## Haftung für Links
 
