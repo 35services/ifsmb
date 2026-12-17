@@ -55,7 +55,7 @@ Wollt ihr eins davon mit uns bauen? Schaut bei unseren [Projekten]({{ '/projects
 ### Gelände, Ketten und Traktoren
 
 - **Thumper** – ein 1:8-Rock-Crawler im Jeep-CJ7-Stil ([Printables](https://www.printables.com/model/323433-thumper-18-scale-rc-car-cj7-rock-crawler-by-blackc))
-- **Jeep-Gladiator-Karosserie im Maßstab 1:10** – ein Body-Kit zum Selberdrucken für 1:10-RC-Autos: große Teile, die in Stücken gedruckt, verklebt und lackiert werden; vorher den Radstand des eigenen Fahrgestells prüfen ([Modell auf 3dgo.app](https://3dgo.app/models/cults3d/jeep-gladiator-body-kit-1-10), stammt von Cults) – über die Kommentarfunktion vorgeschlagen
+- **Jeep-Gladiator-Karosserie im Maßstab 1:10** – detailliertes Body-Kit von MrPaulM mit Innenraum, Türen zum Öffnen, klappbaren Spiegeln, magnetisch abnehmbarem Hardtop und funktionierenden Scheinwerfern; passt auf seine Pickup-Fahrgestelle (Heck- oder Allradantrieb, separat erhältlich), 61 cm lang, 38 cm Radstand; kostenpflichtig (25 €, nur private Nutzung) ([Cults](https://cults3d.com/en/3d-model/game/jeep-gladiator-body-kit-1-10)) – über die Kommentarfunktion vorgeschlagen
 - **4x4 Mini-RC-Crawler mit eigener Fernsteuerung** – 3D-gedruckter Crawler mit kleinen N20-Getriebemotoren und selbstgebautem RC-Controller von Pro Know ([Video](https://www.youtube.com/watch?v=nN-Kt9q44bw))
 - **Kettenfahrzeuge** ([Video 1](https://www.youtube.com/watch?v=q3XNYwNZ97w), [Video 2](https://youtu.be/6lUlWxRsPhI))
 - **RC Avatar Scorpion V2** ([Cults](https://cults3d.com/en/3d-model/game/rc-avatar-scorpion-v2), [Video](https://youtu.be/UkFCE25-XTs))
