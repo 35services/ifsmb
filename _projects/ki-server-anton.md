@@ -19,7 +19,7 @@ Falko hat sich, wie viele Leute, einen Mac mini mit 16 GB RAM als kleinen Homese
 Ein neues Projekt von Anton und Falko: Anton baut einen **Server für lokale KI**. Falko hat **16 GB RAM** und eine **256-GB-SSD** beigesteuert.
 
 ![Eine NVIDIA-Tesla-Grafikkarte, in der Hand gehalten, im Hintergrund Kabel und ein Netzteil auf dem Boden](/assets/images/projekte/ki-server-anton/01.jpg)
-{: .gallery}
+{: .gallery .gallery-small}
 
 Der Server soll per **Tailscale** erreichbar sein. Dann kann man darauf mit [OpenCode](https://github.com/falkorichter/opencode-config) agentisch programmieren – Falkos Konfiguration liegt auf GitHub.
 
