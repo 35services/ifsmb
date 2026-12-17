@@ -4,6 +4,7 @@ date: 2026-08-12 13:14:00 +0200
 author: falko-richter
 tags: [platanus]
 linked: [/projects/3d-druck-ag-platanus-schule/]
+personal: true
 uuid: 426d8741-917e-4aeb-b05d-a5f56ef9cf40
 ---
 

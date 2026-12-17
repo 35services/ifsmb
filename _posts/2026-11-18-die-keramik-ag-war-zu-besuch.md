@@ -4,6 +4,8 @@ date: 2026-11-18 20:56:00 +0100
 author: falko-richter
 tags: [platanus]
 social_media_preview_image: /assets/images/news/die-keramik-ag-war-zu-besuch/01-social.jpg
+personal: true
+linked: [/projects/3d-druck-ag-platanus-schule/]
 uuid: 6baafe40-b3db-43fb-beab-ba21d116696b
 ---
 

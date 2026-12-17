@@ -8,6 +8,7 @@ links:
   - title: "How to make your own BlockFace Kit (Open Press Project)"
     url: https://openpressproject.com/blogs/news/what-is-the-blockface-stamp-kit
     category: link
+personal: true
 uuid: 3b7b15e1-94f7-4141-9fb3-90c4e04c5630
 ---
 

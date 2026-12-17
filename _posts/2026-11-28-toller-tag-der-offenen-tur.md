@@ -3,8 +3,9 @@ title: Toller Tag der offenen Tür 🖖
 date: 2026-11-28 15:33:00 +0100
 author: falko-richter
 tags: [rosalind-franklin-gym]
-linked: [/news/2026/11/26/zusatztermin-alle-drucker-bereiten-den-tag-der-offenen-tur-v/, /partners/rosalind-franklin-gymnasium/]
+linked: [/news/2026/11/26/zusatztermin-alle-drucker-bereiten-den-tag-der-offenen-tur-v/, /partners/rosalind-franklin-gymnasium/, /projects/3d-druck-ag-rosalind-franklin-gymnasium/]
 social_media_preview_image: /assets/images/news/toller-tag-der-offenen-tur/16-social.jpg
+personal: true
 uuid: 6f79116f-fc4b-4238-ad8a-72778d955021
 ---
 

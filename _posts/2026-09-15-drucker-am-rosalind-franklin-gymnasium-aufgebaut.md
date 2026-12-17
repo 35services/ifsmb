@@ -4,6 +4,7 @@ date: 2026-09-15 12:53:00 +0200
 author: falko-richter
 tags: [rosalind-franklin-gym]
 linked: [/projects/3d-druck-ag-rosalind-franklin-gymnasium/, /equipment/drucker-rosalind-franklin-gymnasium/, /news/2026/09/08/rosalind-franklin-drucker-auspacken-und-einrichten/]
+personal: true
 uuid: 80646fc1-fad8-4cc7-a493-847da534a63c
 ---
 

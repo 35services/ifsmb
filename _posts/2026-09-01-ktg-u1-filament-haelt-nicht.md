@@ -4,6 +4,7 @@ date: 2026-09-01 15:22:00 +0200
 author: falko-richter
 tags: [ktg, u1]
 linked: [/projects/3d-druck-ag-ktg/, https://35services.ifsmb.de/equipment/snapmaker-u1/]
+personal: true
 uuid: 9b3a09e4-1e74-4af6-a66f-0c2a2036ff46
 ---
 

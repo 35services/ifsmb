@@ -11,6 +11,7 @@ team:
 partners:
   - 35 services e. V.
 personal: true
+linked: [/news/2026/11/16/video-empfehlung-can-t-learn-cad-use-ai-instead-here-s-how/]
 uuid: f5664da6-2f25-45a9-b3e0-317d9a96cd93
 ---
 

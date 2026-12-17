@@ -3,7 +3,8 @@ title: "Snapmaker U1: Filament leer – und weiter"
 date: 2026-04-22 07:53:00 +0200
 author: falko-richter
 tags: [u1]
-linked: [https://35services.ifsmb.de/equipment/snapmaker-u1/]
+linked: [https://35services.ifsmb.de/equipment/snapmaker-u1/, /projects/3d-druck-ag-ktg/]
+personal: true
 uuid: aec6c7be-f641-462b-af3a-ffe66c37ebbe
 ---
 

@@ -10,6 +10,7 @@ links:
     url: https://www.tinkercad.com/things/1Btm1GCWz6h-ikea-hook-with-hole-for-switch
     category: link
 social_media_preview_image: /assets/images/news/ikea-kranz-halterung/05-social.jpg
+personal: true
 uuid: d524ba58-5f5c-49d8-b14f-3b879d0b88ca
 ---
 
