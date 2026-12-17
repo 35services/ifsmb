@@ -46,7 +46,8 @@ test("Ruby (slogan_line) = JavaScript für alle Slogans in _data/slogans.yml", (
     lines += ['x [**fett**](/news/) y', '[böse](javascript:alert(1))', '[fremd](//evil.example/)', 'a <b> & "c"']
     puts JSON.generate(lines.map { |l| [l, SloganFormat.cells(l)] })`;
   const out = JSON.parse(execFileSync("bundle", ["exec", "ruby", "-e", ruby], { cwd: ROOT, encoding: "utf8" }));
-  assert.ok(out.length > 10, "zu wenige Zeilen gelesen");
+  // 4 fixed test lines above + at least one slogan line (an instance may have only one slogan)
+  assert.ok(out.length > 4, "keine Zeilen aus _data/slogans.yml gelesen");
   for (const [line, rubyCells] of out) {
     assert.deepEqual(SF.cells(line).map((c) => [c.ch, c.hl, c.href]), rubyCells, line);
   }
