@@ -71,6 +71,15 @@ pages:
     lead: Ce qui se passe en ce moment à l’institut.
     empty: Pas encore d’actualités.
     personal_link: → Blogs personnels de l’équipe ({n})
+    topics_title: "Les sujets dont nous parlons le plus"
+    topics_lead: "Les projets et appareils qui ont le plus d’articles – un clic mène à toutes leurs actualités."
+    tools_title: "🧰 Outils à essayer"
+    tools_lead: "De petits outils qui fonctionnent directement dans votre navigateur."
+    all_title: "📰 Toutes les actualités"
+    platform_title: "🖥️ Nouveautés du site"
+    platform_lead: "Nouvelles fonctions et changements de ce site lui-même."
+    kind_project: "Projet"
+    kind_device: "Appareil"
   personal_news:
     title: Blogs personnels
     lead: Des nouvelles privées de Makespace de l’équipe – ce que nous construisons à la maison et à côté.
@@ -556,6 +565,8 @@ form:
   search: Rechercher …
   remove: Retirer {name}
   index_loading: Chargement de l’index de recherche …
+  ac_count: { one: "{n} résultat", other: "{n} résultats" }
+  ac_more: "Charger plus de résultats plein texte (encore {n})"
   copied_github: Copié – GitHub est ouvert dans un nouvel onglet.
   copied_paste: Copié – dans l’éditeur GitHub, tout sélectionner (⌘A / Ctrl+A) et coller (⌘V / Ctrl+V).
   copy_failed: La copie n’a pas fonctionné – merci de copier le texte ci-dessous.
@@ -816,3 +827,6 @@ crypto:
   share_link_label: "Lien d’accès (contient le mot de passe)"
   opened_by_link: "🔗 Ouvert avec un lien d’accès. Il est désormais mémorisé sur cet appareil – « Verrouiller à nouveau » l’oublie."
   link_wrong: "Le mot de passe du lien d’accès ne correspond pas (ou plus). Merci de le saisir toi-même."
+carousel:
+  prev: "Précédent"
+  next: "Suivant"

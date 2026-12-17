@@ -11,9 +11,10 @@
   Placed between the content and „Verbindungen“: _includes/verbindungen.html includes it with inline=true (inside the
   page's own container); _layouts/default.html adds it below the content only on pages without „Verbindungen“.
   Approved public comments (only with the visitor's consent, checkbox „publish“, and after approval via the link in
-  the mail) are listed at the top of the dialog: from site.data.comments_public (_plugins/comments.rb, fetched at
-  build time) and refreshed by comment.js when the dialog is opened. _includes/comment-count.html shows the number
-  at the top of the page.
+  the mail) are listed at the top of the dialog: comment.js loads them from the endpoint (?action=comments) when the
+  page loads – nothing is built into the page – and _includes/comment-count.html shows the number at the top.
+  data-version on the form = expected endpoint version (_plugins/comment_version.rb); comment.js warns in the console
+  if the uploaded script differs.
   Params: page, narrow (true/false), inline (true = no own container).
 {%- endcomment -%}
 {%- assign cm_p = include.page -%}
@@ -36,16 +37,10 @@
     <h2 id="comment-title" data-i18n="comment.title" data-i18n-params="{{ "name" | i18n_params: cm_title }}">{{ "comment.title" | t: "name", cm_title }}</h2>
     <p class="comment-thanks note" role="status" hidden data-i18n="comment.thanks">{{ "comment.thanks" | t }}</p>
     <p class="comment-thanks-pending note" role="status" hidden data-i18n="comment.thanks_pending">{{ "comment.thanks_pending" | t }}</p>
-    {%- comment -%}approved public comments: static from the build (_plugins/comments.rb), refreshed by comment.js on opening{%- endcomment -%}
-    {%- assign cm_list = site.data.comments_public[cm_p.uuid] | default: empty %}
-    <section class="comment-list"{% if cm_list.size == 0 %} hidden{% endif %}>
-      <h3><span data-i18n="comment.list_heading">{{ "comment.list_heading" | t }}</span> (<span class="comment-list-n">{{ cm_list.size }}</span>)</h3>
-      <ol class="comment-items">
-        {%- for c in cm_list %}
-        <li class="comment-item" id="kommentar-{{ c.id }}"><p class="comment-meta"><strong>{% if c.name != "" %}{{ c.name | escape }}{% else %}<span data-i18n="comment.anonymous">{{ "comment.anonymous" | t }}</span>{% endif %}</strong> · {{ c.date | i18n_date }}</p>
-          <p class="comment-text">{{ c.message | escape | newline_to_br }}</p></li>
-        {%- endfor %}
-      </ol>
+    {%- comment -%}approved public comments: filled by comment.js from the endpoint{%- endcomment %}
+    <section class="comment-list" hidden>
+      <h3><span data-i18n="comment.list_heading">{{ "comment.list_heading" | t }}</span> (<span class="comment-list-n">0</span>)</h3>
+      <ol class="comment-items"></ol>
     </section>
     <p data-i18n="comment.intro">{{ "comment.intro" | t }}</p>
     {%- if cm_p.encrypted %}
@@ -55,7 +50,7 @@
     <div class="comment-form-part" hidden>
     <h3 data-i18n="comment.form_heading">{{ "comment.form_heading" | t }}</h3>
     <p class="small" data-i18n="comment.form_text">{{ "comment.form_text" | t }}</p>
-    <form class="comment-form" action="{{ cm_endpoint }}" method="POST" accept-charset="UTF-8">
+    <form class="comment-form" action="{{ cm_endpoint }}" method="POST" accept-charset="UTF-8" data-version="{{ site.comments.version }}">
       <input type="hidden" name="page" value="{{ cm_url }}">
       <input type="hidden" name="title" value="{{ cm_title | escape }}">
       <input type="hidden" name="type" value="{{ cm_type }}">

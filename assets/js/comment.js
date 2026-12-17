@@ -4,7 +4,10 @@
 //   (sha256("<challenge>:<nonce>") with `difficulty` leading zero bits) – usually done before the text is written
 // - on submit: send the fields plus the page's Microdata (_includes/microdata.html) as JSON, the challenge and the
 //   nonce as a simple form-urlencoded POST (no CORS preflight); show the thank-you note or an error
-// - on opening: reload the approved public comments of this page (?action=comments&uuid=…) into the list at the top
+// - on page load: the approved public comments of this page (?action=comments&uuid=…) → list at the top of the dialog
+//   and the count badge at the top of the page (_includes/comment-count.html); again on opening if that failed.
+//   The answer carries the endpoint's version; if it differs from data-version on the form (the hash of
+//   _server/comment/comment.php in this build) the console says so – the uploaded script is not the current one.
 //   of the dialog and the count at the top of the page (both come from the build; this only brings them up to date)
 // Without fetch/crypto.subtle the form stays hidden and only the GitHub way is offered.
 (function () {
@@ -77,19 +80,50 @@
       return job;
     }
 
-    // approved public comments of this page – once per page view, only after a click (no request on page load)
-    var listJob = null;
+    // approved public comments of this page – once per page view (on load, retried when the dialog opens)
+    var listJob = null, listUrl = '';
     function loadComments() {
       var list = dialog && dialog.querySelector('.comment-list');
       var uuid = form.querySelector('input[name=uuid]');
-      if (listJob || !list || !uuid) return;
+      if (!list || !uuid) return;
       var url = new URL(endpoint(), location.href);
       url.searchParams.set('action', 'comments');
       url.searchParams.set('uuid', uuid.value);
+      if (listJob && listUrl === url.toString()) return; // asked already (a changed address asks again)
+      listUrl = url.toString();
       listJob = fetch(url.toString(), { mode: 'cors', credentials: 'omit', cache: 'no-store' })
         .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (d) { if (d && d.ok && Array.isArray(d.comments)) renderComments(list, d.comments); })
-        .catch(function () { listJob = null; }); // keep what the build put there
+        .then(function (d) {
+          if (!d || !d.ok || !Array.isArray(d.comments)) throw new Error('comments');
+          renderComments(list, d.comments);
+          showCount(d.comments.length);
+          checkVersion(d.version);
+        })
+        .catch(function () { listJob = null; }); // try again when the dialog is opened
+    }
+
+    // „💬 n Kommentare“ at the top of the page – only from one comment on
+    function showCount(n) {
+      document.querySelectorAll('.comment-count').forEach(function (box) {
+        var a = box.querySelector('a');
+        if (a) {
+          a.setAttribute('data-i18n-params', JSON.stringify({ n: n }));
+          var s = window.I18n ? window.I18n.t('comment.count', { n: n }) : null;
+          a.textContent = s && s !== 'comment.count' ? s : '💬 ' + n + (n === 1 ? ' Kommentar' : ' Kommentare');
+        }
+        box.hidden = n === 0;
+        var line = box.closest('.comment-count-line');
+        if (line) line.hidden = n === 0;
+      });
+    }
+
+    // the uploaded endpoint should be the script from this build (_plugins/comment_version.rb)
+    function checkVersion(version) {
+      var want = form.getAttribute('data-version');
+      if (!want || want === version) return; // no version at all = endpoint older than API 2.0.0
+      document.documentElement.setAttribute('data-comment-endpoint', 'outdated');
+      if (window.console) console.warn('Kommentar-Endpunkt: Version ' + (version || '(keine – älter als API 2.0.0)') + ' auf dem Server, erwartet ' + want +
+        ' – _server/comment/comment.php als index.php neu hochladen (COMMENTS.md, „Version prüfen“).');
     }
 
     function renderComments(list, comments) {
@@ -142,7 +176,8 @@
     // start early: opening the dialog or typing
     document.querySelectorAll('[data-abo="' + (dialog ? dialog.id : '') + '"]').forEach(function (a) { a.addEventListener('click', function () { prepare(); loadComments(); }); });
     form.addEventListener('focusin', function () { prepare(); });
-    if (dialog && dialog.open) { prepare(); loadComments(); }
+    loadComments();
+    if (dialog && dialog.open) prepare();
 
     form.addEventListener('submit', async function (ev) {
       ev.preventDefault();

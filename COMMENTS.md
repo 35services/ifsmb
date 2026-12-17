@@ -40,11 +40,17 @@ Ohne JavaScript (oder ohne `fetch`/`crypto.subtle`) bleibt das Formular ausgeble
 | `_server/comment/comment.php` | der Endpunkt – auf dem Webspace als `index.php` |
 | `_server/comment/config.example.php` | Vorlage für `config.php` (Empfänger, Absender, erlaubte Herkunft, Geheimnis, Grenzen) – `config.php` nie einchecken |
 | `_server/comment/test_endpoint.php` | Tests des Endpunkts (siehe unten) |
+| `_server/comment/api.yml` | **Beschreibung der HTTP-API** (Aktionen, Parameter, Antworten als JSON Schema, Fehlercodes) mit `api_version` – Vertrag zwischen Website und Webspace |
+| `_server/comment/CHANGELOG.md` | **eigener Changelog des Servers**: jede API-Version mit „was beim Hochladen zu tun ist“ |
+| `_scripts/check_comment_api.rb` | prüft `api.yml` gegen `comment.php` und den Changelog, die Rückwärtskompatibilität gegenüber `main` und die Antworten des laufenden Skripts (Workflow „Prüfen“) |
 | `_tests/e2e/comment.test.js` | Browser-Test des Fensters gegen einen echten lokalen Endpunkt |
 | `_config.yml` → `comments.endpoint` | Adresse des Endpunkts; leer = nur GitHub |
-| `_plugins/comments.rb` | holt beim Bauen die freigegebenen Kommentare (`?action=export`) → `site.data.comments_public` |
-| `_includes/comment-count.html` | „💬 3 Kommentare“ oben auf der Seite (nur mit mindestens einem), öffnet das Fenster |
-| `.github/workflows/pages.yml` → `schedule` | baut die Seite viermal am Tag neu, damit neue Freigaben auch ohne Push gezählt werden |
+| `_includes/comment-count.html` | „💬 3 Kommentare“ oben auf der Seite – versteckt im HTML, `comment.js` füllt die Zahl und zeigt es ab einem Kommentar; öffnet das Fenster |
+| `_plugins/comment_version.rb` | Hash von `_server/comment/comment.php` → `site.comments.version` → `data-version` am Formular (erwartete Version des Endpunkts) |
+| `_scripts/check_comment_backend.rb` | vergleicht jede Datei auf dem Webspace und im Upload-Ordner mit dem Repository, zeigt Probleme in `config.php`; `--sync <ordner>` bringt den Upload-Ordner auf den Stand (siehe „Version prüfen und hochladen“); `--upload-plan <ordner>` sagt dem Workflow, welche Dateien hochzuladen sind |
+| `.github/workflows/comment-deploy.yml` | **lädt den Endpunkt automatisch hoch** (FTP mit TLS) nach jedem Push auf `main`, der `comment.php` oder `mailtest.php` ändert, und prüft danach den Webspace; von Hand als Probelauf (siehe „Version prüfen und hochladen“) |
+| `_scripts/deploy_comment_endpoint.sh` | das Hochladen selbst (`lftp`): nur geänderte Dateien, je über eine temporäre Datei in `data/` und Umbenennen; nie `config.php` oder Kommentare; `--dry-run` ändert nichts |
+| `.github/workflows/pages.yml` | ruft beim Deployment `check_comment_backend.rb --nur-warnen` auf: Warnung, wenn der Webspace nicht auf dem Stand ist |
 | `_data/i18n/*.yml` → `comment.*` | Texte auf Deutsch, Englisch, Französisch |
 | `impressum/index.md` (`#kommentare`) | Datenschutz |
 
@@ -66,10 +72,10 @@ Wer im Formular **„Darf nach unserer Freigabe … öffentlich erscheinen“** 
 
 - **Warum ein Knopf statt eines direkten Links?** Mailprogramme und Virenscanner rufen Links in Mails oft selbst auf. Mit GET allein würde jeder Kommentar sofort freigegeben.
 - **Die Links sind signiert** (HMAC mit `secret`) und gelten für genau diesen Kommentar und genau diese Aktion; ohne Mail kann niemand freigeben. Der Löschen-Link funktioniert auch nach der Freigabe noch: Damit verschwindet ein veröffentlichter Kommentar wieder.
+- **Mehrere Empfänger*innen:** `to` in `config.php` darf eine Adresse sein, mehrere mit Komma (`'a@…, b@…'`) oder eine Liste (`['a@…', 'b@…']`). Alle bekommen dieselbe Mail mit denselben Links und sehen die anderen unter „An:“; wer zuerst klickt, gibt frei oder löscht. Bei SMTP geht ein `RCPT TO` je Adresse raus – lehnt der Server eine ab, bekommen die anderen die Mail trotzdem (`data/error.log`: „1 of 2 recipients rejected“, ohne Adressen). `mailtest.php` zeigt die Zahl der gültigen Empfänger*innen.
 - **Nicht freigegebene** werden nach `pending_days` (60) Tagen gelöscht. Geht die Mail nicht raus, wird der Kommentar gar nicht erst behalten (sonst hätte niemand die Links).
-- **Anzeigen:** Beim Bauen holt `_plugins/comments.rb` alle freigegebenen von `?action=export` (öffentliche Felder: `id`, `name`, `message`, `date`) und schreibt sie fest in die Seite: Zahl oben (`_includes/comment-count.html`), Liste oben im Fenster (`_includes/comment-button.html`). Erst beim Öffnen des Fensters lädt `comment.js` die aktuelle Liste (`?action=comments&uuid=…`) – so sieht man Freigaben sofort, und eine Seite stellt beim bloßen Aufrufen keine Verbindung zum Webspace her (Versprechen im Impressum). Die Zahl oben folgt mit dem nächsten Bauen (Push oder `schedule` in `pages.yml`, viermal am Tag).
-- **Ohne Endpunkt oder offline** (`IFSMB_OFFLINE=1`) baut die Seite ohne Kommentare; ist der Endpunkt nicht erreichbar, gibt es nur eine Warnung. Zum Ausprobieren: `IFSMB_COMMENTS_JSON=<datei>` liest den Export aus einer Datei.
-- **Sicherheit:** Text erscheint immer nur als Text (Liquid `escape`, im JS `textContent`), Zeilenumbrüche werden zu `<br>`. Die Seiten-uuid wird streng geprüft (kein Pfad über `../`).
+- **Anzeigen (nur JavaScript, kein Neubau):** Beim Aufruf einer Seite fragt `comment.js` den Endpunkt (`?action=comments&uuid=…`, öffentliche Felder `id`, `name`, `message`, `date` plus `version`) und füllt die Zahl oben (`_includes/comment-count.html`) und die Liste oben im Fenster (`_includes/comment-button.html`). Freigaben erscheinen damit sofort, ohne die Website neu zu bauen. Klappt die Anfrage nicht, bleibt beides versteckt; beim Öffnen des Fensters wird es noch einmal versucht. Ohne JavaScript gibt es weder Zahl noch Liste (der Knopf führt dann zu GitHub). Datenschutz: Jede Seite mit Kommentar-Knopf stellt damit beim Aufruf eine Verbindung zu unserem Webspace her – im Impressum (`#kommentare`) beschrieben. Der Endpunkt spart sich bei dieser Anfrage das Aufräumen von `data/`, damit sie billig bleibt.
+- **Sicherheit:** Text erscheint immer nur als Text (im JS `textContent`), Zeilenumbrüche werden zu `<br>`. Die Seiten-uuid wird streng geprüft (kein Pfad über `../`).
 
 ## Was liegt in `data/`?
 
@@ -152,6 +158,95 @@ curl -s https://deadfalkon.de/formsubmit/config.php
 
 Zum Schluss auf ifsmb.de selbst einen Kommentar schicken und das Postfach prüfen (Betreff „Kommentar: <Titel>“, Antworten gehen an die angegebene Adresse).
 
+### 5. API und Versionen {#api}
+
+Zwei verschiedene Versionen:
+
+| | was | woher | wofür |
+|---|---|---|---|
+| **API-Version** (`2.0.0`) | Stand der Schnittstelle, [Semantic Versioning](https://semver.org/lang/de/) | `api.yml` → `api_version`, `COMMENT_API_VERSION` in `comment.php`, Abschnitt in `_server/comment/CHANGELOG.md` | Passt eine Website zu einem Endpunkt? Was ändert sich beim Hochladen? |
+| **Prüfsumme** (`1a2b3c4d5e6f`) | genau diese Datei | automatisch aus dem Inhalt | Liegt auf dem Webspace wirklich, was im Repository steht? (Abschnitt 6) |
+
+**Bei jeder Änderung an `comment.php`, die man von außen merkt** (Aktion, Parameter, Antwortfeld, Fehlercode, Einstellung):
+1. `api.yml` anpassen und `api_version` erhöhen – MAJOR, wenn eine bestehende Website brechen kann (Aktion oder Antwortfeld entfernt, Typ erweitert, Pflichtfeld neu, Feld kürzer, anderer HTTP-Status), sonst MINOR (Neues) oder PATCH (Fehler behoben).
+2. `COMMENT_API_VERSION` in `comment.php` auf dieselbe Version.
+3. Abschnitt in `_server/comment/CHANGELOG.md` – mit „**Hochladen:** …“ (was auf den Webspace muss, ob `config.php` sich ändert).
+4. `ruby _scripts/check_comment_api.rb` – vergleicht mit `main` und startet das Skript:
+
+```
+1. Version 2.0.0                       COMMENT_API_VERSION und CHANGELOG passen
+2. Rückwärtskompatibel?                gegenüber origin/main: entfernt/verschärft? → Hauptversion nötig
+3. Vertrag: laufendes Skript ↔ api.yml challenge, comments, version, submit (echte Rechenaufgabe), moderate, Fehler –
+                                       jede Antwort gegen ihr Schema, undokumentierte Felder sind ein Fehler
+```
+
+Der Workflow „Prüfen“ lässt einen Pull Request durchfallen, wenn etwas nicht passt. `--base <ref>` vergleicht mit einem anderen Stand, `--no-contract` geht ohne PHP.
+
+**Rückwärtskompatibel heißt hier:** Eine Website, die für die alte Version gebaut ist, funktioniert mit dem neuen Skript weiter. Bisher gilt: Website-Stand vor #497 + Endpunkt 2.0.0 → funktioniert (nur das Abholen beim Bauen fällt mit Warnung weg); Website ab #497 + Endpunkt 1.1.0 → funktioniert, Zahl und Liste erscheinen, die Konsole warnt wegen der Version.
+
+### 6. Version prüfen und hochladen {#version}
+
+Die Website weiß, welche Version des Endpunkts zu ihr gehört; der Endpunkt sagt, welche Dateien bei ihm liegen. So fallen halb hochgeladene, vergessene oder alte Dateien auf.
+
+- **Version** = die ersten 12 Zeichen von SHA-256 über die Datei (Zeilenenden vereinheitlicht, damit ein FTP-Upload im Textmodus nichts ändert). Dieselbe Formel steht in `comment.php` (`endpoint_version()`, `endpoint_files()`), `_plugins/comment_version.rb` und `_scripts/check_comment_backend.rb`. Nichts muss von Hand hochgezählt werden.
+- **`?action=version`** (öffentlich, ohne Herkunft, antwortet auch bei kaputter `config.php`):
+  `{"ok":true,"version":"…","files":{"index.php":"…","mailtest.php":"…"|null,"data/.htaccess":"…"},"config_problems":[],"php":"8.3"}`
+  `config_problems` nennt nur **Namen** von Einstellungen, nie Werte: `to` (keine gültige Adresse), `from`, `secret` (zu kurz), `allowed_origins`, `transport`, `smtp` (kein Host), `data_dir… (not writable)`.
+- **Im Browser:** `comment.js` vergleicht die `version` aus der Kommentarliste mit `data-version` am Formular. Weicht sie ab, steht in der Konsole „Kommentar-Endpunkt: Version … auf dem Server, erwartet …“ und `<html data-comment-endpoint="outdated">`. Besucher*innen merken nichts.
+- **Beim Deployment** warnt `pages.yml`, wenn der Webspace nicht auf dem Stand ist (bricht nicht ab).
+
+#### Automatisch: GitHub Action „Kommentar-Endpunkt hochladen“
+
+`.github/workflows/comment-deploy.yml` lädt den Endpunkt nach jedem Push auf `main` hoch, der `_server/comment/comment.php`, `mailtest.php`, `_scripts/check_comment_backend.rb`, `_scripts/deploy_comment_endpoint.sh` oder den Workflow selbst ändert (README, Changelog, `api.yml`, Tests und `config.example.php` landen nicht auf dem Webspace und lösen nichts aus).
+
+1. `check_comment_backend.rb --upload-plan` baut den Upload-Ordner in einem temporären Ordner (dieselbe Dateiliste wie `--sync`) und vergleicht jede Datei mit `?action=version`: hochgeladen wird **nur, was abweicht**. `mailtest.php` nur, wenn sie schon auf dem Webspace liegt (sie soll nach dem Mailtest gelöscht werden). Ohne Dateiliste vom Webspace (kaputte oder sehr alte `index.php`): `index.php` und `data/.htaccess`.
+2. `_scripts/deploy_comment_endpoint.sh` verbindet sich per **FTP mit TLS** (Explicit AUTH TLS/FTPES, Port 21, `lftp`; TLS auch für die Datenverbindung, Zertifikat und Hostname werden geprüft) und bricht ab, wenn im Zielordner `config.php` oder `data/` fehlen – das erste Einrichten bleibt Handarbeit (README, „Einrichten“).
+3. **Reihenfolge und halbe Dateien:** Jede Datei geht zuerst als `data/<name>.upload` hoch (in `data/`, das die `.htaccess` sperrt – nie aufrufbar) und wird dann an ihren Platz **umbenannt**; ein Umbenennen ersetzt die Datei auf einen Schlag, ein abgebrochener Upload lässt die alte Datei stehen. `data/.htaccess` und `mailtest.php` zuerst, `index.php` zuletzt. Lehnt der Server das Umbenennen auf eine bestehende Datei ab, wird die alte erst gelöscht (Warnung im Protokoll; kurz 404, nie ein halbes Skript).
+4. **Nie angefasst:** `config.php`, alles in `data/` außer `.htaccess` (`comments/`, `used/`, `rate/`, `error.log`). Kein Spiegeln, nichts wird gelöscht.
+5. Danach `ruby _scripts/check_comment_backend.rb` **ohne** `--nur-warnen`: Der Lauf schlägt fehl, wenn ein Hash nicht stimmt oder `config.php` Probleme meldet. Bis zu fünf Versuche im Abstand von 15 s, weil PHP kompilierte Skripte (opcache) noch ein paar Sekunden zwischenspeichert.
+
+**Zugangsdaten** als Repository-Secrets (nur Falko kann sie anlegen; nie in Dateien, Commits, Issues oder Protokolle schreiben):
+
+```bash
+gh secret set FTP_HOST     -R falkorichter/ifsmb.de   # Server (ohne ftp://), fragt nach dem Wert
+gh secret set FTP_USER     -R falkorichter/ifsmb.de
+gh secret set FTP_PASSWORD -R falkorichter/ifsmb.de
+gh secret set FTP_PATH     -R falkorichter/ifsmb.de   # Zielordner, hier /www/formsubmit/
+```
+
+Fehlen sie (Forks, andere Instanzen), überspringt der Workflow alles mit einem Hinweis und bleibt grün. Das Passwort bekommt `lftp` über eine Umgebungsvariable (`--env-password`), die Befehle über die Standardeingabe – nichts davon steht im Protokoll.
+
+**Von Hand** (Actions → „Kommentar-Endpunkt hochladen“ → „Run workflow“, oder):
+
+```bash
+gh workflow run comment-deploy.yml -R falkorichter/ifsmb.de -f dry_run=true    # Probelauf: verbinden, Zielordner ansehen, Plan zeigen
+gh workflow run comment-deploy.yml -R falkorichter/ifsmb.de -f dry_run=false   # wirklich hochladen und prüfen
+gh run watch -R falkorichter/ifsmb.de                                           # Protokoll verfolgen
+```
+
+Lokal geht dasselbe mit `FTP_HOST=… FTP_USER=… FTP_PASSWORD=… FTP_PATH=/www/formsubmit/ _scripts/deploy_comment_endpoint.sh --dry-run` (braucht `lftp`). **Zertifikat:** Vor dem Verbinden prüft das Skript das Zertifikat des Servers selbst (Schritt „Zertifikat des Servers prüfen“ im Protokoll):
+- **Gilt es nicht für `FTP_HOST`** (bei geteiltem Webspace meist auf den Servernamen des Hosters ausgestellt, nicht auf die eigene Domain), bricht es ab und nennt die Namen, für die es gilt – dann das Secret `FTP_HOST` auf einen davon setzen (gleicher Server, gleiche Zugangsdaten).
+- **Schickt der Server keine Zwischenzertifikate** (lftp meldet sonst „The certificate issuer is unknown“), holt das Skript sie wie ein Browser über die Adresse im Zertifikat (AIA, „CA Issuers“), prüft sie mit `openssl verify` gegen die Stammzertifikate des Systems und den Hostnamen und gibt sie nur dann an lftp (`ssl:ca-file`). Eine gefälschte Antwort beim Nachladen fällt bei der Prüfung durch.
+
+Die Prüfung in lftp (`ssl:verify-certificate`, `ssl:check-hostname`) bleibt immer an – nie abschalten.
+
+#### Von Hand
+
+```bash
+# 1. Upload-Ordner auf den Stand des Repositorys bringen (index.php, data/.htaccess, leere data/used, data/rate;
+#    config.php und gespeicherte Kommentare bleiben, mailtest.php nur, wenn sie schon dort liegt) und prüfen
+ruby _scripts/check_comment_backend.rb --sync <upload-ordner>
+# 2. den ganzen Ordner per FTP nach /www/formsubmit/ hochladen (data/ mit Schreibrechten, siehe README)
+# 3. noch einmal prüfen – Upload-Ordner und Webspace
+ruby _scripts/check_comment_backend.rb <upload-ordner>
+#   Repository: index.php = 1a2b3c4d5e6f (_server/comment/comment.php)
+#   Upload-Ordner …:  index.php 1a2b3c4d5e6f ✓ · mailtest.php fehlt (optional) · data/.htaccess fa28d421a28e ✓
+#   Webspace …:       index.php 1a2b3c4d5e6f ✓ · … · config.php in Ordnung ✓ · PHP 8.3
+#   ✓ Frontend und Backend passen zusammen.
+```
+
+Ein ✗ bei einer Datei auf dem Webspace heißt: unvollständig oder alter Stand – noch einmal hochladen. „keine Dateiliste“ heißt: `index.php` fehlt, bricht mit einem PHP-Fehler ab (oft ein abgeschnittener Upload) oder ist älter als `?action=version`.
+
 ## Fehlersuche
 
 | Symptom | Ursache | Abhilfe |
@@ -193,4 +288,4 @@ Die Tests bauen den Webhoster nur nach. Ob dort wirklich Mails rausgehen, zeigt 
 - **Schwieriger machen:** `difficulty` in `config.php` um 1 erhöhen verdoppelt die Rechenzeit im Browser (17 ≈ 1–2 s, 18 ≈ 2–4 s auf älteren Handys).
 - **Anderer Webspace:** Skript dort einrichten, `comments.endpoint` in `_config.yml` ändern, Impressum nennt den Host automatisch.
 - **Nur GitHub:** `comments.endpoint: ""` – das Formular verschwindet, alles andere bleibt.
-- **Ganz entfernen:** `{% include comment-button.html … %}` aus `_layouts/default.html` und `_includes/verbindungen.html`, `{% include comment-count.html %}` aus den Layouts, `_plugins/comments.rb`, den `schedule` in `pages.yml`, dann `_includes/comment-button.html`, `assets/js/comment.js`, `_server/comment/`, `_tests/e2e/comment.test.js`, die `comment.*`-Texte, den Absatz im Impressum, die Schritte in den Workflows und den Eintrag in `DEPENDENCIES.md`.
+- **Ganz entfernen:** `{% include comment-button.html … %}` aus `_layouts/default.html` und `_includes/verbindungen.html`, `{% include comment-count.html %}` aus den Layouts, `_plugins/comment_version.rb`, `_scripts/check_comment_backend.rb` und seinen Schritt in `pages.yml`, dann `_includes/comment-button.html`, `assets/js/comment.js`, `_server/comment/`, `_tests/e2e/comment.test.js`, die `comment.*`-Texte, den Absatz im Impressum, die Schritte in den Workflows und den Eintrag in `DEPENDENCIES.md`.

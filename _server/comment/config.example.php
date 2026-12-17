@@ -1,7 +1,9 @@
 <?php
 // Copy to config.php next to comment.php and fill in. config.php is never committed (.gitignore).
 return [
-    // Who gets the comments – stays on the server, never on the website
+    // Who gets the comments (and the approve/delete links) – stays on the server, never on the website.
+    // One address, several separated by commas, or a list: ['a@example.org', 'b@example.org'].
+    // Everyone gets the same mail and sees the other recipients in "To:"; any of them can approve or delete.
     'to' => 'comments@example.org',
     // Sender address: must belong to the webspace's own domain, otherwise mails land in spam
     'from' => 'website@example.org',

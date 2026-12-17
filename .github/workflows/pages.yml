@@ -7,10 +7,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  # rebuild a few times a day: approved comments (_plugins/comments.rb, fetched at build time) show up in the count
-  # at the top of the page without a push; the dialog itself loads the current list when it is opened
-  schedule:
-    - cron: "17 5,11,17,23 * * *"
 
 permissions:
   contents: read
@@ -52,6 +48,8 @@ jobs:
         run: ruby _scripts/uuids_ergaenzen.rb --pruefen --nur-warnen
       - name: Formulare und Pages-CMS-Felder testen
         run: ruby _scripts/test_formulare.rb
+      - name: Kommentar-Endpunkt auf dem Webspace = Stand des Repositorys? (nur Warnung)
+        run: ruby _scripts/check_comment_backend.rb --nur-warnen
       - run: bundle exec jekyll build
         env:
           JEKYLL_ENV: production

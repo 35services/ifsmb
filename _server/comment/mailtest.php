@@ -26,6 +26,8 @@ $sp = preg_split('/\s+/', trim((string) ini_get('sendmail_path')))[0] ?? '';
 echo 'sendmail-Programm ausführbar: ', $sp !== '' ? $yn(@is_executable($sp)) : '?', "\n";
 echo 'stream_socket_client vorhanden: ', $yn(function_exists('stream_socket_client')), ' · openssl: ', $yn(extension_loaded('openssl')), "\n";
 echo 'Absender (from): ', is_array($c) && isset($c['from']) ? $mask($c['from']) : '?', "\n";
+$to = is_array($c) ? recipients($c['to'] ?? '') : [];
+echo 'Empfänger (to): ', $to ? count($to) . ' – ' . $mask(implode(', ', $to)) : 'KEINE gültige Adresse', "\n";
 $log = is_array($c) ? ($c['data_dir'] ?? __DIR__ . '/data') . '/error.log' : '';
 echo 'data/error.log: ', $log !== '' && is_file($log)
     ? "\n  " . $mask(str_replace("\n", "\n  ", trim(implode('', array_slice(file($log), -5)))))
@@ -55,17 +57,19 @@ if ($key === '' || !hash_equals($key, (string) ($_GET['key'] ?? ''))) {
 }
 $subject = 'Mailtest ' . date('Y-m-d H:i');
 $text = "Test vom Kommentar-Endpunkt – äöü.\n";
+$to_header = implode(', ', $to);
 if (!empty($c['smtp']['user'])) {
-    $data = 'Date: ' . date('r') . "\r\nTo: " . $c['to'] . "\r\nFrom: " . $c['from']
+    $data = 'Date: ' . date('r') . "\r\nTo: " . $to_header . "\r\nFrom: " . $c['from']
         . "\r\nSubject: $subject (SMTP)\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n" . $text;
-    $e = smtp_send($c['smtp'], $c['from'], $c['to'], $data);
-    echo "\nSMTP mit Anmeldung: ", $e === '' ? 'verschickt ✓' : 'FEHLER – ' . $mask($e), "\n";
+    $e = smtp_send($c['smtp'], $c['from'], $to, $data, $rejected);
+    echo "\nSMTP mit Anmeldung: ", $e === '' ? 'verschickt ✓' : 'FEHLER – ' . $mask($e),
+        $e === '' && $rejected ? " (aber $rejected von " . count($to) . ' Empfänger*innen abgelehnt)' : '', "\n";
 } else {
     echo "\nSMTP mit Anmeldung: keine Zugangsdaten in config.php ('smtp' => [...]) – teste mail()\n";
     $h = "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nFrom: " . $c['from'];
     foreach (['mit -f' => '-f' . $c['from'], 'ohne -f' => null] as $what => $param) {
         error_clear_last();
-        $ok = $param === null ? @mail($c['to'], "$subject ($what)", $text, $h) : @mail($c['to'], "$subject ($what)", $text, $h, $param);
+        $ok = $param === null ? @mail($to_header, "$subject ($what)", $text, $h) : @mail($to_header, "$subject ($what)", $text, $h, $param);
         $err = error_get_last();
         echo "mail() $what: ", $ok ? 'true (vom Server angenommen)' : 'FALSE', $err ? ' – ' . $mask($err['message']) : '', "\n";
     }

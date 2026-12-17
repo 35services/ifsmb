@@ -44,6 +44,11 @@ jobs:
         run: |
           php --version | head -1
           php _server/comment/test_endpoint.php
+      # api.yml ↔ comment.php ↔ _server/comment/CHANGELOG.md, backwards compatible with main, contract with the running script
+      - name: API des Kommentar-Endpunkts prüfen (Version, Changelog, rückwärtskompatibel zu main)
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          ruby _scripts/check_comment_api.rb --base origin/main
       - name: Seite bauen
         run: bundle exec jekyll build
       # Bakes every preview into _site/assets/images/og/ (nothing is committed)

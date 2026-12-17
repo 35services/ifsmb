@@ -1,0 +1,151 @@
+# HTTP API of the comment endpoint (_server/comment/comment.php, on the webspace as index.php).
+# The contract between the website (assets/js/comment.js, _scripts/check_comment_backend.rb) and the server.
+#
+# - api_version follows semantic versioning: MAJOR for anything that can break an existing client (an action or a
+#   response field removed, a type changed, a request field newly required or shorter), MINOR for additions, PATCH
+#   for fixes without a visible change of the API. Must equal COMMENT_API_VERSION in comment.php and have a section
+#   in CHANGELOG.md next to this file.
+# - _scripts/check_comment_api.rb checks it: against the description on main (backwards compatibility) and against
+#   the running script (every documented response, nothing undocumented – additionalProperties: false).
+# - Schemas: a small JSON Schema subset – type (or list of types), properties, required, additionalProperties,
+#   items, enum, pattern, minimum, maxLength.
+api_version: 2.0.0
+
+base: >-
+  The folder address of the script (comments.endpoint in _config.yml), e.g. https://deadfalkon.de/formsubmit/.
+  All actions are this address with ?action=…; sending a comment is a POST to the address itself.
+
+origin: >-
+  Actions with origin: required answer only requests whose Origin header is in allowed_origins (config.php), with
+  Access-Control-Allow-Origin set to that origin; others get 403 {"ok": false, "error": "origin"}.
+  OPTIONS (CORS preflight) answers 204 for allowed origins.
+
+errors:
+  description: >-
+    Every JSON error is {"ok": false, "error": "<code>"} with the HTTP status given here.
+  schema:
+    type: object
+    additionalProperties: false
+    required: [ok, error]
+    properties:
+      ok: { enum: [false] }
+      error: { type: string }
+  codes:
+    origin: { status: 403, since: 1.0.0, description: Origin header missing or not allowed }
+    invalid: { status: [400, 405], since: 1.0.0, description: "malformed request, wrong signature or nonce, unknown action (405: wrong method)" }
+    too_fast: { status: 400, since: 1.0.0, description: sent sooner than min_seconds after fetching the challenge }
+    expired: { status: 400, since: 1.0.0, description: challenge older than max_age or already used }
+    email: { status: 400, since: 1.0.0, description: e-mail address given but not valid }
+    spam: { status: 400, since: 1.0.0, description: more links than max_links }
+    rate_limited: { status: 429, since: 1.0.0, description: more than rate_limit messages per hour from this IP }
+    mail: { status: 500, since: 1.0.0, description: "sending failed (mail() or SMTP; reason in data/error.log)" }
+    server: { status: 500, since: 1.0.0, description: "configuration incomplete (secret, data_dir, no valid recipient)" }
+
+actions:
+  challenge:
+    since: 1.0.0
+    method: GET
+    query: { action: challenge }
+    origin: required
+    description: A signed proof-of-work task. The browser finds a nonce so that sha256("<challenge>:<nonce>") starts
+      with `difficulty` zero bits and sends both with the comment.
+    response:
+      type: object
+      additionalProperties: false
+      required: [challenge, difficulty]
+      properties:
+        challenge: { type: string, pattern: "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$" }
+        difficulty: { type: integer, minimum: 0 }
+    errors: [origin, invalid, server]
+
+  comments:
+    since: 1.1.0
+    method: GET
+    query: { action: comments, uuid: "<page uuid>" }
+    origin: required
+    description: The approved public comments of one page, oldest first. Asked by comment.js on every page view.
+    response:
+      type: object
+      additionalProperties: false
+      required: [ok, comments, version]
+      properties:
+        ok: { enum: [true] }
+        comments:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, message, date]
+            properties:
+              id: { type: string, pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" }
+              name: { type: string, description: "empty = without a name" }
+              message: { type: string, description: plain text with line breaks – never HTML }
+              date: { type: string, description: ISO 8601 with time zone }
+        version: { type: string, pattern: "^[0-9a-f]{12}$", since: 2.0.0 }
+    errors: [origin, invalid, server]
+
+  version:
+    since: 2.0.0
+    method: GET
+    query: { action: version }
+    origin: none
+    description: What is on the webspace – answers even with an incomplete config.php. Hashes are the first 12 hex
+      digits of SHA-256 over the file with normalised line endings (null = file missing); config_problems are names
+      of settings, never values.
+    response:
+      type: object
+      additionalProperties: false
+      required: [ok, api, version, files, config_problems, php]
+      properties:
+        ok: { enum: [true] }
+        api: { type: string, pattern: "^\\d+\\.\\d+\\.\\d+$", description: api_version of this description }
+        version: { type: string, pattern: "^[0-9a-f]{12}$", description: hash of index.php }
+        files:
+          type: object
+          additionalProperties: false
+          required: [index.php, mailtest.php, data/.htaccess]
+          properties:
+            index.php: { type: [string, "null"] }
+            mailtest.php: { type: [string, "null"] }
+            data/.htaccess: { type: [string, "null"] }
+        config_problems: { type: array, items: { type: string } }
+        php: { type: string, pattern: "^\\d+\\.\\d+$" }
+    errors: []
+
+  moderate:
+    since: 1.1.0
+    method: [GET, POST]
+    query: { action: moderate, page: "<page uuid>", id: "<comment id>", do: "approve | delete", sig: "<HMAC>" }
+    origin: none
+    content_type: text/html
+    description: The links in the mail. GET shows the comment and a button (changes nothing – mail scanners open
+      links), POST approves or deletes. 403 for a wrong signature, 404 if the comment is gone.
+    status: [200, 403, 404]
+
+  submit:
+    since: 1.0.0
+    method: POST
+    query: {}
+    origin: required
+    content_type: application/x-www-form-urlencoded
+    description: Send a comment. Mailed to the recipients in config.php; with publish=1 also stored until approved.
+    request:
+      challenge: { required: true, maxLength: 500, since: 1.0.0 }
+      nonce: { required: true, maxLength: 40, pattern: "^\\d{1,12}$", since: 1.0.0 }
+      message: { required: true, maxLength: 5000, description: at least 3 characters, since: 1.0.0 }
+      name: { required: false, maxLength: 200, since: 1.0.0 }
+      email: { required: false, maxLength: 200, since: 1.0.0 }
+      page: { required: true, maxLength: 500, description: "address of the page, must start with an allowed origin", since: 1.0.0 }
+      title: { required: false, maxLength: 300, since: 1.0.0 }
+      type: { required: false, maxLength: 50, since: 1.0.0 }
+      uuid: { required: false, maxLength: 60, description: required with publish=1, since: 1.0.0 }
+      microdata: { required: false, maxLength: 20000, since: 1.0.0 }
+      publish: { required: false, maxLength: 5, description: '"1" = may be published after approval', since: 1.1.0 }
+      website: { required: false, maxLength: 200, description: honeypot – must stay empty, since: 1.0.0 }
+    response:
+      type: object
+      additionalProperties: false
+      required: [ok]
+      properties:
+        ok: { enum: [true] }
+    errors: [origin, invalid, too_fast, expired, email, spam, rate_limited, mail, server]
