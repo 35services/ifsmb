@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 $origin = 'https://example.org';
 $dir = sys_get_temp_dir() . '/comment-endpoint-test-' . bin2hex(random_bytes(4));
+$secret = bin2hex(random_bytes(32));
 mkdir($dir, 0700, true);
 copy(__DIR__ . '/comment.php', $dir . '/index.php');
 copy(__DIR__ . '/mailtest.php', $dir . '/mailtest.php');
@@ -19,9 +20,10 @@ file_put_contents($dir . '/config.php', '<?php return ' . var_export([
     'to' => 'empfang@example.org',
     'from' => 'website@example.org',
     'allowed_origins' => [$origin],
-    'secret' => bin2hex(random_bytes(32)),
+    'secret' => $secret,
     'difficulty' => 12,      // faster than in production (16), same code path
-    'min_seconds' => 1,
+    'min_seconds' => 2,      // 2, not 1: the server counts whole seconds, so with 1 a challenge issued at x.99 s is
+                             // already "1 second old" at x+1.01 s and the "too_fast" case fails at random
     'rate_limit' => 5,
     'max_links' => 3,
     'transport' => 'log',
@@ -85,13 +87,23 @@ function zero_bits(string $b): int
     return $n;
 }
 
-// a fresh challenge with its solution, like assets/js/comment.js does it
-function solved(): array
+// a fresh challenge with its solution, like assets/js/comment.js does it. $aged: the challenge's time is moved back
+// by 3 seconds (> min_seconds) and signed again with the test secret, so it is accepted at once – instead of
+// sleeping before every POST (that made this test take ~20 s). The "too_fast" case uses a real one (false).
+function solved(bool $aged = true): array
 {
-    global $origin;
+    global $origin, $secret;
     list(, $j) = request('GET', ['action' => 'challenge'], null, $origin);
-    for ($n = 0; zero_bits(hash('sha256', $j['challenge'] . ':' . $n, true)) < $j['difficulty']; $n++) {}
-    return ['challenge' => $j['challenge'], 'nonce' => (string) $n];
+    $challenge = $j['challenge'];
+    if ($aged) {
+        $data = json_decode((string) base64_decode(strtr(explode('.', $challenge)[0], '-_', '+/')), true);
+        $data['t'] -= 3;
+        $b64url = function (string $s): string { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); };
+        $payload = $b64url(json_encode($data));
+        $challenge = $payload . '.' . $b64url(hash_hmac('sha256', $payload, $secret, true));
+    }
+    for ($n = 0; zero_bits(hash('sha256', $challenge . ':' . $n, true)) < $j['difficulty']; $n++) {}
+    return ['challenge' => $challenge, 'nonce' => (string) $n];
 }
 
 function comment(array $solved, array $over = []): array
@@ -109,7 +121,7 @@ function check(string $what, bool $ok, $detail = null)
     echo ($ok ? '✓ ' : '✗ ') . $what . ($ok ? '' : '  → ' . json_encode($detail, JSON_UNESCAPED_UNICODE)) . "\n";
     if (!$ok) { $failed++; }
 }
-$wait = function () { usleep(1200000); }; // > min_seconds
+$wait = function () { usleep(2200000); }; // > min_seconds (whole seconds: 2.2 s real time is always age ≥ 2); only for the real (not aged) challenge of the first cases
 $mails = function () use ($dir) { return substr_count((string) @file_get_contents($dir . '/data/mail.log'), "\n=== ") + (strpos((string) @file_get_contents($dir . '/data/mail.log'), '=== ') === 0 ? 1 : 0); };
 
 list($s, $j) = request('GET', ['action' => 'challenge']);
@@ -119,7 +131,7 @@ check('fremde Origin: 403', $s === 403, [$s, $j]);
 list($s, $j, $acao) = request('GET', ['action' => 'challenge'], null, $origin);
 check('Aufgabe für erlaubte Origin, mit CORS-Kopf', $s === 200 && isset($j['challenge']) && $acao === $origin, [$s, $j, $acao]);
 
-$a = solved();
+$a = solved(false);
 list(, $j) = comment($a);
 check('sofort gesendet: „too_fast“, Aufgabe bleibt gültig', ($j['error'] ?? '') === 'too_fast', $j);
 list(, $j) = comment(['challenge' => substr($a['challenge'], 0, -2) . 'xx', 'nonce' => $a['nonce']]);
@@ -137,7 +149,7 @@ check('Mail: „Bcc:“ aus der Nachricht bleibt im Text, kein Kopf', !preg_matc
 list(, $j) = comment($a);
 check('dieselbe Aufgabe noch einmal: „expired“', ($j['error'] ?? '') === 'expired', $j);
 
-$b = solved(); $wait();
+$b = solved();
 list(, $j) = comment($b, ['message' => 'a https://1.example https://2.example https://3.example www.4.example']);
 check('4 Links: „spam“', ($j['error'] ?? '') === 'spam', $j);
 list(, $j) = comment($b, ['email' => "x@example.org\r\nBcc: a@example.org"]);
@@ -152,10 +164,9 @@ check('Honigtopf ausgefüllt: scheinbar ok, aber keine Mail', ($j['ok'] ?? false
 
 // rate limit: 1 sent so far, 4 more allowed, the 6th within the hour → 429
 $pending = [$b, solved(), solved(), solved()];
-$wait();
 foreach ($pending as $p) { list(, $j) = comment($p); }
 check('5. Nachricht in der Stunde: ok', ($j['ok'] ?? false) === true, $j);
-$c = solved(); $wait();
+$c = solved();
 list($s, $j) = comment($c);
 check('6. Nachricht in der Stunde: 429 „rate_limited“', $s === 429 && ($j['error'] ?? '') === 'rate_limited', [$s, $j]);
 check('genau 5 Mails verschickt', $mails() === 5, $mails());
@@ -180,20 +191,20 @@ $out = function () use ($dir) { return (string) @file_get_contents($dir . '/send
 $errors = function () use ($dir) { return (string) @file_get_contents($dir . '/data/error.log'); };
 
 start_server(['sendmail_path' => $record . ' -t -i']);
-$x = solved(); $wait(); list($s, $j) = comment($x, ['message' => 'Über mail() verschickt.']);
+$x = solved(); list($s, $j) = comment($x, ['message' => 'Über mail() verschickt.']);
 check('mail(): ok, mit Absender-Umschlag (-f)', $s === 200 && ($j['ok'] ?? false) === true && strpos($out(), '-fwebsite@example.org') !== false, [$s, $j, $out()]);
 check('mail(): Empfänger, Betreff (UTF-8), Text', strpos($out(), 'To: empfang@example.org') !== false && strpos($out(), 'Subject: =?UTF-8?B?') !== false
     && strpos($out(), 'Über mail() verschickt.') !== false, $out());
 
 @unlink($dir . '/sendmail.out');
 start_server(['sendmail_path' => $no_f . ' -t -i']);
-$x = solved(); $wait(); list($s, $j) = comment($x);
+$x = solved(); list($s, $j) = comment($x);
 check('Hoster verbietet -f: zweiter Versuch ohne, ok', ($j['ok'] ?? false) === true && strpos($out(), 'ARGS: -t -i') !== false && strpos($out(), '-f') === false, [$j, $out()]);
 check('… und Fehlerprotokoll nennt den ersten Versuch', strpos($errors(), 'mail() with -f failed') !== false, $errors());
 
 @unlink($dir . '/data/error.log');
 start_server(['sendmail_path' => $broken . ' -t -i']);
-$x = solved(); $wait(); list($s, $j) = comment($x, ['email' => 'antwort@example.org', 'message' => 'Geheimer Text der Nachricht']);
+$x = solved(); list($s, $j) = comment($x, ['email' => 'antwort@example.org', 'message' => 'Geheimer Text der Nachricht']);
 check('sendmail kaputt: 500 „mail“', $s === 500 && ($j['error'] ?? '') === 'mail', [$s, $j]);
 check('… Fehlerprotokoll mit PHP-Version und sendmail_path', strpos($errors(), 'mail() failed') !== false && strpos($errors(), 'sendmail_path=' . $broken) !== false && strpos($errors(), '-f…') === false, $errors());
 check('… ohne Nachricht und Adressen im Protokoll', strpos($errors(), 'Geheimer Text') === false && strpos($errors(), '@example.org') === false, $errors());
@@ -248,7 +259,7 @@ $smtp_config = function (array $smtp, $to = 'empfang@example.org') use ($dir, $b
 };
 @unlink($dir . '/data/error.log');
 $smtp_config(['host' => '127.0.0.1', 'port' => $smtp_port, 'secure' => '', 'user' => 'konto', 'pass' => 'geheim', 'timeout' => 5]);
-$x = solved(); $wait(); list($s, $j) = comment($x, ['email' => 'antwort@example.org', 'message' => "Per SMTP – äöü\n.Zeile mit Punkt am Anfang"]);
+$x = solved(); list($s, $j) = comment($x, ['email' => 'antwort@example.org', 'message' => "Per SMTP – äöü\n.Zeile mit Punkt am Anfang"]);
 $talk = (string) @file_get_contents($smtp_log);
 check('smtp: ok, obwohl sendmail kaputt ist', $s === 200 && ($j['ok'] ?? false) === true, [$s, $j, $talk]);
 check('smtp: Anmeldung, Umschlag-Absender und Empfänger', strpos($talk, 'AUTH PLAIN ' . base64_encode("\0konto\0geheim")) !== false
@@ -259,36 +270,36 @@ check('smtp: Kopf (Date, Message-ID, To, Subject, Reply-To) und Text mit Umlaute
 check('smtp: Punkt am Zeilenanfang verdoppelt, Zeilenenden CRLF', strpos($talk, "\r\n..Zeile mit Punkt") !== false && !preg_match("/[^\r]\n/", $talk), $talk);
 
 $smtp_config(['host' => '127.0.0.1', 'port' => $smtp_port, 'secure' => '', 'user' => 'konto', 'pass' => 'falsch', 'timeout' => 5]);
-$x = solved(); $wait(); list($s, $j) = comment($x, ['message' => 'Geheimer Text der Nachricht']);
+$x = solved(); list($s, $j) = comment($x, ['message' => 'Geheimer Text der Nachricht']);
 check('smtp: falsches Passwort → 500 „mail“', $s === 500 && ($j['error'] ?? '') === 'mail', [$s, $j]);
 check('… Protokoll mit Grund (535), ohne Passwort, Adressen und Nachricht', strpos($errors(), 'smtp: AUTH: 535') !== false && strpos($errors(), 'falsch') === false
     && strpos($errors(), '@') === false && strpos($errors(), 'Geheimer') === false, $errors());
 
 @unlink($dir . '/data/error.log');
 $smtp_config(['host' => '127.0.0.1', 'port' => 9, 'secure' => '', 'timeout' => 3]);
-$x = solved(); $wait(); list($s, $j) = comment($x);
+$x = solved(); list($s, $j) = comment($x);
 check('smtp: Server nicht erreichbar → „mail“, Protokoll „connect“', ($j['error'] ?? '') === 'mail' && strpos($errors(), 'smtp: connect') !== false, [$j, $errors()]);
 
 // several recipients ('to' as list or comma-separated): one RCPT TO each, all in "To:"; one rejected → still sent
 $ok_smtp = ['host' => '127.0.0.1', 'port' => $smtp_port, 'secure' => '', 'user' => 'konto', 'pass' => 'geheim', 'timeout' => 5];
 @unlink($smtp_log); @unlink($dir . '/data/error.log');
 $smtp_config($ok_smtp, ['empfang@example.org', 'zweite@example.org', 'EMPFANG@example.org', 'keine-adresse']);
-$x = solved(); $wait(); list($s, $j) = comment($x);
+$x = solved(); list($s, $j) = comment($x);
 $talk = (string) @file_get_contents($smtp_log);
 check('smtp: Liste → ein RCPT TO je gültiger Adresse, doppelte und ungültige weg', $s === 200 && substr_count($talk, 'RCPT TO:') === 2
     && strpos($talk, 'RCPT TO:<zweite@example.org>') !== false && strpos($talk, "To: empfang@example.org, zweite@example.org\r\n") !== false, [$s, $j, $talk]);
 @unlink($smtp_log);
 $smtp_config($ok_smtp, 'empfang@example.org, abgelehnt@example.org');
-$x = solved(); $wait(); list($s, $j) = comment($x);
+$x = solved(); list($s, $j) = comment($x);
 $talk = (string) @file_get_contents($smtp_log);
 check('smtp: kommagetrennt, eine Adresse abgelehnt → trotzdem verschickt', $s === 200 && substr_count($talk, 'RCPT TO:') === 2
     && strpos($talk, "\r\n.\r\n") !== false, [$s, $j, $talk]);
 check('… Protokoll „1 of 2 recipients rejected“, ohne Adressen', strpos($errors(), '1 of 2 recipients rejected') !== false && strpos($errors(), '@') === false, $errors());
 $smtp_config($ok_smtp, 'abgelehnt@example.org');
-$x = solved(); $wait(); list($s, $j) = comment($x);
+$x = solved(); list($s, $j) = comment($x);
 check('smtp: einzige Adresse abgelehnt → 500 „mail“', $s === 500 && ($j['error'] ?? '') === 'mail' && strpos($errors(), 'RCPT TO: 550') !== false, [$s, $j, $errors()]);
 $smtp_config($ok_smtp, 'keine-adresse');
-$x = solved(); $wait(); list($s, $j) = comment($x);
+$x = solved(); list($s, $j) = comment($x);
 check('keine gültige Empfängeradresse → 500 „server“, Protokoll', $s === 500 && ($j['error'] ?? '') === 'server' && strpos($errors(), 'no valid recipient') !== false, [$s, $j, $errors()]);
 $smtp_config($ok_smtp, 'empfang@example.org');
 
@@ -321,10 +332,10 @@ file_put_contents($dir . '/config.php', '<?php return ' . var_export($c, true) .
 start_server();
 $page_uuid = '00000000-0000-4000-8000-000000000000';
 $stored = function () use ($dir, $page_uuid) { return glob($dir . "/data/comments/$page_uuid/*.json") ?: []; };
-$x = solved(); $wait(); list(, $j) = comment($x);
+$x = solved(); list(, $j) = comment($x);
 check('ohne Zustimmung: verschickt, aber nichts gespeichert', ($j['ok'] ?? false) === true && $stored() === [], [$j, $stored()]);
 @unlink($dir . '/data/mail.log');
-$x = solved(); $wait(); list(, $j) = comment($x, ['publish' => '1', 'name' => 'Kim', 'email' => 'kim@example.org', 'message' => "Toller Beitrag!\nZweite Zeile <b>"]);
+$x = solved(); list(, $j) = comment($x, ['publish' => '1', 'name' => 'Kim', 'email' => 'kim@example.org', 'message' => "Toller Beitrag!\nZweite Zeile <b>"]);
 $files = $stored();
 $sc = $files ? json_decode((string) file_get_contents($files[0]), true) : [];
 check('mit Zustimmung: gespeichert als „pending“, ohne E-Mail-Adresse', ($j['ok'] ?? false) === true && count($files) === 1
@@ -393,7 +404,7 @@ list($s) = $get($md[1] ?? $base);
 check('Link zu gelöschtem Kommentar: 404', $s === 404, $s);
 
 // old unapproved comments are removed, approved ones stay
-$x = solved(); $wait(); comment($x, ['publish' => '1', 'message' => 'alt und nicht freigegeben']);
+$x = solved(); comment($x, ['publish' => '1', 'message' => 'alt und nicht freigegeben']);
 $old = $stored()[0] ?? '';
 touch($old, time() - 86400 * 61);
 request('GET', ['action' => 'challenge'], null, $origin);
@@ -404,7 +415,7 @@ $c['transport'] = 'smtp';
 $c['smtp'] = ['host' => '127.0.0.1', 'port' => 9, 'secure' => '', 'timeout' => 3];
 file_put_contents($dir . '/config.php', '<?php return ' . var_export($c, true) . ';');
 start_server();
-$x = solved(); $wait(); list(, $j) = comment($x, ['publish' => '1']);
+$x = solved(); list(, $j) = comment($x, ['publish' => '1']);
 check('Mail fehlgeschlagen: „mail“ und nichts gespeichert', ($j['error'] ?? '') === 'mail' && $stored() === [], [$j, $stored()]);
 
 echo "\n" . ($failed ? "✗ $failed Fälle fehlgeschlagen" : '✓ Alle Fälle bestanden') . ' (PHP ' . PHP_VERSION . ")\n";
