@@ -105,7 +105,9 @@ EOF
 
 echo "▶ Upload-Ordner erzeugen und mit dem Webspace vergleichen"
 ruby "$ROOT/_scripts/check_comment_backend.rb" --upload-plan "$UPLOAD" > "$WORK/plan"
-mapfile -t PLAN < "$WORK/plan"
+# No mapfile: must also run with bash 3.2 (macOS) for local tests
+PLAN=()
+while IFS= read -r line; do if [[ -n "$line" ]]; then PLAN+=("$line"); fi; done < "$WORK/plan"
 
 echo "▶ Zertifikat des Servers prüfen"
 prepare_ca
