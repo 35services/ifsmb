@@ -572,6 +572,8 @@ form:
   search: Suchen …
   remove: "{name} entfernen"
   index_loading: Suchindex lädt …
+  ac_count: { one: "{n} Treffer", other: "{n} Treffer" }
+  ac_more: "Mehr aus der Volltextsuche laden (noch {n})"
   copied_github: Kopiert – GitHub ist in einem neuen Tab offen.
   copied_paste: Kopiert – im GitHub-Editor alles markieren (⌘A / Strg+A) und einfügen (⌘V / Strg+V).
   copy_failed: Kopieren ging nicht – bitte den Text unten kopieren.

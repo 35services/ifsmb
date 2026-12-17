@@ -565,6 +565,8 @@ form:
   search: Rechercher …
   remove: Retirer {name}
   index_loading: Chargement de l’index de recherche …
+  ac_count: { one: "{n} résultat", other: "{n} résultats" }
+  ac_more: "Charger plus de résultats plein texte (encore {n})"
   copied_github: Copié – GitHub est ouvert dans un nouvel onglet.
   copied_paste: Copié – dans l’éditeur GitHub, tout sélectionner (⌘A / Ctrl+A) et coller (⌘V / Ctrl+V).
   copy_failed: La copie n’a pas fonctionné – merci de copier le texte ci-dessous.
