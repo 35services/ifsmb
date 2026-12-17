@@ -4,6 +4,7 @@ date: 2026-12-03 21:30:00 +0100
 author: falko-richter
 tags: [fabmaker]
 linked: [/equipment/fabmaker/, /news/2026/11/15/fabmaker-slicer-zwei-duesen-geknackt/]
+personal: true
 uuid: 32c6be9e-b4ad-4812-a6a3-f7085054f4a7
 ---
 

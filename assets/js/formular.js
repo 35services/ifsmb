@@ -76,13 +76,14 @@ var Formular = (function () {
 
   // ---------- autocomplete sources ----------
   // treffer(nq, text) → [{ wert, name, typ, person }]; beschreibe(wert) → { name, url, person }.
-  // Optional: neu(text) → entry for free input (new tag, address), neuZuerst, leer = hits shown for an empty query,
-  // pagefind = Pagefind full-text search as extra source.
+  // Optional: neu(text) → entry for free input (new tag, address), neuZuerst, leer = true: an empty query (focus)
+  // already lists every entry, pagefind = Pagefind full-text search as extra source.
+  // There is no cap on the number of hits: the list scrolls and shows how many there are (#autocomplete-all).
   function passt(nq) { var a = Array.prototype.slice.call(arguments, 1); return !nq || a.some(function (s) { return norm(s).indexOf(nq) >= 0; }); }
   function finde(liste, key, wert) { return liste.filter(function (x) { return x[key] === wert; })[0]; }
   var QUELLEN = {
     personen: {
-      leer: 99,
+      leer: true,
       treffer: function (nq) {
         return REIHENFOLGE.map(person).filter(function (p) { return passt(nq, p.name, p.id); })
           .map(function (p) { return { wert: p.id, name: p.name, person: p.id }; });
@@ -90,7 +91,7 @@ var Formular = (function () {
       beschreibe: function (v) { var p = person(v); return { name: p.name, url: p.url, person: v }; }
     },
     projekte: {
-      leer: 99,
+      leer: true,
       treffer: function (nq) {
         return I("projekte").filter(function (p) { return passt(nq, p.name, p.id); })
           .map(function (p) { return { wert: p.id, name: p.name, typ: p.status === "abgeschlossen" ? "Archiv" : "Projekt" }; });
@@ -98,7 +99,7 @@ var Formular = (function () {
       beschreibe: function (v) { var p = finde(I("projekte"), "id", v); return { name: p ? p.name : v, url: p && p.url }; }
     },
     stichworte: {
-      leer: 8,
+      leer: true,
       treffer: function (nq) {
         return I("stichworte").filter(function (s) { return passt(nq, s.name, s.id); }).map(function (s) { return { wert: s.id, name: s.name, typ: s.id }; });
       },
@@ -106,7 +107,7 @@ var Formular = (function () {
       beschreibe: function (v) { var s = finde(I("stichworte"), "id", v); return { name: s ? s.name : v }; }
     },
     seiten: {
-      leer: 0,
+      leer: false,
       pagefind: true,
       neuZuerst: true,
       treffer: function (nq) {
@@ -117,7 +118,7 @@ var Formular = (function () {
       beschreibe: function (v) { var s = finde(I("seiten"), "url", v); return { name: s ? s.name : v, url: /^(\/|https?:)/.test(v) ? v : null }; }
     },
     partner: {
-      leer: 99,
+      leer: true,
       treffer: function (nq) { return I("partner").filter(function (p) { return passt(nq, p.name); }).map(function (p) { return { wert: p.name, name: p.name, typ: "Partner" }; }); },
       beschreibe: function (v) { var p = finde(I("partner"), "name", v); return { name: v, url: p && p.url }; }
     }
@@ -152,21 +153,60 @@ var Formular = (function () {
       input.hidden = !!o.einzeln && w.length > 0;
     }
     function zu() { liste.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); }
-    function zeige(extra) {
+    // Pagefind hits of the current text: all results come at once, their data() is loaded in batches of PF_BATCH
+    // (next batch: scrolling to the end of the list, or the "load more" entry with click/Enter).
+    var pf = { text: null, results: [], daten: [], laedt: false };
+    function pfTreffer() {
+      return pf.text === input.value.trim() ? pf.daten.map(function (d) { return { wert: d.url.replace(/index\.html$/, ""), name: (d.meta && d.meta.title) || d.url, typ: "Suche" }; }) : [];
+    }
+    function pfRest() { return pf.text === input.value.trim() ? pf.results.length - pf.daten.length : 0; }
+    // All matches, no cap: the list scrolls (max-height in style.css) and starts with the number of matches.
+    // halte = {} keeps the selection and the scroll position across a redraw, { wert } selects that entry.
+    function zeige(halte) {
       var text = input.value.trim(), nq = norm(text), schon = werte().concat(o.ausser ? o.ausser() : []);
-      var r = q.treffer(nq, text);
+      var r = nq || q.leer ? rangiere(q.treffer(nq, text), nq) : [];
       var neu = text && q.neu && q.neu(text);
       if (neu && !r.some(function (x) { return x.wert === neu.wert; })) r[q.neuZuerst ? "unshift" : "push"](neu);
-      (extra || []).forEach(function (x) { if (!r.some(function (y) { return y.wert === x.wert; })) r.push(x); });
-      r = r.filter(function (x) { return schon.indexOf(x.wert) < 0; }).slice(0, nq ? 10 : (q.leer || 0));
-      liste.innerHTML = r.map(function (x, i) {
-        return '<li role="option" id="' + id + "-" + i + '" data-wert="' + esc(x.wert) + '"' + (i === 0 ? ' aria-selected="true"' : "") + ">"
+      pfTreffer().forEach(function (x) { if (!r.some(function (y) { return y.wert === x.wert; })) r.push(x); });
+      r = r.filter(function (x) { return schon.indexOf(x.wert) < 0; });
+      var rest = pfRest(), alt = halte && liste.querySelector('[aria-selected="true"]'), oben = liste.scrollTop;
+      var wahl = halte && halte.wert != null ? halte.wert : alt && alt.getAttribute("data-wert");
+      var aktiv = halte ? Math.max(0, r.findIndex(function (x) { return x.wert === wahl; })) : 0;
+      if (halte && halte.wert == null && alt && alt.hasAttribute("data-mehr")) aktiv = rest > 0 ? r.length : r.length - 1;
+      // one string, one innerHTML: fast enough for hundreds of entries (no DOM work per item)
+      var html = r.map(function (x, i) {
+        return '<li role="option" id="' + id + "-" + i + '" data-wert="' + esc(x.wert) + '"' + (i === aktiv ? ' aria-selected="true"' : "") + ">"
           + (x.person ? avatar(x.person) : "") + '<span class="form-ac-name">' + esc(x.name) + "</span>"
           + (x.typ ? '<span class="form-ac-typ">' + esc(x.typ) + "</span>" : "") + "</li>";
-      }).join("") || (INDEX ? "" : '<li class="muted small">' + esc(t("form.index_loading", null, "Suchindex lädt …")) + "</li>");
-      liste.hidden = !liste.innerHTML;
+      }).join("");
+      if (rest > 0) {
+        html += '<li role="option" class="form-ac-mehr" id="' + id + '-mehr" data-mehr' + (aktiv === r.length ? ' aria-selected="true"' : "") + ">"
+          + esc(t("form.ac_more", { n: rest }, "Mehr aus der Volltextsuche laden (noch " + rest + ")")) + "</li>";
+      }
+      if (html) {
+        html = '<li class="form-ac-anzahl" role="presentation">' + esc(t("form.ac_count", { n: r.length }, r.length + " Treffer")) + "</li>" + html;
+      } else if (!INDEX) html = '<li class="muted small">' + esc(t("form.index_loading", null, "Suchindex lädt …")) + "</li>";
+      liste.innerHTML = html;
+      liste.hidden = !html;
       input.setAttribute("aria-expanded", liste.hidden ? "false" : "true");
-      if (r.length) input.setAttribute("aria-activedescendant", id + "-0"); else input.removeAttribute("aria-activedescendant");
+      var sel = liste.querySelector('[aria-selected="true"]');
+      if (sel) input.setAttribute("aria-activedescendant", sel.id); else input.removeAttribute("aria-activedescendant");
+      if (!halte) liste.scrollTop = 0;
+      else { liste.scrollTop = oben; if (sel && halte.wert != null) sel.scrollIntoView({ block: "nearest" }); }
+    }
+    // best matches first: exact name, name (or value) starts with the query, a word starts with it, the rest –
+    // each group in the source's own order (stable sort)
+    function rangiere(r, nq) {
+      if (!nq) return r;
+      var wort = new RegExp("(^|[^a-z0-9])" + nq.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+      function rang(x) {
+        var n = norm(x.name), w = norm(x.wert);
+        if (n === nq || w === nq) return 0;
+        if (n.indexOf(nq) === 0 || w.indexOf(nq) === 0) return 1;
+        return wort.test(n) ? 2 : 3;
+      }
+      return r.map(function (x, i) { return { x: x, r: rang(x), i: i }; })
+        .sort(function (a, b) { return a.r - b.r || a.i - b.i; }).map(function (e) { return e.x; });
     }
     function waehle(wert) {
       if (!wert) return;
@@ -179,19 +219,45 @@ var Formular = (function () {
     function entferne(i) {
       var w = werte(); w.splice(i, 1); o.setze(w); aktualisiere();
     }
+    var PF_BATCH = 10;
     function sucheVoll() {
       clearTimeout(timer);
       var text = input.value.trim();
       if (!q.pagefind || text.length < 3) return;
       timer = setTimeout(function () {
-        ladePagefind().then(function (pf) {
-          return pf && pf.search(text).then(function (s) { return Promise.all(s.results.slice(0, 5).map(function (r) { return r.data(); })); });
-        }).then(function (daten) {
-          if (!daten || input.value.trim() !== text) return;
-          zeige(daten.map(function (d) { return { wert: d.url.replace(/index\.html$/, ""), name: (d.meta && d.meta.title) || d.url, typ: "Suche" }; }));
+        ladePagefind().then(function (m) { return m && m.search(text); }).then(function (s) {
+          if (!s || input.value.trim() !== text) return;
+          pf = { text: text, results: s.results || [], daten: [], laedt: false };
+          return ladeMehr();
         }).catch(function () {});
       }, 250);
     }
+    // loads the next PF_BATCH Pagefind hits (data() is one request each); waehleNeu: the selection moves to the
+    // first new hit (keyboard on "load more")
+    function ladeMehr(waehleNeu) {
+      var text = pf.text;
+      if (pf.laedt || text !== input.value.trim() || pf.daten.length >= pf.results.length) return Promise.resolve();
+      pf.laedt = true;
+      var vorher = pfTreffer().map(function (x) { return x.wert; });
+      return Promise.all(pf.results.slice(pf.daten.length, pf.daten.length + PF_BATCH).map(function (r) { return r.data(); }))
+        .then(function (daten) {
+          pf.laedt = false;
+          if (pf.text !== text || input.value.trim() !== text) return;
+          pf.daten = pf.daten.concat(daten);
+          if (document.activeElement !== input && liste.hidden) return;
+          var liste0 = liste.querySelectorAll("[role=option][data-wert]");
+          // "load more" selected (keyboard went there and the list scrolled to it): go on with the first new hit
+          if (liste.querySelector('[data-mehr][aria-selected="true"]')) waehleNeu = true;
+          var erster = waehleNeu && pfTreffer().filter(function (x) {
+            return vorher.indexOf(x.wert) < 0 && !Array.prototype.some.call(liste0, function (li) { return li.getAttribute("data-wert") === x.wert; });
+          })[0];
+          zeige(erster ? { wert: erster.wert } : {});
+        }, function () { pf.laedt = false; });
+    }
+    // scrolled to the end of the list → next batch of full-text hits
+    liste.addEventListener("scroll", function () {
+      if (pfRest() > 0 && liste.scrollTop + liste.clientHeight >= liste.scrollHeight - 40) ladeMehr();
+    });
 
     input.addEventListener("focus", function () { ladeIndex().then(function () { if (document.activeElement === input) zeige(); }); });
     input.addEventListener("blur", function () { setTimeout(function () { if (!feld.contains(document.activeElement)) zu(); }, 150); });
@@ -209,7 +275,9 @@ var Formular = (function () {
         opts[i].scrollIntoView({ block: "nearest" });
       } else if (e.key === "Enter") {
         e.preventDefault();
-        if (!liste.hidden && i >= 0) waehle(opts[i].getAttribute("data-wert"));
+        if (!liste.hidden && i >= 0) {
+          if (opts[i].hasAttribute("data-mehr")) ladeMehr(true); else waehle(opts[i].getAttribute("data-wert"));
+        }
       } else if (e.key === "Escape" && !liste.hidden) {
         e.preventDefault(); e.stopPropagation(); zu();
       } else if (e.key === "Backspace" && !input.value && werte().length) {
@@ -220,7 +288,7 @@ var Formular = (function () {
       var opt = e.target.closest("[role=option]");
       if (!opt) return;
       e.preventDefault();
-      waehle(opt.getAttribute("data-wert"));
+      if (opt.hasAttribute("data-mehr")) ladeMehr(true); else waehle(opt.getAttribute("data-wert"));
     });
     chips.addEventListener("click", function (e) {
       var b = e.target.closest("button[data-i]");

@@ -4,6 +4,7 @@ date: 2026-09-09 16:42:00 +0200
 author: falko-richter
 tags: [platanus, bambu-lab-a1-mini, 3d-drucker]
 linked: [/projects/3d-druck-ag-platanus-schule/, /equipment/bambu-lab-a1-mini-platanus/]
+personal: true
 uuid: d3b075f3-f4fd-4480-af88-b9da37086044
 ---
 

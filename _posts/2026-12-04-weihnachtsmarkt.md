@@ -5,6 +5,7 @@ author: [falko-richter, gregor-dill]
 tags: [ktg]
 linked: [/equipment/hamberger-karte/, /news/2026/11/19/hamster-produktion/, /news/2026/11/12/ktg-u1-zurueck-hamster/]
 social_media_preview_image: /assets/images/news/weihnachtsmarkt/04-social.jpg
+personal: true
 uuid: 61b3d5da-1c2b-4a13-881e-999e873853fa
 ---
 

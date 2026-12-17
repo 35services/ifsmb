@@ -4,6 +4,7 @@ date: 2026-09-08 11:54:00 +0200
 author: falko-richter
 tags: [rosalind-franklin-gym, 3d-drucker, bambu-lab-a1-mini]
 linked: [/projects/3d-druck-ag-rosalind-franklin-gymnasium/, /equipment/drucker-rosalind-franklin-gymnasium/]
+personal: true
 uuid: 2510a86d-d184-4566-a418-a610617503d2
 ---
 
@@ -26,5 +27,3 @@ Die ersten Drucke: ein Kalibrierwürfel auf den A1 mini und auf dem P2S – als 
 ![Ein A1 mini druckt die ersten Lagen](/assets/video/news/rosalind-franklin-drucker-auspacken-und-einrichten/01.mp4)
 ![Ein A1 mini fährt über die Druckplatte](/assets/video/news/rosalind-franklin-drucker-auspacken-und-einrichten/02.mp4)
 ![Der Bambu Lab P2S mit AMS 2 Pro druckt](/assets/video/news/rosalind-franklin-drucker-auspacken-und-einrichten/03.mp4)
-
-<span class="todo">[Wie viele Drucker sind es jetzt genau? Die Ausstattungsseite nennt 4 × A1 mini und 2 × P2S.]</span>

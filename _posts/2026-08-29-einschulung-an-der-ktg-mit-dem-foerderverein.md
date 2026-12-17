@@ -3,7 +3,8 @@ title: "Einschulung an der KTG mit dem Förderverein"
 date: 2026-08-29 09:45:00 +0200
 author: falko-richter
 tags: [ktg]
-linked: [/projects/3d-druck-ag-ktg/]
+linked: [/projects/3d-druck-ag-ktg/, /partners/kurt-tucholsky-grundschule/, /partners/forderverein-der-kurt-tucholsky-grundschule/]
+personal: true
 uuid: bce7cec0-be1c-41c2-accd-c540afc3e513
 ---
 

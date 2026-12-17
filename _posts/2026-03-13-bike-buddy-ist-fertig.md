@@ -1,9 +1,10 @@
 ---
 title: "Bike Buddy ist fertig"
 date: 2026-03-13 09:20:00 +0100
-author: falko-richter
+author: [falko-richter, ploenne]
 tags: [bike-buddy, 35services]
-linked: [/projects/bike-buddy/]
+linked: [/projects/bike-buddy/, /partners/35services/]
+personal: true
 uuid: 451d57f9-8d32-44b2-9fcd-32128e25f1aa
 ---
 

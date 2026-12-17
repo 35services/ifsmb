@@ -3,7 +3,8 @@ title: "Erste Drucke auf dem P2S am Rosalind-Franklin-Gymnasium"
 date: 2026-09-23 08:40:00 +0200
 author: falko-richter
 tags: [rosalind-franklin-gym]
-linked: [/projects/3d-druck-ag-rosalind-franklin-gymnasium/, /equipment/drucker-rosalind-franklin-gymnasium/]
+linked: [/projects/3d-druck-ag-rosalind-franklin-gymnasium/, /equipment/drucker-rosalind-franklin-gymnasium/, /partners/rosalind-franklin-gymnasium/]
+personal: true
 uuid: 6d954ce3-384c-47c6-81ee-1f03942203f3
 ---
 

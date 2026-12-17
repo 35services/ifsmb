@@ -3,6 +3,8 @@ title: 3D-Druck auch in der Computer AG?!
 date: 2026-11-09 12:00:00 +0100
 author: falko-richter
 tags: [ktg, u1]
+personal: true
+linked: [/projects/3d-druck-ag-ktg/, /partners/kurt-tucholsky-grundschule/]
 uuid: 0a694491-d934-462e-bc04-e7f31600a93c
 ---
 

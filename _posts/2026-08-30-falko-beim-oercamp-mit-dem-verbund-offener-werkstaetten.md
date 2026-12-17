@@ -4,6 +4,7 @@ date: 2026-08-30 12:48:00 +0200
 author: falko-richter
 tags: [oercamp]
 linked: [/partners/offene-werkstaetten/, https://www.oercamp.de/]
+personal: true
 uuid: 75f3462a-49fe-44dc-919e-56df12d9b4c6
 ---
 

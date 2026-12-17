@@ -537,6 +537,28 @@ a.fed-missing { text-decoration: line-through; opacity: .7; }
 .feed-url { display: flex; gap: .5rem; margin: 1rem 0 0; }
 .feed-url input { flex: 1; min-width: 0; font: inherit; font-size: .9rem; padding: .45rem .6rem; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--bg); color: var(--ink); }
 .feed-abo-zeile { margin: 0 0 1.5rem; }
+.news-list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.news-list-head h2 { margin: 0; }
+/* /news/: carousel of the most written-about projects and devices (_includes/news-topics.html, assets/js/carousel.js) */
+.news-topics, .news-tools, .news-platform { margin: 0 0 2.5rem; }
+.carousel-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.carousel-head h2 { margin: 0; }
+.carousel-nav { display: flex; gap: .4rem; }
+.carousel-nav button { font-size: 1.3rem; line-height: 1; min-width: 2.4rem; }
+.carousel-nav button:disabled { opacity: .35; cursor: default; }
+.carousel-lead { color: var(--ink-soft); margin: .3rem 0 .9rem; }
+.carousel-track { list-style: none; margin: 0; padding: .3rem .4rem .9rem .1rem; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 290px); gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: .1rem; overscroll-behavior-x: contain; }
+.carousel-track:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: var(--radius); }
+.carousel-item { scroll-snap-align: start; display: flex; }
+.topic-card { display: flex; flex-direction: column; width: 100%; padding: 1.1rem; }
+.topic-card .meta { margin-bottom: .3rem; }
+.topic-card h3 { margin-bottom: .15rem; }
+.topic-date { color: var(--ink-soft); margin: 0 0 .5rem; }
+.topic-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden; }
+.topic-card .activity { margin-top: auto; padding-top: .8rem; }
+.topic-card-img { width: calc(100% + 2.2rem); max-width: none; margin: -1.1rem -1.1rem .8rem; height: 130px; object-fit: cover; border-bottom: 2px solid var(--ink); border-radius: calc(var(--radius) - 2px) calc(var(--radius) - 2px) 0 0; }
+.tool-card .card-icon { margin-bottom: .2rem; }
+.news-platform .post-list li { padding: .6rem 0; }
 .member-head .feed-abo-zeile { margin: 1rem 0 0; }
 
 .event-list { list-style: none; display: grid; gap: 1rem; }
@@ -1111,7 +1133,10 @@ body.todos-ziehen, body.todos-ziehen * { cursor: grabbing !important; user-selec
 .form-chip button { border: 0; background: none; cursor: pointer; font-size: .75rem; padding: .1rem .25rem; border-radius: 50%; color: var(--ink); }
 .form-chip button:hover { background: rgba(0,0,0,.1); }
 .form-ac { position: relative; }
-.form-ac-liste { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 2px); max-height: 16rem; overflow: auto; margin: 0; padding: .25rem; list-style: none; background: var(--paper); border: 2px solid var(--ink); border-radius: 8px; box-shadow: 3px 3px 0 var(--shadow-color); }
+.form-ac-liste { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 2px); max-height: min(20rem, 55vh); overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scroll-padding-top: 1.9rem; margin: 0; padding: 0 .25rem .25rem; list-style: none; background: var(--paper); border: 2px solid var(--ink); border-radius: 8px; box-shadow: 3px 3px 0 var(--shadow-color); }
+/* number of matches: stays on top while the list scrolls (scroll-padding-top keeps the active item below it) */
+.form-ac-anzahl { position: sticky; top: 0; z-index: 1; margin: 0 -.25rem .15rem; padding: .3rem .7rem .25rem; background: var(--paper); border-bottom: 1px solid var(--muted); font-size: .72rem; color: var(--muted); }
+.form-ac-liste .form-ac-mehr { justify-content: center; font-size: .85rem; color: var(--muted); border-top: 1px dashed var(--muted); }
 .form-ac-liste [role=option] { display: flex; align-items: center; gap: .45rem; padding: .35rem .45rem; border-radius: 6px; cursor: pointer; font-weight: 400; }
 .form-ac-liste [role=option][aria-selected=true], .form-ac-liste [role=option]:hover { background: var(--accent); }
 .form-ac-name { flex: 1; }

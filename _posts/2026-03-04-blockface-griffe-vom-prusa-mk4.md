@@ -3,7 +3,8 @@ title: "BlockFace: eine Platte Stempel vom Prusa MK4"
 date: 2026-03-04 07:54:00 +0100
 author: falko-richter
 tags: [blockface, ktg]
-linked: [/projects/blockface-klassensatz/]
+linked: [/projects/blockface-klassensatz/, /projects/3d-druck-ag-ktg/]
+personal: true
 uuid: d6d525ac-e198-4e9a-b9b4-bc0d3991332b
 ---
 

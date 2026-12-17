@@ -12,6 +12,10 @@ lang: de
 timezone: Europe/Berlin
 future: true
 
+# /news/: posts with one of these tags are about the website itself and get their own section (news/index.html)
+news:
+  platform_tags: [ifsmb-de]
+
 # Look of the site (_data/themes.yml): default for every page without `theme:` – not `theme:`, Jekyll uses that for gem themes
 # default_theme: ifsmb
 

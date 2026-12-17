@@ -1,0 +1,73 @@
+{%- comment -%}
+  Carousel on /news/: the projects and devices with the most posts, as cards linking into their pages.
+  Counted like "Stand / Updates" on the target page (_includes/feed-auswahl.html, _layouts/equipment.html):
+  projects = posts with the event_tag in `tags` or the project in `linked`; devices = posts with the device in `linked`.
+  Personal projects are left out (they have their own overview). Needs at least `min` posts (default 2), shows `max`
+  cards (default 10), most posts first, then the most recent post.
+  The ‹ › buttons are hidden without JavaScript (assets/js/carousel.js); the track scrolls by itself.
+{%- endcomment -%}
+{%- assign nt_min = include.min | default: 2 -%}
+{%- assign nt_max = include.max | default: 10 -%}
+{%- assign nt_keys = "" | split: "" -%}
+{%- for p in site.projects -%}
+  {%- if p.personal == true %}{% continue %}{% endif -%}
+  {%- assign nt_n = 0 -%}{%- assign nt_last = nil -%}
+  {%- for po in site.posts -%}
+    {%- if po.linked contains p.url or p.event_tag and po.tags contains p.event_tag -%}
+      {%- assign nt_n = nt_n | plus: 1 -%}{%- unless nt_last %}{% assign nt_last = po.date %}{% endunless -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- if nt_n >= nt_min -%}
+    {%- capture nt_key %}{{ nt_n | plus: 10000 }}|{{ nt_last | date: "%Y-%m-%d" }}|p|{{ p.url }}{% endcapture -%}
+    {%- assign nt_keys = nt_keys | push: nt_key -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- for e in site.equipment -%}
+  {%- assign nt_n = 0 -%}{%- assign nt_last = nil -%}
+  {%- for po in site.posts -%}
+    {%- if po.linked contains e.url -%}
+      {%- assign nt_n = nt_n | plus: 1 -%}{%- unless nt_last %}{% assign nt_last = po.date %}{% endunless -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- if nt_n >= nt_min -%}
+    {%- capture nt_key %}{{ nt_n | plus: 10000 }}|{{ nt_last | date: "%Y-%m-%d" }}|e|{{ e.url }}{% endcapture -%}
+    {%- assign nt_keys = nt_keys | push: nt_key -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- assign nt_keys = nt_keys | sort | reverse -%}
+{%- if nt_keys.size > 0 -%}
+<section class="news-topics" aria-labelledby="news-topics-title">
+  <div class="carousel-head">
+    <h2 id="news-topics-title" data-i18n="pages.news.topics_title">{{ "pages.news.topics_title" | t }}</h2>
+    <div class="carousel-nav" hidden>
+      <button type="button" class="btn btn-small btn-ghost" data-carousel-prev aria-label="{{ "carousel.prev" | t }}" title="{{ "carousel.prev" | t }}" data-i18n-attr="aria-label:carousel.prev;title:carousel.prev">‹</button>
+      <button type="button" class="btn btn-small btn-ghost" data-carousel-next aria-label="{{ "carousel.next" | t }}" title="{{ "carousel.next" | t }}" data-i18n-attr="aria-label:carousel.next;title:carousel.next">›</button>
+    </div>
+  </div>
+  <p class="carousel-lead" data-i18n="pages.news.topics_lead">{{ "pages.news.topics_lead" | t }}</p>
+  <ul class="carousel-track" data-carousel>
+    {%- for k in nt_keys limit: nt_max -%}
+    {%- assign nt_parts = k | split: "|" -%}
+    {%- assign nt_n = nt_parts[0] | minus: 10000 -%}
+    {%- assign nt_url = nt_parts[3] -%}
+    {%- if nt_parts[2] == "p" %}{% assign nt_item = site.projects | where: "url", nt_url | first %}{% else %}{% assign nt_item = site.equipment | where: "url", nt_url | first %}{% endif -%}
+    {%- assign nt_date = nt_parts[1] -%}
+    <li class="carousel-item">
+      <div class="card card-link card-stretch topic-card">
+        {%- if nt_item.image and nt_item.image_is_illustration != true %}<img class="topic-card-img" src="{{ nt_item.image | relative_url }}" alt="" loading="lazy">{% endif %}
+        <p class="meta">{% if nt_parts[2] == "p" %}<span aria-hidden="true">🚀</span> <span data-i18n="pages.news.kind_project">{{ "pages.news.kind_project" | t }}</span>{% else %}<span aria-hidden="true">🛠️</span> <span data-i18n="pages.news.kind_device">{{ "pages.news.kind_device" | t }}</span>{% endif %}</p>
+        <h3><a class="card-main-link" href="{{ nt_item.url | relative_url }}">{{ nt_item.title }}</a></h3>
+        <p class="topic-date small"><span data-i18n="project.update_short">{{ "project.update_short" | t }}</span> {{ nt_date | i18n_date }}</p>
+        {%- if nt_item.summary %}<p class="topic-summary">{{ nt_item.summary | strip_html }}</p>{% endif %}
+        {%- if nt_parts[2] == "p" -%}
+          {% include projekt-aktivitaet.html project=nt_item %}
+        {%- else -%}
+          {%- assign nt_p = "n" | i18n_params: nt_n -%}
+          <span class="activity"><a class="activity-item" href="{{ nt_item.url | relative_url }}#updates" title="{{ "activity.updates" | t: "n", nt_n }}" data-i18n-attr="title:activity.updates" data-i18n-params="{{ nt_p }}"><span aria-hidden="true">📰</span><sup>{{ nt_n }}</sup><span class="visually-hidden"> <span data-i18n="activity.updates_words" data-i18n-params="{{ nt_p }}">{{ "activity.updates_words" | t: "n", nt_n }}</span></span></a></span>
+        {%- endif %}
+      </div>
+    </li>
+    {%- endfor %}
+  </ul>
+</section>
+{%- endif -%}

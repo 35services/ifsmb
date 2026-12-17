@@ -3,7 +3,8 @@ title: "BlockFace auf dem Snapmaker U1"
 date: 2026-02-23 15:54:00 +0100
 author: falko-richter
 tags: [blockface, u1, ktg]
-linked: [/projects/blockface-klassensatz/, https://35services.ifsmb.de/equipment/snapmaker-u1/]
+linked: [/projects/blockface-klassensatz/, https://35services.ifsmb.de/equipment/snapmaker-u1/, /projects/3d-druck-ag-ktg/]
+personal: true
 uuid: d3208d0e-b700-40be-b934-0cf0d7d199d1
 ---
 

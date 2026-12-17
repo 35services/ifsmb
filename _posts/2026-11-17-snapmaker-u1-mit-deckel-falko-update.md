@@ -3,6 +3,7 @@ title: "Snapmaker U1 mit Deckel (Falko): Update"
 date: 2026-11-17 12:00:00 +0100
 author: falko-richter
 linked: [/equipment/snapmaker-u1-falko/]
+personal: true
 uuid: 58a13530-af6c-4157-a18c-d0d255ad49f1
 ---
 
