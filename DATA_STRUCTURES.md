@@ -24,6 +24,8 @@ beide Richtungen (ein Eintrag auf einer der beiden Seiten reicht).
 Frühere deutsche Adressen (`/projekte/…`, `/kalender/…`, `/herausforderungen/…`, `/ausstattung/…`,
 `/partner/…`, `/presse/…`, `/news/persoenlich/`, `/suche/`, `/netzwerk/`, `/karte/`, `/stichworte/`) leitet `_plugins/alte_adressen.rb` automatisch weiter.
 
+**Werkzeuge** sind normale Seiten (z. B. `/ornament-macher/`) mit `tool: true` und optional `tool_icon: "🎄"` im Front Matter – `/news/` listet sie unter „🧰 Werkzeuge zum Ausprobieren“ (Text aus `lead`, Zahl der Beiträge mit der Seite in `linked`).
+
 ## Wie sie zusammenhängen
 
 Jede Ressource zeigt mit ihren Feldern auf andere. Die Pfeile gelten immer auch rückwärts:
@@ -280,12 +282,14 @@ Jede Seite kann ein eigenes Aussehen haben. Welches gilt, entscheidet (das erste
 | `offene-werkstaetten` | Offene Werkstätten | [offene-werkstaetten.org](https://offene-werkstaetten.org/de) |
 | `rfflabs` | RFFLabs | [rfflabs.fr](https://www.rfflabs.fr/) |
 | `slop` | Slop ✨ | [Slopstrap](https://slopstrap.mikelacher.com/) (Parodie auf den „vibecoded“-Look; nur nachgebaut, kein Code übernommen) |
+| `augenrahmen` | augenrahmen | [augenrahmen.de](https://augenrahmen.de/) (Alexander Riedel; dunkel mit Gold und Petrol, nur der Look nachgebaut, keine Dateien übernommen) – auf seinem Teamprofil und seinen eigenen Projekten und Beiträgen |
 
 - Liste: `_data/themes.yml`; das Layout schreibt `data-theme` und `data-page-theme` auf `<html>`, Stile in
   `assets/css/themes.css`, Auswahl im Footer `assets/js/theme.js`.
 - `theme` ist keine Verbindung – es ändert nur das Aussehen, nicht die Inhalte oder die Links.
 - Neues Theme: Eintrag in `_data/themes.yml`, Block in `themes.css`, Auswahlwerte in `.pages.yml`,
-  Kommentar in den Vorlagen (`_includes/vorlagen/`) und `THEMES` in `assets/js/neu.js` –
+  Kommentar in den Vorlagen (`_includes/vorlagen/`); die ➕/✏️-Formulare lesen die Liste selbst (über
+  `_includes/formular-config.html`) –
   `ruby _scripts/test_formulare.rb` prüft, dass alles zusammenpasst, `check_site.rb` meldet unbekannte Werte.
 
 ## Einfache Seiten im ✏️-Formular
@@ -298,6 +302,47 @@ Seiten außerhalb der Sammlungen mit `layout: page` – und die Startseite `inde
 | HTML (`index.html` (Startseite), `team/index.html`, `partners/index.html`, `projects/index.html` …) | `uebersicht` | `title`, `lead`, `social_media_preview_image`, `theme` und das HTML selbst (unter „Weitere Felder“, wird vor dem Speichern geprüft) |
 
 Alle anderen Felder (`i18n_title`, `search` …) bleiben unverändert. `edit_form: false` im Front Matter lässt eine Seite beim GitHub-Editor. Vorlage für neue Markdown-Seiten: `_includes/vorlagen/seite.md`.
+
+## Mehrere Instanzen: `_data/instanz/`
+
+Dieselbe Code-Basis läuft als ifsmb.de und als weitere Instanzen (z. B. 35services.ifsmb.de). Was nur eine Instanz betrifft, steht nicht in den gemeinsamen Dateien, sondern in `_data/instanz/` – an derselben Stelle wie das Original:
+
+| Datei | wirkt auf | wie |
+|---|---|---|
+| `_data/instanz/i18n/de.yml` (en, fr) | `_data/i18n/de.yml` | nur die Schlüssel darin; muss es im Original geben, gleiche Platzhalter |
+| `_data/instanz/<name>.yml` | `_data/<name>.yml` | Hash: Schlüssel für Schlüssel, Liste: ersetzt |
+
+Beispiel für eine Instanz:
+
+```yaml
+# _data/instanz/i18n/de.yml
+footer:
+  disclaimer: Ein Angebot von 35services.
+```
+
+Links auf Seiten, die eine Instanz nicht hat (`/spenden/`, `/angebot/`, `/todos/` …), stehen in den Layouts in `{% ifpage … %}` und fallen dann weg (`_plugins/instanz.rb`).
+
+## Wiedervorlage
+
+Jede Ressource (Beitrag, Termin, Projekt, Gerät, Herausforderung, Teamprofil, Presse, Seite) und jeder Partner bzw. Pressebericht in `_data/` kann **ein** Datum zur Wiedervorlage tragen. Es verbindet nichts – es ist nur ein Merker zum Planen.
+
+```
+   follow_up: 2027-01-15  ──► /wiedervorlage/  (nach Datum, Filter: Zeitraum, Art, Text)
+                          ──► ✏️-Formular: „weitere Wiedervorlage oder erledigt?“
+                                 ✅ Erledigt  → Zeile verschwindet aus der Datei
+                                 +1 Woche …   → neues Datum (ab heute)
+```
+
+## Kurzlinks
+
+Eine Seite mit `short_link` im Front Matter ist zusätzlich unter `/s/<code>/` erreichbar (`_plugins/short_links.rb`, Weiterleitung). Ohne `short_link` gibt es keinen Kurzlink.
+
+```
+ _projects/3d-druck-ag-ktg.md
+   short_link: ktg   ──► /s/ktg/  ──► /projects/3d-druck-ag-ktg/
+```
+
+Jeder Code nur einmal (sonst Build-Fehler).
 
 ## Sichtbarkeit
 

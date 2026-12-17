@@ -6,8 +6,9 @@
 module IfsmbSourceFiles
   # collections with an edit form (same list as _includes/edit-buttons.html)
   COLLECTIONS = %w[posts events projects equipment challenges team press].freeze
-  # data files edited from the site itself (slogan editor: _includes/slogan-editor.html)
-  DATA_FILES = %w[_data/slogans.yml].freeze
+  # data files edited from the site itself (slogan editor: _includes/slogan-editor.html,
+  # word swap editor: _includes/word-swap-editor.html)
+  DATA_FILES = %w[_data/slogans.yml _data/word_swap.yml].freeze
 
   # Pages outside the collections get a form too (#154): every real file with `layout: page` (or `default`, the
   # start page) – Markdown pages

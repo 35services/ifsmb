@@ -10,7 +10,7 @@
 {%- if md_type -%}
 {%- assign md_url = md_p.url | absolute_url -%}
 {%- assign md_desc = md_p.summary | default: md_p.lead | default: md_p.role -%}
-{%- unless md_desc -%}{%- assign md_desc = md_p.excerpt | strip_html | strip_newlines | truncate: 240 -%}{%- endunless -%}
+{%- unless md_desc or md_p.encrypted -%}{%- assign md_desc = md_p.excerpt | strip_html | strip_newlines | truncate: 240 -%}{%- endunless -%}
 {%- assign md_img = md_p.image | default: md_p.photo_2x | default: md_p.photo -%}
 {%- if md_img contains ".svg" -%}{%- assign md_img = nil -%}{%- endif -%}
 <div class="microdata" itemscope itemtype="https://schema.org/{{ md_type }}" itemid="{{ md_url }}">

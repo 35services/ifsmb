@@ -20,6 +20,27 @@ const ROOT = path.resolve(__dirname, "../../..");
 const SITE = path.join(ROOT, "_site");
 const TOKEN_KEY = "ifsmb-github-token", API_KEY = "ifsmb-github-api", LANGUAGE_KEY = "ifsmb-language";
 
+// Instance values from _config.yml (repository, branch, url, comments.endpoint) – the tests run unchanged on every
+// instance built from this code. Only the few top-level scalars the tests need; no YAML library (no npm packages).
+function readConfig() {
+  const text = fs.readFileSync(path.join(ROOT, "_config.yml"), "utf8");
+  const top = (key) => { const m = text.match(new RegExp("^" + key + ":[ \\t]*(.*)$", "m")); return m ? unquote(m[1]) : ""; };
+  const nested = (parent, key) => {
+    const block = text.match(new RegExp("^" + parent + ":[ \\t]*\\n((?:[ \\t]+.*\\n|[ \\t]*\\n)*)", "m"));
+    const m = block && block[1].match(new RegExp("^[ \\t]+" + key + ":[ \\t]*(.*)$", "m"));
+    return m ? unquote(m[1]) : "";
+  };
+  const repository = top("repository");
+  const [owner, repo] = repository.split("/");
+  const url = top("url").replace(/\/+$/, "");
+  return { repository, owner, repo, branch: top("branch") || "main", url, defaultTheme: top("default_theme") || "ifsmb", host: url.replace(/^https?:\/\//, ""), commentsEndpoint: nested("comments", "endpoint") };
+}
+function unquote(v) {
+  v = v.replace(/\s+#.*$/, "").trim();
+  return /^(["']).*\1$/.test(v) ? v.slice(1, -1) : v;
+}
+const CONFIG = readConfig();
+
 function decodeEntities(s) { return s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"); }
 
 // All pages of the built site with a ✏️ form: [{ url, type, path }], sorted by path (deterministic).
@@ -44,9 +65,49 @@ function findEditPages() {
 }
 // first page of a type whose source file exists in the working tree (e.g. "beitrag" → a post)
 function editPage(type, filter) {
-  const hit = findEditPages().find((p) => p.type === type && fs.existsSync(path.join(ROOT, p.path)) && (!filter || filter(p)));
+  const hit = findEditPage(type, filter);
   if (!hit) throw new Error("Keine Seite vom Typ " + type + " mit ✏️ gefunden.");
   return hit;
+}
+// the same, or null – for `{ skip }` when an instance has no page of this type (e.g. no projects)
+function findEditPage(type, filter) {
+  return findEditPages().find((p) => p.type === type && fs.existsSync(path.join(ROOT, p.path)) && (!filter || filter(p))) || null;
+}
+// the ➕ buttons on a built page: [{ typ, werte }] (data-neu)
+function newButtons(urlPath) {
+  const f = path.join(SITE, urlPath.replace(/^\/+/, ""), "index.html");
+  if (!fs.existsSync(f)) return [];
+  return [...fs.readFileSync(f, "utf8").matchAll(/data-neu="([^"]+)"/g)].map((m) => JSON.parse(decodeEntities(m[1])));
+}
+// a page with ✏️ (source in the working tree) and a ➕ button of type typ that leaves „Verknüpft“ empty – preferably a
+// page of that type itself (e.g. a challenge), else any other (e.g. a team profile); null if the instance has none.
+// prefer: an address to take first if it fits (e.g. the overview "/projects/")
+function pageWithNewButton(typ, prefer) {
+  const fits = (url) => newButtons(url).some((b) => b.typ === typ && !(b.werte && b.werte.linked));
+  const pages = findEditPages().filter((p) => fs.existsSync(path.join(ROOT, p.path)) && fits(p.url));
+  return pages.find((p) => p.url === prefer) || pages.find((p) => p.type === typ) || pages[0] || null;
+}
+// whether the built site has a page at this address ("/projects/")
+function hasPage(urlPath) {
+  return fs.existsSync(path.join(SITE, urlPath.replace(/^\/+/, ""), "index.html"));
+}
+// all built pages (index.html) below a folder of _site, sorted: [{ url, file }]
+function builtPages(dir = "") {
+  const root = path.join(SITE, dir), out = [];
+  if (!fs.existsSync(root)) return out;
+  (function walk(d) {
+    for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) { if (!["assets", "source", "pagefind"].includes(e.name)) walk(p); }
+      else if (e.name === "index.html") out.push({ url: "/" + path.relative(SITE, path.dirname(p)).split(path.sep).filter(Boolean).map((x) => x + "/").join(""), file: p });
+    }
+  })(root);
+  return out;
+}
+// first built page (below dir) whose HTML matches re → its address, or null
+function findBuiltPage(re, dir = "") {
+  const hit = builtPages(dir).find((p) => re.test(fs.readFileSync(p.file, "utf8")));
+  return hit ? hit.url : null;
 }
 
 // A small PNG (solid colour with a stripe) written to a temp file – test photos without binary fixtures in the repo.
@@ -149,7 +210,7 @@ class Person {
 
 async function startEnv({ site = SITE } = {}) {
   if (!fs.existsSync(path.join(site, "index.html"))) throw new Error(site + " fehlt – erst `bundle exec jekyll build` ausführen.");
-  const fake = createFakeGitHub();
+  const fake = createFakeGitHub({ owner: CONFIG.owner, repo: CONFIG.repo, base: CONFIG.branch });
   const apiUrl = await fake.listen(0);
   const staticServer = createStaticServer(site);
   const siteUrl = await staticServer.listen(0);
@@ -198,4 +259,4 @@ async function startEnv({ site = SITE } = {}) {
   return env;
 }
 
-module.exports = { startEnv, findEditPages, editPage, makePng, jpegSize, ROOT, SITE };
+module.exports = { startEnv, findEditPages, editPage, findEditPage, newButtons, pageWithNewButton, hasPage, builtPages, findBuiltPage, makePng, jpegSize, ROOT, SITE, CONFIG };

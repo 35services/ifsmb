@@ -7,7 +7,7 @@ layout: default
 <main class="container page narrow">
   <article>
     <header class="page-header">
-      <p class="meta">{{ page.date | i18n_date }}{% if author_slugs.size > 0 %} · {% include autoren.html author=page.author %}{% endif %}</p>
+      <p class="meta">{{ page.date | i18n_date }}{% if author_slugs.size > 0 %} · {% include autoren.html author=page.author %}{% endif %}{% include comment-count.html inline=true before=" · " %}</p>
       <h1>{{ page.title }}</h1>
       {% include stichworte.html tags=page.tags %}
     </header>
@@ -33,6 +33,6 @@ layout: default
     </div>
     {% endif %}
     {% include verbindungen.html %}
-    {% if page.personal %}<a href="{{ '/news/personal/' | relative_url }}" class="back-link" data-i18n="post.back_personal">{{ "post.back_personal" | t }}</a>{% else %}<a href="{{ '/news/' | relative_url }}" class="back-link" data-i18n="post.back">{{ "post.back" | t }}</a>{% endif %}
+    {% ifpage /news/ %}{% if page.personal %}<a href="{{ '/news/personal/' | relative_url }}" class="back-link" data-i18n="post.back_personal">{{ "post.back_personal" | t }}</a>{% else %}<a href="{{ '/news/' | relative_url }}" class="back-link" data-i18n="post.back">{{ "post.back" | t }}</a>{% endif %}{% endifpage %}
   </article>
 </main>

@@ -1,0 +1,15 @@
+{%- comment -%}
+  Number of approved public comments at the top of a page („💬 3 Kommentare“) as a badge like „Persönlich“/„Aktuell“ –
+  inline=true: only the badge, for the meta line of a layout (before = text in front of it, e.g. " · "); otherwise in its
+  own line under the header (layouts without a meta line: team profile, page). Opens the dialog of
+  _includes/comment-button.html, where they are listed. Rendered hidden; assets/js/comment.js asks the endpoint
+  (?action=comments) when the page loads, fills in the number and shows the badge from one comment on.
+  Nothing without site.comments.endpoint or without JavaScript.
+{%- endcomment -%}
+{%- assign cc_p = include.page | default: page -%}
+{%- assign cc_endpoint = site.comments.endpoint | default: "" | strip -%}
+{%- if cc_endpoint != "" and cc_p.uuid and cc_p.comments != false and cc_p.layout != "weiterleitung" -%}
+{%- capture cc_link -%}<span class="comment-count" hidden>{{ include.before }}<a class="badge badge-comments abo-open" href="#comment" data-abo="comment" aria-haspopup="dialog" data-i18n="comment.count" data-i18n-params="{{ "n" | i18n_params: 0 }}">{{ "comment.count" | t: "n", 0 }}</a></span>{%- endcapture -%}
+{%- if include.inline %}{{ cc_link }}{% else %}
+<p class="meta comment-count-line" hidden>{{ cc_link }}</p>{% endif -%}
+{%- endif -%}

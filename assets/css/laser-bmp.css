@@ -1,0 +1,70 @@
+/* Laser BMP converter (/laser-bmp-konverter/). Uses the theme variables from style.css only. */
+.laser-bmp { margin: 1.5rem 0 2rem; }
+
+.laser-bmp-controls {
+  display: grid;
+  gap: 1rem 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  padding: 1rem 1.2rem;
+  margin-bottom: 1rem;
+}
+.laser-bmp-controls fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.laser-bmp-controls legend,
+.laser-bmp-label { display: block; font-weight: 700; margin-bottom: .4rem; }
+.laser-bmp-hint { color: var(--muted); font-size: .88rem; margin: .4rem 0 0; }
+
+.laser-bmp-seg { display: inline-flex; border: 2px solid var(--ink); border-radius: var(--btn-radius); overflow: hidden; }
+.laser-bmp-seg label { padding: .4rem .9rem; cursor: pointer; user-select: none; font-weight: 600; }
+.laser-bmp-seg label + label { border-left: 2px solid var(--ink); }
+.laser-bmp-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.laser-bmp-seg label:has(input:checked) { background: var(--accent); }
+.laser-bmp-seg label:has(input:focus-visible) { outline: 3px solid var(--blue); outline-offset: -3px; }
+
+.laser-bmp input[type="range"] { width: 100%; accent-color: var(--ink); }
+.laser-bmp input[type="number"] {
+  width: 7rem; padding: .35rem .5rem; font: inherit;
+  border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); color: var(--ink);
+}
+
+.laser-bmp-drop {
+  border: 2px dashed var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  padding: 2rem 1rem;
+  text-align: center;
+  cursor: pointer;
+  transition: background .15s;
+}
+.laser-bmp-drop:hover,
+.laser-bmp-drop:focus-visible,
+.laser-bmp-drop.is-over { background: var(--bg); outline: 3px solid var(--accent); }
+
+.laser-bmp-results { display: grid; gap: 1rem; margin-top: 1rem; }
+.laser-bmp-card {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  gap: 1rem;
+  align-items: start;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+@media (max-width: 560px) { .laser-bmp-card { grid-template-columns: 1fr; } }
+.laser-bmp-card h3 { margin: 0 0 .3rem; font-size: 1.05rem; word-break: break-all; }
+.laser-bmp-preview {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: repeating-conic-gradient(var(--line) 0 25%, var(--paper) 0 50%) 0 0 / 16px 16px;
+  image-rendering: pixelated;
+}
+.laser-bmp-meta { color: var(--ink-soft); font-size: .92rem; margin: 0 0 .7rem; }
+.laser-bmp-warn,
+.laser-bmp-error p { color: var(--accent-2); font-weight: 600; font-size: .92rem; margin: 0 0 .7rem; }
+.laser-bmp-error { display: block; }

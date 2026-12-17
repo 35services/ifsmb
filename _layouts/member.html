@@ -28,9 +28,15 @@ layout: default
         {%- endif %}
       </div>
     </header>
+    {% include diashow-knopf.html %}
+    {% include comment-count.html %}
+    {% if page.encrypted %}
+      {% include encrypted.html %}
+    {% else %}
     <div class="prose">
       {{ content }}
     </div>
+    {% endif %}
     {%- assign member_badge = site.data.badges | where: "team", page.slug | first -%}
     {% if member_badge %}
     <h2 id="badge" data-i18n="team.badge">{{ "team.badge" | t }}</h2>
@@ -62,7 +68,7 @@ layout: default
     {% if member_posts.size > 0 %}
     <h2 id="persoenlicher-blog" data-i18n="team.personal_blog">{{ "team.personal_blog" | t }}</h2>
     <ul class="post-list">
-      {% for po in member_posts %}<li><span class="meta">{{ po.date | i18n_date }}</span> <a href="{{ po.url | relative_url }}">{{ po.title }}</a></li>{% endfor %}
+      {% for po in member_posts %}<li><span class="meta">{{ po.date | i18n_date }}</span> <a href="{{ po.url | relative_url }}">{{ po.title }}</a>{% include zugehoerigkeit.html post=po %}</li>{% endfor %}
     </ul>
     {% endif %}
     {% if member_projects.size > 0 %}
@@ -86,7 +92,7 @@ layout: default
     {% if page.not_in_team != true or has_todo_file %}
     <h2 id="todos" data-i18n="todos.heading">{{ "todos.heading" | t }}</h2>
     {%- assign tk_titel = "Todos von " | append: page.title -%}
-    {% include todos-knopf.html person=page.slug titel=tk_titel label_key="todos.person_button" label_name=page.title %}
+    {% ifpage /todos/ %}{% include todos-knopf.html person=page.slug titel=tk_titel label_key="todos.person_button" label_name=page.title %}{% endifpage %}
     {% endif %}
     {%- include termine-auswahl.html res=page art="team" -%}
     {%- assign member_events = termine_auswahl -%}
@@ -130,6 +136,6 @@ layout: default
     </ul>
     {% endif %}
     {% include verbindungen.html %}
-    <a href="{{ '/team/' | relative_url }}" class="back-link" data-i18n="team.back">{{ "team.back" | t }}</a>
+    {% ifpage /team/ %}<a href="{{ '/team/' | relative_url }}" class="back-link" data-i18n="team.back">{{ "team.back" | t }}</a>{% endifpage %}
   </article>
 </main>

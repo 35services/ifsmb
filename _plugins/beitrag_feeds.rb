@@ -1,5 +1,5 @@
 # Atom feeds next to the pages, built with _includes/atom-feed.xml (same as /feed.xml):
-#   /projects/<name>/feed.xml   posts with the project's event_tag + manual `updates:`
+#   /projects/<name>/feed.xml   posts with the project's event_tag or the project in `linked`
 #                               (same as "Stand / Updates" on the project page)
 #   /team/<name>/feed.xml       all posts by the person (`author`), personal ones included
 #   /news/personal/feed.xml  all personal posts
@@ -16,7 +16,7 @@ module BeitragFeeds
             "{%- assign res = site.projects | where: \"url\", page.res_url | first -%}\n" \
             "{%- include feed-auswahl.html res=res art=\"projects\" -%}\n" \
             "{%- assign t = res.title | prepend: \"#{site.config['short_title']} – \" -%}\n" \
-            "{%- include atom-feed.xml titel=t self=page.url alt=res.url beitraege=feed_auswahl projekt=res -%}\n")
+            "{%- include atom-feed.xml titel=t self=page.url alt=res.url beitraege=feed_auswahl -%}\n")
         end
       end
 

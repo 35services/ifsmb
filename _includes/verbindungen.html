@@ -16,6 +16,8 @@
   On project pages, events and posts carrying the project's event_tag are skipped (listed above already).
   On team pages, only explicit links are shown (the profile lists everything else).
 {%- endcomment -%}
+{%- comment -%}„💬 Frage oder Kommentar?“ directly below the content, above the links{%- endcomment -%}
+{% include comment-button.html page=page inline=true %}
 {%- assign P = page -%}
 {%- assign kind = P.collection | default: "page" -%}
 {%- if include.partner %}{% assign kind = "partner" %}{% endif -%}

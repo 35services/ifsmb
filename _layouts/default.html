@@ -21,6 +21,11 @@
     })();
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  {%- comment -%}encrypted pages: search engines must not index them – a crawler that gets an access link (#a=…, see
+    _includes/encrypted.html) would otherwise render and index the decrypted text{%- endcomment %}
+  {%- if page.encrypted %}
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  {%- endif %}
   <title>{% if page.title %}{{ page.title }} – {% endif %}{{ site.title }}</title>
   <meta name="description" content="{{ page.description | default: page.excerpt | default: site.description | strip_html | strip_newlines | truncate: 160 }}">
   <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
@@ -62,13 +67,17 @@
     {%- endif -%}
   {%- endif -%}
   {%- if og_img == nil or og_img == "" -%}{%- assign og_img = "/assets/images/og-preview.jpg" -%}{%- endif -%}
+  {%- comment -%} og_src/og_abs: for <img> and meta tags; og_source: where the image came from (shown in _includes/microdata-info.html) {%- endcomment -%}
+  {%- comment -%} The logo is baked into the preview after the build in CI (_scripts/og_bilder.py, #345) {%- endcomment -%}
+  {%- if og_img contains '://' -%}{%- assign og_src = og_img -%}{%- assign og_abs = og_img -%}{%- else -%}{%- assign og_src = og_img | relative_url -%}{%- assign og_abs = site.url | append: og_src -%}{%- endif -%}
+  {%- if page.social_media_preview_image and page.social_media_preview_image != "" -%}{%- assign og_source = "chosen" -%}{%- elsif og_img == "/assets/images/og-preview.jpg" -%}{%- assign og_source = "default" -%}{%- else -%}{%- assign og_source = "auto" -%}{%- endif -%}
   <!-- Open Graph -->
   <meta property="og:type"         content="{% if page.collection == 'posts' or page.collection == 'press' %}article{% else %}website{% endif %}">
   <meta property="og:site_name"    content="{{ site.title }}">
   <meta property="og:title"        content="{{ page.title | default: site.title }}">
   <meta property="og:description"  content="{{ og_desc }}">
   <meta property="og:url"          content="{{ site.url }}{{ page.url }}">
-  <meta property="og:image"        content="{% if og_img contains '://' %}{{ og_img }}{% else %}{{ site.url }}{{ og_img | relative_url }}{% endif %}">
+  <meta property="og:image"        content="{{ og_abs }}">
   <meta property="og:image:width"  content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:locale"       content="de_DE">
@@ -77,7 +86,7 @@
   <meta name="twitter:card"        content="summary_large_image">
   <meta name="twitter:title"       content="{{ page.title | default: site.title }}">
   <meta name="twitter:description" content="{{ og_desc }}">
-  <meta name="twitter:image"       content="{% if og_img contains '://' %}{{ og_img }}{% else %}{{ site.url }}{{ og_img | relative_url }}{% endif %}">
+  <meta name="twitter:image"       content="{{ og_abs }}">
 
   <script>
     /* UI language (assets/js/i18n.js) before the first paint: ?lang= → stored choice → browser languages → English.
@@ -124,8 +133,8 @@
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="{{ '/' | relative_url }}">
-        <span class="brand-mark">35services &amp; IfsMB</span>
-        <span class="brand-name">35 services e. V.<br> IfsMB Instanz</span>
+        <span class="brand-mark">{{ site.short_title | default: site.title }}</span>
+        <span class="brand-name">{{ site.brand_name | default: site.title }}</span>
       </a>
       <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="{{ 'nav.open_menu' | t }}" data-i18n-attr="aria-label:nav.open_menu">
       <label for="nav-toggle" class="nav-burger" aria-hidden="true"><span></span></label>
@@ -156,7 +165,9 @@
 
   {%- assign schmale_layouts = "post,project,member,event,equipment,press" | split: "," -%}
   {%- assign md_narrow = false -%}{%- if schmale_layouts contains page.layout -%}{%- assign md_narrow = true -%}{%- endif %}
-  {% include microdata-info.html page=page narrow=md_narrow %}
+  {%- comment -%}pages with „Verbindungen“ already have the comment button above them (_includes/verbindungen.html){%- endcomment %}
+  {% unless content contains 'id="comment"' %}{% include comment-button.html page=page narrow=md_narrow %}{% endunless %}
+  {% include microdata-info.html page=page narrow=md_narrow og_src=og_src og_abs=og_abs og_desc=og_desc og_source=og_source %}
 
   {% if site.repository and page.path %}
   <div class="container edit-page{% if schmale_layouts contains page.layout %} narrow{% endif %}" data-pagefind-ignore>
@@ -165,18 +176,15 @@
   </div>
   {% endif %}
 
-  {%- comment -%}Optional pages: an instance (e.g. a federated copy) may not have them – link only where they exist.{%- endcomment -%}
-  {%- assign has_donate = '/spenden/' | page_exists -%}
-  {%- assign has_archive = '/projects/archive/' | page_exists -%}
-  {%- assign has_offer = '/angebot/' | page_exists %}
   <footer class="site-footer">
     <div class="container footer-inner">
       <p><strong>{{ site.title }}</strong><br><span data-i18n="site.description">{{ site.description }}</span></p>
       <p>
-        {% if has_donate %}<a href="{{ '/spenden/' | relative_url }}" data-i18n="footer.donate">{{ "footer.donate" | t }}</a> ·{% endif %}
-        <a href="{{ '/impressum/' | relative_url }}" data-i18n="footer.imprint">{{ "footer.imprint" | t }}</a> ·
-        <a href="{{ '/maschinenlesbar/' | relative_url }}" data-i18n="footer.machine_readable">{{ "footer.machine_readable" | t }}</a> ·
-        {% if has_archive %}<a href="{{ '/projects/archive/' | relative_url }}" data-i18n="footer.past_projects">{{ "footer.past_projects" | t }}</a> ·{% endif %}
+        {% ifpage /spenden/ %}<a href="{{ '/spenden/' | relative_url }}" data-i18n="footer.donate">{{ "footer.donate" | t }}</a> ·{% endifpage %}
+        {% ifpage /impressum/ %}<a href="{{ '/impressum/' | relative_url }}" data-i18n="footer.imprint">{{ "footer.imprint" | t }}</a> ·{% endifpage %}
+        {% ifpage /maschinenlesbar/ %}<a href="{{ '/maschinenlesbar/' | relative_url }}" data-i18n="footer.machine_readable">{{ "footer.machine_readable" | t }}</a> ·{% endifpage %}
+        {% ifpage /vorschaubilder/ %}<a href="{{ '/vorschaubilder/' | relative_url }}" data-i18n="footer.share_previews">{{ "footer.share_previews" | t }}</a> ·{% endifpage %}
+        {% ifpage /projects/archive/ %}<a href="{{ '/projects/archive/' | relative_url }}" data-i18n="footer.past_projects">{{ "footer.past_projects" | t }}</a> ·{% endifpage %}
         <a href="https://github.com/{{ site.repository }}" target="_blank" rel="noopener" data-i18n="footer.source">{{ "footer.source" | t }}</a>
       </p>
       {%- comment -%}Project documentation for contributors – rendered by GitHub (the files are excluded from the site).{%- endcomment -%}
@@ -187,7 +195,7 @@
         <a href="{{ doc_base }}DATA_STRUCTURES.md" target="_blank" rel="noopener" data-i18n="footer.data_structures">{{ "footer.data_structures" | t }}</a> ·
         <a href="{{ doc_base }}DEPENDENCIES.md" target="_blank" rel="noopener" data-i18n="footer.dependencies">{{ "footer.dependencies" | t }}</a>
       </p>
-      <p class="footer-note"><span data-i18n="footer.disclaimer">{{ "footer.disclaimer" | t }}</span>{% if has_offer %} <a href="{{ '/angebot/' | relative_url }}#warum-ein-institut" data-i18n="footer.why_institute">{{ "footer.why_institute" | t }}</a>{% endif %}</p>
+      <p class="footer-note"><span data-i18n="footer.disclaimer">{{ "footer.disclaimer" | t }}</span>{% ifpage /angebot/ %} <a href="{{ '/angebot/' | relative_url }}#warum-ein-institut" data-i18n="footer.why_institute">{{ "footer.why_institute" | t }}</a>{% endifpage %}</p>
       <p class="footer-note" data-i18n="footer.no_cookies">{{ "footer.no_cookies" | t }}</p>
       {%- comment -%}UI language switch (assets/js/i18n.js shows it; without JS the page stays German){%- endcomment %}
       <p class="language-switch" data-language-switch hidden>
@@ -200,21 +208,20 @@
         <span class="language-switch-note muted" data-i18n="language.note">{{ "language.note" | t }}</span>
       </p>
       {%- assign page_theme_name = site.data.themes | where: "id", page_theme | map: "name" | first %}
-      {%- capture theme_params %}{"name":{{ page_theme_name | jsonify }}}{% endcapture %}
       <p class="theme-picker" data-theme-picker hidden>
         <label for="theme-select" data-i18n="theme.label">{{ "theme.label" | t }}</label>
         <select id="theme-select">
-          <option value="" data-i18n="theme.like_page" data-i18n-params="{{ theme_params | escape }}">{{ "theme.like_page" | t: "name", page_theme_name }}</option>
+          <option value="" data-i18n="theme.like_page" data-i18n-params="{{ "name" | i18n_params: page_theme_name }}">{{ "theme.like_page" | t: "name", page_theme_name }}</option>
           {%- for t in site.data.themes %}
           <option value="{{ t.id }}">{{ t.name }}</option>
           {%- endfor %}
         </select>
-        <a href="{{ '/impressum/' | relative_url }}#theme-wahl" data-i18n="theme.what_is_this">{{ "theme.what_is_this" | t }}</a>
+        {% ifpage /impressum/ %}<a href="{{ '/impressum/' | relative_url }}#theme-wahl" data-i18n="theme.what_is_this">{{ "theme.what_is_this" | t }}</a>{% endifpage %}
       </p>
     </div>
   </footer>
 
-  {% if has_donate and page.url != '/spenden/' %}
+  {% unless page.url == '/spenden/' %}{% ifpage /spenden/ %}
   <a href="{{ '/spenden/' | relative_url }}" class="badge-donate" aria-label="{{ 'footer.donate' | t }}" data-i18n-attr="aria-label:footer.donate">
     <span class="badge-donate-text">❤️<br><span data-i18n="footer.donate">{{ "footer.donate" | t }}</span></span>
     <span class="badge-donate-icon" style="--i: 0" aria-hidden="true">🖨️</span>
@@ -224,7 +231,7 @@
     <span class="badge-donate-icon" style="--i: 4" aria-hidden="true">🖥️</span>
     <span class="badge-donate-icon" style="--i: 5" aria-hidden="true">🖱️</span>
   </a>
-  {% endif %}
+  {% endifpage %}{% endunless %}
 
   {% include microdata.html page=page %}
   <script>
@@ -254,6 +261,10 @@
   {%- endif %}
   <script src="{{ '/assets/js/gelesen.js' | relative_url }}" defer></script>
   <script src="{{ '/assets/js/theme.js' | relative_url }}" defer></script>
+  {%- if site.data.word_swap %}
+  {%- comment -%}Playful word swap, configured in _data/word_swap.yml (purely cosmetic){%- endcomment %}
+  <script src="{{ '/assets/js/word-swap.js' | relative_url }}" data-config="{{ site.data.word_swap | jsonify | escape }}" defer></script>
+  {%- endif %}
 
   <div class="lightbox-overlay" id="lightbox" hidden>
     <button class="lb-btn lb-close" aria-label="{{ 'common.close' | t }}" data-i18n-attr="aria-label:common.close">×</button>
@@ -264,20 +275,30 @@
 
   <script>
     (function () {
-      var links = Array.prototype.slice.call(document.querySelectorAll('a.lightbox'));
-      if (!links.length) return;
-      var box = document.getElementById('lightbox'), img = box.querySelector('img'), cap = box.querySelector('figcaption'), i = 0, x0 = null;
+      var box = document.getElementById('lightbox'), img = box.querySelector('img'), cap = box.querySelector('figcaption'), links = [], i = 0, x0 = null;
+      function getLinks() { return Array.prototype.slice.call(document.querySelectorAll('a.lightbox')); }
       function show(n) {
+        links = getLinks();
+        if (!links.length) return;
         i = (n + links.length) % links.length;
         var thumb = links[i].querySelector('img');
         img.src = links[i].href;
         img.alt = thumb ? thumb.alt : '';
-        cap.textContent = (i + 1) + ' / ' + links.length;
+        // alt text (the description of the photo) and the position; placeholders like "..." are left out
+        var alt = img.alt && img.alt.replace(/[.…\-–\s]/g, '') ? img.alt : '';
+        cap.textContent = (alt ? alt + ' · ' : '') + (i + 1) + ' / ' + links.length;
         box.hidden = false;
         document.body.style.overflow = 'hidden';
       }
       function close() { box.hidden = true; img.src = ''; document.body.style.overflow = ''; }
-      links.forEach(function (a, n) { a.addEventListener('click', function (e) { e.preventDefault(); show(n); }); });
+      document.addEventListener('click', function (e) {
+        var a = e.target.closest && e.target.closest('a.lightbox');
+        if (!a) return;
+        e.preventDefault();
+        links = getLinks();
+        var idx = links.indexOf(a);
+        if (idx >= 0) show(idx);
+      });
       box.querySelector('.lb-close').onclick = close;
       box.querySelector('.lb-prev').onclick = function (e) { e.stopPropagation(); show(i - 1); };
       box.querySelector('.lb-next').onclick = function (e) { e.stopPropagation(); show(i + 1); };

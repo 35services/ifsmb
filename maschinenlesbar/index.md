@@ -28,6 +28,11 @@ Wir nutzen dafür [Microdata](https://developer.mozilla.org/en-US/docs/Web/HTML/
 
 - **`itemid`** ist die volle Adresse der Seite – sie sagt, *wo* etwas zu finden ist, und ist überall eindeutig.
 - **`identifier`** ist die **uuid** der Seite – sie sagt, *was* es ist, und bleibt gleich, auch wenn die Seite umzieht. Ist dieselbe Person, dasselbe Gerät oder derselbe Beitrag auf mehreren Websites dieser Art vertreten, trägt es überall dieselbe uuid.
+- **Kurzlink** – hat eine Seite einen eigenen Code (`short_link` im Front Matter), ist sie zusätzlich unter `/s/<code>/` erreichbar.
+
+## Social-Media-Vorschau {#social-media}
+
+Teilt jemand einen Link in WhatsApp, Signal, Mastodon, LinkedIn oder X, zeigen diese eine Karte mit Bild, Titel und Kurzbeschreibung. Die Angaben dafür stehen ebenfalls unsichtbar im HTML – als [Open Graph](https://ogp.me/) (`og:title`, `og:description`, `og:image`) und Twitter Card. Unter „🤖 Maschinenlesbar“ zeigt jede Seite diese Karte und die Werte dahinter, samt Herkunft des Bildes: eigens gewählt (`social_media_preview_image`), automatisch das erste Bild der Seite oder das Standardbild.
 
 ## So sieht das aus {#beispiel}
 

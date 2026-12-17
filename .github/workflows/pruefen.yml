@@ -12,6 +12,12 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same pull request cancels the run that is still going (the web editor often pushes
+# several commits within a minute) – only the newest commit needs a result
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   pruefen:
     runs-on: ubuntu-latest
@@ -31,10 +37,31 @@ jobs:
         run: ruby _scripts/test_formulare.rb
       - name: Links zu verbundenen Instanzen (Föderation) testen
         run: ruby _scripts/test_federation_links.rb
+      - name: Mehrere Instanzen (Überschreibungen, ifpage) testen
+        run: ruby _scripts/test_instanz.rb
       - name: Zusammenführen (Konflikte) testen
         run: node _scripts/test_merge.js
+      - name: Verschlüsselte Seiten (Markdown-Renderer, Krypto) testen
+        run: node --test _scripts/test_crypto.js
+      - name: Slogans (fett, Links; JavaScript = Ruby) testen
+        run: node --test _scripts/test_slogan_format.js
+      # PHP comes preinstalled on ubuntu-latest (version in the log, see DEPENDENCIES.md)
+      - name: Kommentar-Endpunkt (PHP) testen
+        run: |
+          php --version | head -1
+          php _server/comment/test_endpoint.php
+      # api.yml ↔ comment.php ↔ _server/comment/CHANGELOG.md, backwards compatible with main, contract with the running script
+      - name: API des Kommentar-Endpunkts prüfen (Version, Changelog, rückwärtskompatibel zu main)
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          ruby _scripts/check_comment_api.rb --base origin/main
       - name: Seite bauen
         run: bundle exec jekyll build
+      # Bakes every preview into _site/assets/images/og/ (nothing is committed)
+      - name: Logo in Vorschaubilder einbrennen
+        run: |
+          sudo apt-get install -y -qq python3-pil >/dev/null
+          python3 -I _scripts/og_bilder.py
       - name: Links und erreichbare Seiten prüfen
         run: ruby _scripts/check_site.rb
       - name: Sprachen der Bedienung prüfen (de/en/fr)

@@ -1,5 +1,10 @@
 title: 35 services e. V.
-short_title: IfsMB
+short_title: "35services & IfsMB"
+# Branding: everything site-specific lives here, not in layouts or scripts (another instance only changes this file).
+# Header next to short_title, HTML allowed; default: title
+brand_name: "35 services e. V.<br> IfsMB Instanz"
+# Who gets what the forms can't take yet (videos: „bitte an … schicken“); default: das Team
+contact_name: Falko
 description: Wir bauen Makespaces – spontan, gemeinsam und dort, wo Kinder und Jugendliche lernen.
 baseurl: ""
 url: "https://35services.ifsmb.de"
@@ -7,12 +12,23 @@ lang: de
 timezone: Europe/Berlin
 future: true
 
+# /news/: posts with one of these tags are about the website itself and get their own section (news/index.html)
+news:
+  platform_tags: [ifsmb-de]
+
 # Look of the site (_data/themes.yml): default for every page without `theme:` – not `theme:`, Jekyll uses that for gem themes
 default_theme: slop
 
 # Bearbeiten-Button (_layouts/default.html)
 repository: 35services/ifsmb
 branch: main
+
+# „💬 Frage oder Kommentar?“ under every content page (_includes/comment-button.html): a GitHub issue (needs `repository`)
+# and, with `endpoint`, a form sent to our own PHP script (_server/comment/comment.php, see its README), which mails it
+# on. The recipient's address lives only in that script's config on the server. Empty: only GitHub.
+# This instance: no endpoint yet (the endpoint of ifsmb.de only accepts its own origin and mails to ifsmb.de).
+comments:
+  endpoint: ""
 
 # Connected instances (federation): other sites built from this code base. /network/ and /search/ include their
 # data only after a click ("?verbund=1"); listed in /meta_graph.json. Base URLs without a trailing slash.
@@ -120,6 +136,7 @@ exclude:
   - PLAN_DIRECT_EDITING.md
   - EDITING_CONFLICTS.md
   - FEDERATION.md
+  - COMMENTS.md
   - LICENSE
   - .pages.yml
   - todo.md

@@ -48,9 +48,17 @@ jobs:
         run: ruby _scripts/uuids_ergaenzen.rb --pruefen --nur-warnen
       - name: Formulare und Pages-CMS-Felder testen
         run: ruby _scripts/test_formulare.rb
+      - name: Kommentar-Endpunkt auf dem Webspace = Stand des Repositorys? (nur Warnung)
+        run: ruby _scripts/check_comment_backend.rb --nur-warnen
       - run: bundle exec jekyll build
         env:
           JEKYLL_ENV: production
+      # Logo into every social media preview image (issue #345) – Pillow from Ubuntu, no pip.
+      # Bakes every preview into _site/assets/images/og/ (nothing is committed)
+      - name: Logo in Vorschaubilder einbrennen
+        run: |
+          sudo apt-get install -y -qq python3-pil >/dev/null
+          python3 -I _scripts/og_bilder.py
       # Full-text search index for /search/ (Pagefind reads the built HTML → _site/pagefind/)
       - run: npx -y pagefind@1.5.2 --site _site
       # Tote interne Links, fehlende Anker und nicht erreichbare Seiten → Build schlägt fehl

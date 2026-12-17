@@ -17,6 +17,14 @@ CHROME=/pfad/zu/chrome _scripts/test_e2e.sh
 
 Oder direkt: `node --test _tests/e2e/*.test.js` (nach `bundle exec jekyll build`). Braucht **Node ≥ 22** (eingebautes `WebSocket`) und **Google Chrome/Chromium** – beides in `DEPENDENCIES.md`. Läuft auch in GitHub Actions (`.github/workflows/e2e.yml`).
 
+### Auf jeder Instanz
+
+Die Tests laufen unverändert auch auf anderen Instanzen aus demselben Code (z. B. [35services.ifsmb.de](https://35services.ifsmb.de/)) – mit deren Inhalten und `_config.yml`. Deshalb nie Namen, Adressen oder Inhalte von ifsmb.de fest einbauen:
+
+- **Konfiguration** aus `CONFIG` (`lib/helpers.js`, gelesen aus `_config.yml`): `repository`, `owner`/`repo`, `branch`, `url`/`host`, `defaultTheme`, `commentsEndpoint`. Das Fake-GitHub nimmt Owner und Repo von dort.
+- **Seiten** aus der gebauten Seite suchen statt fest verdrahten: `editPage(typ)`/`findEditPage(typ)` (✏️-Seite eines Typs), `pageWithNewButton(typ)` (Seite mit ➕ dieses Typs), `hasPage(adresse)`, `builtPages(ordner)`, `findBuiltPage(regex)`.
+- **Fehlt etwas** (keine Projekte, kein `/mitmachen/offen/`, leerer `comments.endpoint`), wird der Test mit `{ skip: "Grund" }` übersprungen – der Grund steht in der Ausgabe.
+
 ## Aufbau
 
 | Datei | Was |
@@ -29,6 +37,7 @@ Oder direkt: `node --test _tests/e2e/*.test.js` (nach `bundle exec jekyll build`
 | `baseline.test.js` | Grundszenarien (neuer Beitrag, Bearbeiten, Fotos, offener PR, doppelt senden, ohne Token) |
 | `i18n.test.js` | Sprachen der Bedienung: Erkennung aus den Browsersprachen, Umschalter (bleibt nach dem Neuladen), `?lang=`, Inhalte bleiben deutsch, ➕-Formular |
 | `fake-github.test.js` | Tests für das Fake selbst (Statuscodes, Merges, Konflikte, Fehler einschleusen) |
+| `follow-up.test.js` | Wiedervorlage (#425): Frage im ✏️-Formular (fällig → erst antworten, „Erledigt“ entfernt `follow_up`, „+1 Woche“), Feld im ➕-Formular, Filter auf `/wiedervorlage/` |
 | `open-work.test.js` | Übersicht „Offen“ (`/mitmachen/offen/`): PRs nach Checks/Konflikt gruppiert, Issues übernehmbar/in Arbeit, „Übernehmen“, Cache, Fehler, ohne Token keine Anfrage |
 
 Wie die Seite das Fake findet: `github-api.js` nimmt statt `https://api.github.com` die Adresse aus `localStorage["ifsmb-github-api"]` – **nur**, wenn die Seite auf `localhost`/`127.0.0.1` läuft und die Adresse selbst lokal ist. Auf ifsmb.de geht ein Token also nie woandershin. `env.person()` setzt das und das Token (`ifsmb-github-token`, Standard: `sessionStorage`) auf einer leeren Seite des Servers, bevor der Test eine echte Seite öffnet.

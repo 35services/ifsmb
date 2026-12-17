@@ -120,7 +120,16 @@
   });
   // challenges are small steps inside projects: little nodes
   var KLEIN = { herausforderung: 1 };
-  nodes.forEach(function (n) { n.r = KLEIN[n.type] ? 3 + Math.min(3, Math.sqrt(n.links.length)) : 5 + Math.min(14, Math.sqrt(n.links.length) * 2.6); });
+  // dot size from the connections in the graph as shown (filters, timeline period): the area grows with their number,
+  // so a hub with hundreds of connections stands out from one with thirty
+  function sizeNodes() {
+    var deg = {};
+    visibleEdges.forEach(function (e) { deg[e.source.id] = (deg[e.source.id] || 0) + 1; deg[e.target.id] = (deg[e.target.id] || 0) + 1; });
+    nodes.forEach(function (n) {
+      var d = deg[n.id] || 0;
+      n.r = KLEIN[n.type] ? 3 + Math.min(3, Math.sqrt(d)) : Math.min(40, 4 + Math.sqrt(d) * 1.9);
+    });
+  }
 
   // ---------- filters ----------
   var shownTypes = {}; Object.keys(TYPES).forEach(function (t) { shownTypes[t] = true; });
@@ -142,11 +151,15 @@
   lonely.querySelector('input').addEventListener('change', function (ev) { showLonely = ev.target.checked; refilter(); });
   filterBox.appendChild(lonely);
   document.getElementById('netz-persoenlich').addEventListener('change', function (ev) { showPersonal = ev.target.checked; refilter(); });
-  document.getElementById('netz-suche').addEventListener('input', function (ev) { query = ev.target.value.trim().toLowerCase(); draw(); });
+  var searchField = document.getElementById('netz-suche');
+  searchField.addEventListener('input', function (ev) { query = ev.target.value.trim().toLowerCase(); draw(); });
+  // a selection (node or timeline period) ends the search: otherwise its hits stay bright and labelled although
+  // they are not connected – and the field is often scrolled out of view
+  function clearSearch() { searchField.value = ''; query = ''; }
   document.getElementById('netz-suche').addEventListener('keydown', function (ev) {
     if (ev.key !== 'Enter') return;
     var hit = visible.filter(matches)[0];
-    if (hit) select(hit, true);
+    if (hit) select(hit, true, true);   // keepSearch: this selection comes from the search
   });
   document.getElementById('netz-reset').addEventListener('click', function () { select(null); fit(); });
 
@@ -164,10 +177,24 @@
       visibleEdges.forEach(function (e) { deg[e.source.id] = 1; deg[e.target.id] = 1; });
       visible = visible.filter(function (n) { return deg[n.id] || n === selected; });
     }
+    if (period) applyPeriod();
+    sizeNodes();
+    canvas.setAttribute('data-nodes', visible.length);   // for tests: how many nodes the graph shows
     if (selected && visible.indexOf(selected) === -1) select(null);
-    if (period) period.nodes.forEach(function (n) { if (isVisible(n) && visible.indexOf(n) === -1) visible.push(n); });
     reheat(0.5);
     renderTimeline();
+  }
+  // A selected period (timeline) shows only its entries and what they are connected to, with only the edges that
+  // touch an entry of the period – a graph of its own, laid out anew (relayout), not the whole graph with dimmed nodes
+  function applyPeriod() {
+    var inPeriod = {}, keep = {};
+    period.nodes.forEach(function (n) { if (isVisible(n)) inPeriod[n.id] = keep[n.id] = 1; });
+    visibleEdges = visibleEdges.filter(function (e) {
+      if (!inPeriod[e.source.id] && !inPeriod[e.target.id]) return false;
+      keep[e.source.id] = keep[e.target.id] = 1;
+      return true;
+    });
+    visible = nodes.filter(function (n) { return keep[n.id]; });
   }
   function matches(n) { return query && n.title.toLowerCase().indexOf(query) !== -1; }
 
@@ -196,9 +223,12 @@
     visibleEdges.forEach(function (e) {     // springs
       a = e.source; b = e.target; dx = b.x - a.x; dy = b.y - a.y; d = Math.sqrt(dx * dx + dy * dy) || 1;
       var len = e.kind === 'teil' ? 80 : 130;
-      f = (d - len) * 0.03 * alpha;
+      // weighted by degree (as in d3-force): a hub with hundreds of edges moves little per edge, otherwise the
+      // summed spring forces overshoot every step and the layout explodes
+      f = (d - len) * 0.06 * alpha;
+      var wa = b.links.length / (a.links.length + b.links.length);
       dx = dx / d * f; dy = dy / d * f;
-      a.vx += dx; a.vy += dy; b.vx -= dx; b.vy -= dy;
+      a.vx += dx * wa; a.vy += dy * wa; b.vx -= dx * (1 - wa); b.vy -= dy * (1 - wa);
     });
     vs.forEach(function (p) {               // gravity + integrate
       p.vx -= p.x * 0.002 * alpha; p.vy -= p.y * 0.002 * alpha;
@@ -208,7 +238,7 @@
     alpha *= 0.985;
   }
   function tick() {
-    step(); step();
+    if (!(anim && anim.morph)) { step(); step(); }
     if (anim) animate();
     draw();
     if (alpha > 0.02 || dragNode || anim) requestAnimationFrame(tick); else running = false;
@@ -229,7 +259,8 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
     ctx.setTransform(dpr * view.k, 0, 0, dpr * view.k, dpr * (W / 2 - view.x * view.k), dpr * (H / 2 - view.y * view.k));
-    var focus = selected ? [selected].concat(selected.links) : (period ? period.nodes : null);
+    // a period is a filter (applyPeriod), not a highlight: its graph is drawn like the whole one
+    var focus = selected ? [selected].concat(selected.links) : null;
     var lw = 1 / view.k;
     visibleEdges.forEach(function (e) {
       var on = selected && (e.source === selected || e.target === selected), K = KIND[e.kind];
@@ -291,9 +322,10 @@
     });
     return html;
   }
-  function select(n, center) {
+  function select(n, center, keepSearch) {
+    if (n && !keepSearch) clearSearch();
     selected = n;
-    period = null;
+    if (period && (!n || visible.indexOf(n) === -1)) leavePeriod();
     renderTimeline();
     if (!n) {
       panel.innerHTML = '<p class="muted">Klicke auf einen Punkt, um seine Verbindungen zu sehen. Mit dem Mausrad zoomen, den Hintergrund ziehen zum Verschieben.</p>';
@@ -314,6 +346,11 @@
     if (center) flyTo(n);
     draw();
   }
+  function leavePeriod() {
+    period = null;
+    refilter();
+    if (fullLayout) { relayout(fullLayout); fullLayout = null; }
+  }
   panel.addEventListener('click', function (ev) {
     var a = ev.target.closest('a[data-node]');
     if (!a || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;   // modifier keys: open the page
@@ -331,18 +368,45 @@
     view.x = anim.from.x + (anim.to.x - anim.from.x) * e;
     view.y = anim.from.y + (anim.to.y - anim.from.y) * e;
     view.k = anim.from.k + (anim.to.k - anim.from.k) * e;
+    if (anim.morph) anim.morph.forEach(function (m) { m.n.x = m.x0 + (m.x1 - m.x0) * e; m.n.y = m.y0 + (m.y1 - m.y0) * e; m.n.vx = m.n.vy = 0; });
     if (anim.t >= 1) anim = null;
   }
   function fit() {
-    if (!visible.length) return;
+    var v = fitView();
+    if (!v) return;
+    view.x = v.x; view.y = v.y; view.k = v.k;
+    draw();
+  }
+  // positions of the whole graph while a period shows its own; restored when the period is left
+  var fullLayout = null;
+  function saveLayout() {
+    if (fullLayout) return;
+    fullLayout = {};
+    nodes.forEach(function (n) { fullLayout[n.id] = [n.x, n.y]; });
+  }
+  // lay out the visible nodes anew (synchronously, or back to saved positions), then let them glide there and zoom to fit
+  function relayout(target) {
+    var start = visible.map(function (n) { return { n: n, x0: n.x, y0: n.y }; });
+    if (target) visible.forEach(function (n) { var p = target[n.id]; if (p) { n.x = p[0]; n.y = p[1]; } });
+    else {
+      alpha = 1;
+      for (var i = 0; i < 300; i++) step();
+    }
+    start.forEach(function (m) { m.x1 = m.n.x; m.y1 = m.n.y; m.n.x = m.x0; m.n.y = m.y0; m.n.vx = m.n.vy = 0; });
+    var to = fitView(start.map(function (m) { return { x: m.x1, y: m.y1 }; }));
+    alpha = 0.02;
+    anim = { from: { x: view.x, y: view.y, k: view.k }, to: to || { x: view.x, y: view.y, k: view.k }, t: 0, morph: start };
+    reheat(0.02);
+  }
+  function fitView(pts) {
+    pts = pts || visible;
+    if (!pts.length) return null;
     // ignore the outermost 5 % so a lone far-away pair does not shrink everything
-    var xs = visible.map(function (n) { return n.x; }).sort(function (a, b) { return a - b; });
-    var ys = visible.map(function (n) { return n.y; }).sort(function (a, b) { return a - b; });
+    var xs = pts.map(function (n) { return n.x; }).sort(function (a, b) { return a - b; });
+    var ys = pts.map(function (n) { return n.y; }).sort(function (a, b) { return a - b; });
     var lo = Math.floor(xs.length * 0.05), hi = Math.max(lo, Math.ceil(xs.length * 0.95) - 1);
     var x0 = xs[lo], x1 = xs[hi], y0 = ys[lo], y1 = ys[hi];
-    view.x = (x0 + x1) / 2; view.y = (y0 + y1) / 2;
-    view.k = Math.min(2, 0.9 * Math.min(W / (x1 - x0 + 60), H / (y1 - y0 + 60)));
-    draw();
+    return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, k: Math.min(2, 0.9 * Math.min(W / (x1 - x0 + 60), H / (y1 - y0 + 60))) };
   }
 
   // ---------- pointer input ----------
@@ -387,7 +451,12 @@
     var p = pos(ev);
     delete pointers[ev.pointerId];
     if (pinch) { if (Object.keys(pointers).length < 2) pinch = null; return; }
-    if (!moved) { var n = nodeAt(p.x, p.y); select(n === selected ? null : n); }
+    if (!moved) {
+      var n = nodeAt(p.x, p.y);
+      if (n === selected) n = null;
+      if (!n && period) { if (selected) showPeriod(); }   // inside a period: back to it, the filter stays
+      else select(n);
+    }
     dragNode = null; panning = null;
   }
   canvas.addEventListener('pointerup', up);
@@ -420,24 +489,59 @@
   var tlTable = document.getElementById('netz-zeit-tabelle');
   var tlLegend = document.getElementById('netz-zeit-legende');
   var dated = nodes.filter(function (n) { return TL_TYPES.indexOf(n.type) !== -1 && /^\d{4}-\d{2}/.test(n.date || ''); });
-  function monthKey(n) { return n.date.slice(0, 7); }
-  function monthName(key) { return MONTHS[+key.slice(5, 7) - 1] + ' ' + key.slice(0, 4); }
+  // Zoom: months ("2026-11") or ISO weeks ("2026-W48"); the choice is remembered in this browser. Both key forms sort
+  // as strings, so ranges are simple comparisons.
+  var tlUnit = 'month';
+  try { if (localStorage.getItem('ifsmb-netz-zeit') === 'week') tlUnit = 'week'; } catch (e) { /* storage blocked */ }
+  function pad(v) { return ('0' + v).slice(-2); }
+  function isoWeek(day) {           // "2026-11-26" (or "2026-11") → "2026-W48"
+    var d = new Date(Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10) || 1));
+    var wd = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - wd);
+    var y = d.getUTCFullYear(), w = Math.ceil(((d - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7);
+    return y + '-W' + pad(w);
+  }
+  function weekMonday(key) {        // "2026-W48" → Date (UTC) of its Monday
+    var y = +key.slice(0, 4), w = +key.slice(6), jan4 = new Date(Date.UTC(y, 0, 4)), wd = jan4.getUTCDay() || 7;
+    return new Date(Date.UTC(y, 0, 4 - wd + 1 + (w - 1) * 7));
+  }
+  function ymd(d) { return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+  function isWeekKey(k) { return /W/.test(k); }
+  function monthKey(n) { return tlUnit === 'week' ? isoWeek(n.date) : n.date.slice(0, 7); }
+  // first and last day of a key → ["2026-11-01", "2026-11-30"]
+  function keyDays(key) {
+    if (isWeekKey(key)) { var m = weekMonday(key), e = new Date(m.getTime() + 6 * 864e5); return [ymd(m), ymd(e)]; }
+    var last = new Date(Date.UTC(+key.slice(0, 4), +key.slice(5, 7), 0));
+    return [key + '-01', ymd(last)];
+  }
+  function nextKey(key) {
+    if (isWeekKey(key)) return isoWeek(ymd(new Date(weekMonday(key).getTime() + 7 * 864e5)));
+    var y = +key.slice(0, 4), m = +key.slice(5, 7) + 1;
+    if (m > 12) { m = 1; y++; }
+    return y + '-' + pad(m);
+  }
+  function monthName(key) {
+    if (isWeekKey(key)) { var d = keyDays(key); return 'KW ' + +key.slice(6) + ' (' + d[0].slice(8) + '.' + d[0].slice(5, 7) + '.–' + d[1].slice(8) + '.' + d[1].slice(5, 7) + '.' + key.slice(0, 4) + ')'; }
+    return MONTHS[+key.slice(5, 7) - 1] + ' ' + key.slice(0, 4);
+  }
+  function rangeName(from, to) { return from === to ? monthName(from) : monthName(from) + ' – ' + monthName(to); }
   var today = new Date();
-  var todayKey = today.getFullYear() + '-' + ('0' + (today.getMonth() + 1)).slice(-2);
+  var todayDay = today.getFullYear() + '-' + pad(today.getMonth() + 1) + '-' + pad(today.getDate());
+  var todayKey;
+  function setTodayKey() { todayKey = tlUnit === 'week' ? isoWeek(todayDay) : todayDay.slice(0, 7); }
+  setTodayKey();
 
   // columns are computed once from all dated items so the frame stays put while filtering;
   // runs of 4+ empty months collapse into a narrow break
-  var tlCols = (function () {
+  function computeCols() {
     if (!dated.length) return [];
     var keys = dated.map(monthKey).sort(), used = {};
     keys.forEach(function (k) { used[k] = 1; });
     var first = keys[0], last = keys[keys.length - 1] < todayKey ? todayKey : keys[keys.length - 1];
-    var y = +first.slice(0, 4), m = +first.slice(5, 7), all = [];
-    for (;;) {
-      var k = y + '-' + ('0' + m).slice(-2);
+    var all = [];
+    for (var k = first; ; k = nextKey(k)) {
       all.push(k);
-      if (k >= last) break;
-      if (++m > 12) { m = 1; y++; }
+      if (k >= last || all.length > 5000) break;
     }
     var cols = [], run = [];
     function flush() {
@@ -448,7 +552,28 @@
     all.forEach(function (k) { if (used[k] || k === todayKey) { flush(); cols.push({ key: k }); } else run.push(k); });
     flush();
     return cols;
-  })();
+  }
+  var tlCols = computeCols();
+  function setUnit(unit) {
+    if (unit === tlUnit) return;
+    tlUnit = unit;
+    try { localStorage.setItem('ifsmb-netz-zeit', unit); } catch (e) { /* storage blocked */ }
+    setTodayKey();
+    tlCols = computeCols();
+    if (period) select(null);
+    updateZoomButtons();
+    renderTimeline();
+    scrollTimeline();
+  }
+  function updateZoomButtons() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-zeit-unit]'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-zeit-unit') === tlUnit));
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-zeit-unit]'), function (b) {
+    b.addEventListener('click', function () { setUnit(b.getAttribute('data-zeit-unit')); });
+  });
+  updateZoomButtons();
 
   if (tlLegend) {
     TL_TYPES.forEach(function (t) {
@@ -549,14 +674,14 @@
       });
       // x axis: month initial, year under January and under the first column
       var yr = k.slice(0, 4), mo = +k.slice(5, 7);
-      el('text', { x: x + COL / 2, y: base + 14, class: 'tl-xtick' + (k === todayKey ? ' tl-now' : '') }, tlSvg).textContent = MONTHS[mo - 1].charAt(0);
+      el('text', { x: x + COL / 2, y: base + 14, class: 'tl-xtick' + (k === todayKey ? ' tl-now' : '') }, tlSvg).textContent = isWeekKey(k) ? +k.slice(6) : MONTHS[mo - 1].charAt(0);
       if (yr !== lastYear) {
         if (lastYear) el('line', { x1: x, x2: x, y1: base, y2: base + 34, class: 'tl-grid' }, tlSvg);
         el('text', { x: x + 3, y: base + 31, class: 'tl-year' }, tlSvg).textContent = yr;
         lastYear = yr;
       }
       if (k === todayKey) {
-        var tx = x + (COL - BAR) / 2 + BAR * (today.getDate() / 31);
+        var tx = x + (COL - BAR) / 2 + BAR * (isWeekKey(k) ? ((today.getDay() || 7) - 0.5) / 7 : today.getDate() / 31);
         el('line', { x1: tx, x2: tx, y1: PAD_T - 4, y2: base, class: 'tl-today' }, behind);
         el('text', { x: tx + 3, y: PAD_T - 6, class: 'tl-today-label' }, tlSvg).textContent = 'heute';
       }
@@ -565,7 +690,7 @@
         return (b[t][0] + b[t][1]) + ' ' + TL_LABEL[t];
       }).join(', ') : 'nichts');
       var hit = el('rect', {
-        x: x, y: PAD_T, width: COL, height: PLOT_H + 18, class: 'tl-hit' + (period && period.key === k ? ' tl-active' : ''),
+        x: x, y: PAD_T, width: COL, height: PLOT_H + 18, class: 'tl-hit' + (period && k >= period.key && k <= period.to ? ' tl-active' : ''),
         role: 'button', 'aria-label': label + (b ? ' – im Netzwerk markieren' : '')
       }, tlSvg);
       if (b) hit.setAttribute('tabindex', '0'); else hit.setAttribute('aria-disabled', 'true');
@@ -573,10 +698,11 @@
       x += COL;
     });
 
+    if (drag) markDrag(drag.from, drag.to); // a range being dragged survives a re-render
     // table view: same numbers, reachable without hovering
     if (tlTable) {
       var keys = Object.keys(bins).sort().reverse();
-      var html = '<table class="netz-zeit-table"><thead><tr><th scope="col">Monat</th>' +
+      var html = '<table class="netz-zeit-table"><thead><tr><th scope="col">' + (tlUnit === 'week' ? 'Woche' : 'Monat') + '</th>' +
         TL_TYPES.map(function (t) { return '<th scope="col">' + TL_LABEL[t] + '</th>'; }).join('') + '<th scope="col">Summe</th></tr></thead><tbody>';
       keys.forEach(function (k) {
         var b = bins[k];
@@ -609,23 +735,95 @@
     tlTip.style.left = Math.max(0, left) + 'px';
     tlTip.style.top = (r.top - box.top) + 'px';
   }
-  function selectPeriod(key) {
-    if (period && period.key === key) { select(null); return; }
-    var items = dated.filter(function (n) { return monthKey(n) === key && isVisible(n); });
+  // a month/week, or a range of them (dragged across the bars, or #zeit:2026-09..2026-11)
+  function selectPeriod(key, to) {
+    to = to && to >= key ? to : key;
+    if (isWeekKey(key) !== (tlUnit === 'week')) setUnit(isWeekKey(key) ? 'week' : 'month');
+    if (period && period.key === key && period.to === to) { select(null); return; }
+    var items = dated.filter(function (n) { var k = monthKey(n); return k >= key && k <= to && isVisible(n); });
     if (!items.length) return;
+    clearSearch();
     selected = null;
-    period = { key: key, nodes: items };
-    items.forEach(function (n) { if (visible.indexOf(n) === -1) visible.push(n); });
-    panel.innerHTML = '<p class="meta">Zeitleiste' + (key > todayKey ? ' · geplant' : '') + '</p><h2>' + esc(monthName(key)) + '</h2>' +
-      '<p class="muted">' + items.length + (items.length === 1 ? ' Eintrag' : ' Einträge') + ' – im Netzwerk hervorgehoben.</p>' + groupedList(items);
-    history.replaceState(null, '', '#zeit:' + key);
-    renderTimeline();
-    // pan the graph to the middle of the month's nodes
-    var cx = 0, cy = 0;
-    items.forEach(function (n) { cx += n.x; cy += n.y; });
-    anim = { from: { x: view.x, y: view.y, k: view.k }, to: { x: cx / items.length, y: cy / items.length, k: view.k }, t: 0 };
-    reheat(0.05);
+    saveLayout();
+    period = { key: key, to: to, nodes: items };
+    refilter();
+    showPeriod();
+    relayout();
   }
+  // panel and address of the selected period; also when a node inside it is deselected (the filter stays)
+  function showPeriod() {
+    var key = period.key, to = period.to, items = period.nodes;
+    selected = null;
+    panel.innerHTML = '<p class="meta">Zeitleiste' + (key > todayKey ? ' · geplant' : '') + '</p><h2>' + esc(rangeName(key, to)) + '</h2>' +
+      '<p class="netz-diashow" data-netz-diashow-box hidden></p>' +
+      '<p class="muted">' + items.length + (items.length === 1 ? ' Eintrag' : ' Einträge') + ' – das Netzwerk zeigt nur sie und was mit ihnen verbunden ist. „Alles zeigen“ holt das ganze Netzwerk zurück.</p>' + groupedList(items);
+    history.replaceState(null, '', '#zeit:' + key + (to !== key ? '..' + to : ''));
+    diashowButton(key, to);
+    renderTimeline();
+    draw();
+  }
+  // ---------- slideshow of a period: photos of the posts in it (/network/fotos.json, assets/js/diashow.js) ----------
+  var fotos = null;
+  function loadFotos() {
+    if (!fotos) {
+      var url = (document.getElementById('netz').getAttribute('data-graph') || '/network/graph.json').replace(/graph\.json$/, 'fotos.json');
+      fotos = fetch(url).then(function (r) { return r.ok ? r.json() : { photos: [] }; }).then(function (d) { return d.photos || []; }, function () { return []; });
+    }
+    return fotos;
+  }
+  function photosIn(list, from, to) {
+    var a = keyDays(from)[0], b = keyDays(to)[1];
+    return list.filter(function (p) { return p.day >= a && p.day <= b; });
+  }
+  function diashowButton(from, to) {
+    loadFotos().then(function (list) {
+      var box = panel.querySelector('[data-netz-diashow-box]');
+      if (!box || !period || period.key !== from || period.to !== to) return;
+      var pics = photosIn(list, from, to);
+      if (!pics.length) return;
+      box.innerHTML = '<button type="button" class="btn btn-small" data-netz-diashow>▶ Diashow: ' + pics.length + (pics.length === 1 ? ' Foto' : ' Fotos') + '</button>';
+      box.hidden = false;
+    });
+  }
+  panel.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-netz-diashow]');
+    if (!b || !period) return;
+    var from = period.key, to = period.to;
+    Promise.all([loadFotos(), window.ladeSkripte(['diashow.js'])]).then(function (r) {
+      var pics = photosIn(r[0], from, to);
+      if (pics.length && window.Diashow) window.Diashow.open(pics, 0, { hash: false });
+    });
+  });
+
+  // ---------- drag across the bars: select a range (mouse/pen; on touch the timeline scrolls) ----------
+  var drag = null;
+  function hitAt(ev) { var t = document.elementFromPoint(ev.clientX, ev.clientY); return t && t._key ? t : null; }
+  function markDrag(a, b) {
+    var lo = a < b ? a : b, hi = a < b ? b : a;
+    Array.prototype.forEach.call(tlSvg.querySelectorAll('.tl-hit'), function (h) { h.classList.toggle('tl-drag', !!h._key && h._key >= lo && h._key <= hi); });
+  }
+  if (tlSvg) {
+    tlSvg.addEventListener('pointerdown', function (ev) {
+      if (ev.pointerType === 'touch' || ev.button !== 0 || !ev.target._key) return;
+      drag = { from: ev.target._key, to: ev.target._key, moved: false };
+      ev.preventDefault();
+    });
+    window.addEventListener('pointermove', function (ev) {
+      if (!drag) return;
+      var h = hitAt(ev);
+      if (h && h._key !== drag.to) { drag.to = h._key; drag.moved = drag.moved || h._key !== drag.from; markDrag(drag.from, drag.to); }
+    });
+    window.addEventListener('pointerup', function () {
+      if (!drag) return;
+      var d = drag; drag = null;
+      Array.prototype.forEach.call(tlSvg.querySelectorAll('.tl-drag'), function (h) { h.classList.remove('tl-drag'); });
+      if (!d.moved) return; // a plain click: handled by the click listener
+      tlSvg._suppressClick = true;
+      var lo = d.from < d.to ? d.from : d.to, hi = d.from < d.to ? d.to : d.from;
+      selectPeriod(lo, hi);
+    });
+  }
+
   function scrollTimeline() {
     var mark = tlSvg && tlSvg.querySelector('.tl-today');
     if (mark) tlScroll.scrollLeft = Math.max(0, +mark.getAttribute('x1') + 100 - tlScroll.clientWidth);   // keep today and a few planned months in view
@@ -635,7 +833,10 @@
     tlSvg.addEventListener('pointerleave', function () { tlTip.hidden = true; });
     tlSvg.addEventListener('focusin', function (ev) { if (ev.target._key) showTip(ev.target); });
     tlSvg.addEventListener('focusout', function () { tlTip.hidden = true; });
-    tlSvg.addEventListener('click', function (ev) { if (ev.target._bin) selectPeriod(ev.target._key); });
+    tlSvg.addEventListener('click', function (ev) {
+      if (tlSvg._suppressClick) { tlSvg._suppressClick = false; return; }
+      if (ev.target._bin) selectPeriod(ev.target._key);
+    });
     tlSvg.addEventListener('keydown', function (ev) {
       if ((ev.key === 'Enter' || ev.key === ' ') && ev.target._bin) { ev.preventDefault(); selectPeriod(ev.target._key); }
     });
@@ -658,7 +859,7 @@
   var hash = decodeURIComponent(location.hash.slice(1));
   var start = hash && byId[norm(hash)];
   if (start) { select(start); view.x = start.x; view.y = start.y; view.k = 1.3; draw(); }
-  else if (/^zeit:\d{4}-\d{2}$/.test(hash)) selectPeriod(hash.slice(5));
+  else { var zm = hash.match(/^zeit:(\d{4}-(?:\d{2}|W\d{2}))(?:\.\.(\d{4}-(?:\d{2}|W\d{2})))?$/); if (zm) selectPeriod(zm[1], zm[2]); }
   scrollTimeline();
   // a changed #… (pasted permalink, back button) selects that node; history.replaceState above fires no hashchange
   window.addEventListener('hashchange', function () {
@@ -666,7 +867,8 @@
     if (!h) return;
     var n = byId[norm(h)];
     if (n) { select(n, true); return; }
-    if (/^zeit:\d{4}-\d{2}$/.test(h)) { selectPeriod(h.slice(5)); return; }
+    var zh = h.match(/^zeit:(\d{4}-(?:\d{2}|W\d{2}))(?:\.\.(\d{4}-(?:\d{2}|W\d{2})))?$/);
+    if (zh) { if (!period || period.key !== zh[1] || period.to !== (zh[2] || zh[1])) selectPeriod(zh[1], zh[2]); return; }
     // node of an instance that is not loaded yet: reload – with ?verbund=1 the loader includes that instance
     var id = norm(h);
     if (/^https?:\/\//.test(id) && id.indexOf(location.origin + '/') !== 0 && window.IfsmbVerbund === true) location.reload();

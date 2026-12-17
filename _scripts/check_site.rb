@@ -4,6 +4,7 @@
 # Prüft die fertig gebaute Seite in _site/:
 #   1. Tote interne Links (href, src, poster, srcset) und fehlende #Anker
 #   2. Verwaiste Seiten: HTML-Seiten, die von der Startseite aus über Links nicht erreichbar sind
+#      (außer Teamprofilen /team/<name>/ – die brauchen keine eingehenden Links)
 #   3. Keine Geokoordinaten (EXIF-GPS/XMP) in Bildern unter assets/ (_scripts/check_geodaten.rb)
 #   4. `theme:` im Front Matter und `default_theme:` in _config.yml nennen ein Theme aus _data/themes.yml
 #   5. Optional (--extern): externe Links per HTTP prüfen
@@ -27,10 +28,14 @@ CHECK_EXTERNAL = ARGV.include?("--extern")
 # Seiten, die absichtlich nicht verlinkt sein müssen
 # /news/personal/ and /projects/personal/ are only linked while personal posts/projects exist (an instance may have none)
 ORPHAN_OK = %w[/404.html /news/personal/ /projects/personal/].freeze
+# Team profiles (/team/<name>/) need no incoming links: a person cannot link out to
+# their own profile, and profiles are reached via /team/ or the people they work with.
+# Profiles with not_in_team are missing from /team/ and may stay unlinked until a page mentions them.
+ORPHAN_OK_PATTERN = %r{\A/team/[^/]+/\z}
 # Pfade, die erst im CI entstehen (Pagefind-Index)
 GENERATED_PREFIXES = %w[/pagefind/].freeze
 # Pages whose #fragment is a JS route, not an HTML id (e.g. /todos/#<person>/<todo>)
-HASH_ROUTES = %w[/todos/].freeze
+HASH_ROUTES = %w[/todos/ /network/].freeze # /network/: #<node address> and #zeit:… (assets/js/netzwerk.js)
 
 abort "#{SITE} fehlt – erst `bundle exec jekyll build` ausführen." unless Dir.exist?(SITE)
 
@@ -105,6 +110,10 @@ html_of.each do |file, html|
 
     if uri.fragment && !uri.fragment.empty? && target.end_with?(".html") && !HASH_ROUTES.include?(url_path_for(target))
       frag = CGI.unescape(uri.fragment)
+      # #diashow-N (assets/js/diashow.js) opens the slideshow at photo N – fine wherever the page has one (id="diashow")
+      frag = "diashow" if frag =~ /\Adiashow-\d+\z/
+      # #bearbeiten / #edit (_includes/edit-buttons.html) opens the edit form – fine wherever the page has the ✏️ button
+      next if %w[bearbeiten edit].include?(frag) && html_of.fetch(target) { File.read(target, encoding: "UTF-8") }.include?("data-edit-open")
       broken[page] << "Anker fehlt: #{ref}" unless ids_of[target].include?(frag)
     end
 
@@ -123,7 +132,7 @@ end
 linked_anywhere = links_from.values.reduce(Set.new, :|)
 # redirect pages for old addresses (layout weiterleitung) are meant to be unlinked
 redirect = ->(f) { File.read(f, 2000).include?('http-equiv="refresh"') }
-orphans = pages.reject { |f| reachable.include?(f) || ORPHAN_OK.include?(url_path_for(f)) || redirect.call(f) }
+orphans = pages.reject { |f| reachable.include?(f) || ORPHAN_OK.include?(url_path_for(f)) || url_path_for(f).match?(ORPHAN_OK_PATTERN) || redirect.call(f) }
 
 # --- Ausgabe ---
 ok = true
@@ -204,7 +213,7 @@ if CHECK_EXTERNAL
           http = Net::HTTP.new(uri.host, uri.port)
           http.use_ssl = uri.scheme == "https"
           http.open_timeout = http.read_timeout = 15
-          req = Net::HTTP::Get.new(uri.request_uri, "User-Agent" => "Mozilla/5.0 (ifsmb.de link check)")
+          req = Net::HTTP::Get.new(uri.request_uri, "User-Agent" => "Mozilla/5.0 (#{HOST} link check)")
           res = http.request(req)
           code = res.code.to_i
           break unless [301, 302, 303, 307, 308].include?(code) && res["location"]

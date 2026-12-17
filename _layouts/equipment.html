@@ -2,19 +2,21 @@
 layout: default
 ---
 {%- if page.location_partner -%}{%- assign sp = site.data.partners | where: "name", page.location_partner | first -%}{%- endif -%}
-{%- assign eq_updates = "" | split: "" -%}{%- if page.updates -%}{%- assign eq_updates = page.updates | sort: "datum" | reverse -%}{%- endif -%}
+{%- comment -%}Stand / Updates: posts with this device in `linked` (newest first – site.posts is sorted that way){%- endcomment -%}
+{%- assign eq_updates = "" | split: "" -%}{%- for po in site.posts -%}{%- if po.linked contains page.url -%}{%- assign eq_updates = eq_updates | push: po -%}{%- endif -%}{%- endfor -%}
 {%- assign eq_last = eq_updates | first -%}
 <main class="container page narrow">
   <article>
     <header class="page-header">
-      <p class="meta">{% if page.status == "in-aussicht" %}<span class="badge badge-inquiry" data-i18n="badge.prospect">{{ "badge.prospect" | t }}</span> · {% elsif page.status == "in-reparatur" %}<span class="badge badge-inquiry" data-i18n="badge.in_repair">{{ "badge.in_repair" | t }}</span> · {% elsif page.status == "im-test" %}<span class="badge badge-inquiry" data-i18n="badge.testing">{{ "badge.testing" | t }}</span> · {% endif %}{% if page.category %}{{ page.category }} · {% endif %}{% include besitz.html item=page %}{% if eq_last %} · <span data-i18n="project.last_update">{{ "project.last_update" | t }}</span> <a href="#updates">{{ eq_last.date | i18n_date }}</a>{% endif %}</p>
+      <p class="meta">{% if page.status == "in-aussicht" %}<span class="badge badge-inquiry" data-i18n="badge.prospect">{{ "badge.prospect" | t }}</span> · {% elsif page.status == "in-reparatur" %}<span class="badge badge-inquiry" data-i18n="badge.in_repair">{{ "badge.in_repair" | t }}</span> · {% elsif page.status == "im-test" %}<span class="badge badge-inquiry" data-i18n="badge.testing">{{ "badge.testing" | t }}</span> · {% endif %}{% if page.category %}{{ page.category }} · {% endif %}{% include besitz.html item=page %}{% if eq_last %} · <span data-i18n="project.last_update">{{ "project.last_update" | t }}</span> <a href="#updates">{{ eq_last.date | i18n_date }}</a>{% endif %}{% include comment-count.html inline=true before=" · " %}</p>
       <h1>{{ page.title }}</h1>
       {% if page.summary %}<p class="lead">{{ page.summary }}</p>{% endif %}
       {% if page.location or sp %}
-      <p class="equipment-location">📍 <span data-i18n="equipment.location">{{ "equipment.location" | t }}</span> {% assign has_partners_page = '/partners/' | page_exists %}{% if sp and has_partners_page %}<a href="{{ '/partners/' | relative_url }}#{{ sp.name | slugify }}">{{ page.location | default: sp.name }}</a>{% else %}{{ page.location }}{% endif %}</p>
+      <p class="equipment-location">📍 <span data-i18n="equipment.location">{{ "equipment.location" | t }}</span> {% if sp %}{% ifpage /partners/ %}<a href="{{ '/partners/' | relative_url }}#{{ sp.name | slugify }}">{{ page.location | default: sp.name }}</a>{% endifpage %}{% unlesspage /partners/ %}{{ page.location | default: sp.name }}{% endunlesspage %}{% else %}{{ page.location }}{% endif %}</p>
       {% endif %}
       {% include stichworte.html tags=page.tags %}
     </header>
+    {% include diashow-knopf.html %}
     {% if page.image %}
     <div class="gallery gallery-single equipment-hero">
       <a href="{{ page.image | relative_url }}" class="lightbox"><img src="{{ page.thumb | default: page.image | relative_url }}" alt="{{ page.image_alt | default: page.title }}"></a>
@@ -22,9 +24,13 @@ layout: default
     {% if page.image_caption %}<p class="muted small image-caption">{{ page.image_caption }}</p>{% endif %}
     {% if page.image_is_illustration %}{% if page.status == "in-aussicht" %}<p class="muted small" data-i18n="equipment.illustration_prospect">{{ "equipment.illustration_prospect" | t }}</p>{% else %}<p class="muted small" data-i18n="equipment.illustration">{{ "equipment.illustration" | t }}</p>{% endif %}{% endif %}
     {% endif %}
+    {% if page.encrypted %}
+      {% include encrypted.html %}
+    {% else %}
     <div class="prose equipment-body">
       {{ content }}
     </div>
+    {% endif %}
     {% if page.gallery and page.gallery.size > 0 %}
     <h2 data-i18n="equipment.photos">{{ "equipment.photos" | t }}</h2>
     <div class="gallery">
@@ -42,15 +48,18 @@ layout: default
     </figure>
     {% endfor %}
     {% endif %}
-    {%- comment -%}Stand / Updates: short dated notes (`updates`: datum + text in Markdown, may contain a {: .gallery}), newest first – like on project pages.{%- endcomment -%}
+    {%- comment -%}Stand / Updates: every post that links to this device (a post per update, #335) – like on project pages.{%- endcomment -%}
     {% if eq_updates.size > 0 %}
     <section class="project-updates" id="updates">
       <h2 data-i18n="project.updates">{{ "project.updates" | t }}</h2>
       <ol class="update-list">
-        {%- for u in eq_updates %}
-        <li class="update-item">
-          <span class="meta update-date">{{ u.date | i18n_date }}</span>
-          <div class="update-text">{{ u.text | markdownify }}</div>
+        {%- for po in eq_updates %}
+        <li class="update-item update-post">
+          <span class="meta update-date">{{ po.date | i18n_date }}{% if po.author %} · {% include autoren.html author=po.author %}{% endif %}{% if po.personal and page.personal != true %} · <span class="badge badge-personal" data-i18n="badge.personal">{{ "badge.personal" | t }}</span>{% endif %}</span>
+          <div class="update-text">
+            <p><a href="{{ po.url | relative_url }}"><strong>{{ po.title }}</strong></a></p>
+            {%- assign ex = po.excerpt | strip_html | strip -%}{% if ex != "" %}<p>{{ ex | truncatewords: 30 }}</p>{% endif %}
+          </div>
         </li>
         {%- endfor %}
       </ol>
@@ -62,6 +71,6 @@ layout: default
     <p class="note"><span data-i18n="equipment.no_own_devices">{{ "equipment.no_own_devices" | t }}</span> {% include besitz.html item=page %} <span data-i18n="equipment.use_by_arrangement">{{ "equipment.use_by_arrangement" | t }}</span></p>
     {% endif %}
     {% include verbindungen.html %}
-    <a href="{{ '/equipment/' | relative_url }}" class="back-link" data-i18n="equipment.back">{{ "equipment.back" | t }}</a>
+    {% ifpage /equipment/ %}<a href="{{ '/equipment/' | relative_url }}" class="back-link" data-i18n="equipment.back">{{ "equipment.back" | t }}</a>{% endifpage %}
   </article>
 </main>
