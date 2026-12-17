@@ -4,7 +4,10 @@
 "use strict";
 const { test, before, after, beforeEach, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
-const { startEnv } = require("./lib/helpers.js");
+const { startEnv, pageWithNewButton } = require("./lib/helpers.js");
+// /partners/ and /press/ – instances without these overview pages have no ➕ for partners / press reports
+const NEW_PARTNER = pageWithNewButton("partner");
+const NEW_PRESS_REPORT = pageWithNewButton("pressebericht");
 
 let env;
 before(async () => { env = await startEnv(); });
@@ -12,9 +15,9 @@ after(() => env.close());
 beforeEach(() => env.reset());
 afterEach(async (t) => { if (!t.passed) env.logs().forEach((l) => console.log(l)); await env.closePeople(); });
 
-test("➕ Partner mit Logo → PR ohne Fehler; danach geändert → zweiter Commit im selben PR, reines YAML", async () => {
+test("➕ Partner mit Logo → PR ohne Fehler; danach geändert → zweiter Commit im selben PR, reines YAML", { skip: !NEW_PARTNER && "keine Seite mit ➕ Partner" }, async () => {
   const alice = await env.person("token-alice");
-  await alice.openNew("/partners/", "partner");
+  await alice.openNew(NEW_PARTNER.url, "partner");
   await alice.fill({ name: "E2E Tüftelwerkstatt", url: "https://example.org/werkstatt/", description: "Erste Beschreibung." });
   await alice.addPhotos([env.makePng("logo.png", { width: 400, height: 300 })], ["Logo der Tüftelwerkstatt"]);
   // a partner has only one use for a photo (the logo) – the form puts it there by itself
@@ -42,9 +45,9 @@ test("➕ Partner mit Logo → PR ohne Fehler; danach geändert → zweiter Comm
   assert.equal(second, first.replace("description: Erste Beschreibung.", "description: Geänderte Beschreibung."), "nur die Zeile geändert");
 });
 
-test("➕ Pressebericht (reines YAML) → PR ohne Fehler; danach geändert → zweiter Commit im selben PR", async () => {
+test("➕ Pressebericht (reines YAML) → PR ohne Fehler; danach geändert → zweiter Commit im selben PR", { skip: !NEW_PRESS_REPORT && "keine Seite mit ➕ Pressebericht" }, async () => {
   const alice = await env.person("token-alice");
-  await alice.openNew("/press/", "pressebericht");
+  await alice.openNew(NEW_PRESS_REPORT.url, "pressebericht");
   await alice.fill({ title: "E2E Bericht über die Werkstatt", medium: "E2E Zeitung", url: "https://example.org/bericht/" });
   await alice.submit();
   await alice.waitStatus(/Pull Request #1.*angelegt/, { timeout: 20000 });

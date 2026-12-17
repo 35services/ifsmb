@@ -6,7 +6,8 @@ const { test, before, after, beforeEach, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { startEnv, editPage, jpegSize, ROOT } = require("./lib/helpers.js");
+const { startEnv, editPage, hasPage, jpegSize, ROOT, CONFIG } = require("./lib/helpers.js");
+const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const { diffLines } = require("./lib/text-diff.js");
 
 let env;
@@ -170,7 +171,7 @@ test("ohne Token: alter Weg (Kopieren → GitHub-Editor), keine einzige Anfrage 
   await anon.waitStatus(/Kopiert|kopieren/);
   let opened = await anon.page.evaluate(() => window.__opened);
   assert.equal(opened.length, 1);
-  assert.match(opened[0], /^https:\/\/github\.com\/falkorichter\/ifsmb\.de\/new\/main\/_posts\?filename=\d{4}-\d{2}-\d{2}-e2e-ohne-token\.md&value=/);
+  assert.match(opened[0], new RegExp("^" + reEsc("https://github.com/" + CONFIG.repository + "/new/" + CONFIG.branch + "/_posts?filename=") + "\\d{4}-\\d{2}-\\d{2}-e2e-ohne-token\\.md&value="));
 
   await anon.openEdit(page.url);
   assert.equal(await anon.page.text("#neu-dialog [data-submit]"), "📋 Auf GitHub speichern");
@@ -178,7 +179,7 @@ test("ohne Token: alter Weg (Kopieren → GitHub-Editor), keine einzige Anfrage 
   await anon.submit();
   await anon.waitStatus(/Kopiert|kopieren/);
   opened = await anon.page.evaluate(() => window.__opened);
-  assert.equal(opened[0], "https://github.com/falkorichter/ifsmb.de/edit/main/" + page.path);
+  assert.equal(opened[0], "https://github.com/" + CONFIG.repository + "/edit/" + CONFIG.branch + "/" + page.path);
   assert.equal(await anon.page.evaluate(() => typeof window.GitHubApi === "undefined" || !window.GitHubApi.connected()), true);
   assert.deepEqual(env.control.requests(), [], "keine Anfrage an die (Fake-)API");
 });
@@ -217,7 +218,7 @@ test("🔒 verschlüsselter Beitrag mit Foto → Foto wird nur als verschlüssel
   assert.notEqual(blobBytes[0] === 0xff && blobBytes[1] === 0xd8, true, ".blob ist verschlüsselt, kein rohes JPEG");
 });
 
-test("✏️ bestehende verschlüsselte Seite mit unverschlüsselten .jpg-Fotos (wie #244 Augenarzttastatur) → konvertiert beim Speichern alle Fotos zu .blob und löscht die .jpg-Dateien", async () => {
+test("✏️ bestehende verschlüsselte Seite mit unverschlüsselten .jpg-Fotos (wie #244 Augenarzttastatur) → konvertiert beim Speichern alle Fotos zu .blob und löscht die .jpg-Dateien", { skip: !hasPage("/projects/augenarzttastatur/") && "kein Projekt /projects/augenarzttastatur/ (Inhalt von ifsmb.de)" }, async () => {
   // Seed main with the unencrypted .jpg files of #244 so we can test the migration on edit. Stand-in bytes instead of
   // the real files: those were migrated to .blob on main (#255), and the form only encrypts the bytes it reads
   // through the API, it never decodes them.

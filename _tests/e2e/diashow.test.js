@@ -5,31 +5,33 @@ const { test, before, after, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { startEnv, SITE } = require("./lib/helpers.js");
+const { startEnv, builtPages, hasPage, SITE } = require("./lib/helpers.js");
 
 let env;
 before(async () => { env = await startEnv(); });
 after(() => env.close());
 afterEach(async (t) => { if (!t.passed) env.logs().forEach((l) => console.log(l)); await env.closePeople(); });
 
-// a project page with a slideshow, from the built site → { url, photos }
+// the project page with the most photos in its slideshow, from the built site → { url, photos }; on an instance
+// without projects the page of another kind (team profile, device …) with the most photos; null if there is none
 function projectWithSlideshow() {
-  const dir = path.join(SITE, "projects");
-  let best = null;
-  for (const name of fs.readdirSync(dir)) {
-    const f = path.join(dir, name, "index.html");
-    if (!fs.existsSync(f)) continue;
-    const m = fs.readFileSync(f, "utf8").match(/<script type="application\/json" id="diashow-daten">([\s\S]*?)<\/script>/);
-    if (!m) continue;
-    const photos = JSON.parse(m[1]);
-    if (!best || photos.length > best.photos.length) best = { url: "/projects/" + name + "/", photos };
-  }
-  return best;
+  const best = (pages) => {
+    let hit = null;
+    for (const p of pages) {
+      const m = fs.readFileSync(p.file, "utf8").match(/<script type="application\/json" id="diashow-daten">([\s\S]*?)<\/script>/);
+      if (!m) continue;
+      const photos = JSON.parse(m[1]);
+      if (!hit || photos.length > hit.photos.length) hit = { url: p.url, photos };
+    }
+    return hit;
+  };
+  return best(builtPages("projects")) || best(builtPages());
 }
+const SLIDESHOW = projectWithSlideshow();
+const NO_SLIDESHOW = !(SLIDESHOW && SLIDESHOW.photos.length >= 3) && "keine Seite mit mindestens 3 Fotos in der Diashow";
 
-test("▶ Diashow: Button auf der Projektseite, Fotos in Reihenfolge, ← → blättern, Leertaste pausiert, Sekunden einstellbar, Esc schließt", async () => {
-  const p = projectWithSlideshow();
-  assert.ok(p && p.photos.length >= 3, "ein Projekt mit mindestens 3 Fotos in der Diashow");
+test("▶ Diashow: Button auf der Projektseite, Fotos in Reihenfolge, ← → blättern, Leertaste pausiert, Sekunden einstellbar, Esc schließt", { skip: NO_SLIDESHOW }, async () => {
+  const p = SLIDESHOW;
   const alice = await env.person(null);
   await alice.open(p.url);
   await alice.page.click("[data-diashow]");
@@ -60,9 +62,9 @@ test("▶ Diashow: Button auf der Projektseite, Fotos in Reihenfolge, ← → bl
   assert.equal(await alice.page.evaluate(() => !!document.querySelector(".diashow")), false, "Esc schließt");
 });
 
-test("🖼️ Galerie: Alt-Text unter dem Foto und in der Lightbox, Platzhalter wie „...“ ohne Text", async () => {
+test("🖼️ Galerie: Alt-Text unter dem Foto und in der Lightbox, Platzhalter wie „...“ ohne Text", { skip: NO_SLIDESHOW }, async () => {
   // a post with a gallery: any built page with .gallery-item
-  const p = projectWithSlideshow();
+  const p = SLIDESHOW;
   const alice = await env.person(null);
   await alice.open(p.photos[0].url);
   await alice.page.waitForSelector(".gallery .gallery-item figcaption");
@@ -80,8 +82,8 @@ test("🖼️ Galerie: Alt-Text unter dem Foto und in der Lightbox, Platzhalter 
   assert.deepEqual(bad, [], "keine leeren/Platzhalter-Bildunterschriften");
 });
 
-test("🔗 Diashow per Link: #diashow-3 startet bei Foto 3, Adresse folgt dem Foto, Schließen entfernt #diashow", async () => {
-  const p = projectWithSlideshow();
+test("🔗 Diashow per Link: #diashow-3 startet bei Foto 3, Adresse folgt dem Foto, Schließen entfernt #diashow", { skip: NO_SLIDESHOW }, async () => {
+  const p = SLIDESHOW;
   const alice = await env.person(null);
   await alice.page.evaluate(() => localStorage.setItem("ifsmb-diashow-sekunden", "60"));
   await alice.open(p.url + "#diashow-3");
@@ -98,8 +100,8 @@ test("🔗 Diashow per Link: #diashow-3 startet bei Foto 3, Adresse folgt dem Fo
   assert.equal(await alice.page.text(".diashow-zahl"), p.photos.length + " / " + p.photos.length);
 });
 
-test("🏷️ Diashow: Logo oben links (nur das Zeichen aus dem Kopf), mit L und 🏷️ aus- und einschalten, gemerkt", async () => {
-  const p = projectWithSlideshow();
+test("🏷️ Diashow: Logo oben links (nur das Zeichen aus dem Kopf), mit L und 🏷️ aus- und einschalten, gemerkt", { skip: NO_SLIDESHOW }, async () => {
+  const p = SLIDESHOW;
   const alice = await env.person(null);
   await alice.open(p.url + "#diashow");
   await alice.page.waitForSelector(".diashow .diashow-logo .brand-mark");
@@ -125,11 +127,13 @@ test("▶ Diashow auf allen Seitenarten – und nur mit Fotos aus Beiträgen (ni
       assert.match(ph.src, /^\/assets\/images\//);
     }
   }
-  for (const k of ["projects", "team", "partners", "equipment", "calendar"]) assert.ok(kinds.has(k), "Diashow auf " + k);
+  // every kind only on an instance that has all of them (a small instance has too few posts for that)
+  const all = ["projects", "team", "partners", "equipment", "calendar"];
+  if (all.every((k) => hasPage("/" + k + "/"))) for (const k of all) assert.ok(kinds.has(k), "Diashow auf " + k);
 });
 
-test("▶ Diashow: hält den Bildschirm an (Wake Lock), gibt ihn bei Pause und Schließen frei", async () => {
-  const p = projectWithSlideshow();
+test("▶ Diashow: hält den Bildschirm an (Wake Lock), gibt ihn bei Pause und Schließen frei", { skip: NO_SLIDESHOW }, async () => {
+  const p = SLIDESHOW;
   const alice = await env.person(null);
   await alice.open(p.url);
   // fake Screen Wake Lock API: counts requests, knows whether a lock is held

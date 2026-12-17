@@ -4,7 +4,10 @@
 "use strict";
 const { test, before, after, beforeEach, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
-const { startEnv, editPage } = require("./lib/helpers.js");
+const { startEnv, pageWithNewButton } = require("./lib/helpers.js");
+// a challenge page – or, on an instance without challenges, another page with „➕ Herausforderung“ (e.g. a team profile)
+const CHALLENGE_PAGE = pageWithNewButton("herausforderung");
+const NO_CHALLENGE = !CHALLENGE_PAGE && "keine Seite mit ➕ Herausforderung";
 
 let env;
 before(async () => { env = await startEnv(); });
@@ -51,8 +54,8 @@ function key(person, sel, k, times = 1) {
 }
 function index(person) { return person.page.evaluate(() => fetch("/search/index.json").then((r) => r.json())); }
 
-test("Stichworte: beim Fokus stehen alle Stichworte in der Liste, mit Anzahl", async () => {
-  const page = editPage("herausforderung");
+test("Stichworte: beim Fokus stehen alle Stichworte in der Liste, mit Anzahl", { skip: NO_CHALLENGE }, async () => {
+  const page = CHALLENGE_PAGE;
   const alice = await env.person(null);
   await alice.openNew(page.url, "herausforderung");
   const sel = await field(alice, /Stichworte/);
@@ -68,8 +71,8 @@ test("Stichworte: beim Fokus stehen alle Stichworte in der Liste, mit Anzahl", a
   assert.ok(st.scrollable, "Liste scrollt nicht");
 });
 
-test("Verknüpft: alle Treffer, Zähler stimmt, Tastatur erreicht den letzten und scrollt ihn ins Bild", async () => {
-  const page = editPage("herausforderung");
+test("Verknüpft: alle Treffer, Zähler stimmt, Tastatur erreicht den letzten und scrollt ihn ins Bild", { skip: NO_CHALLENGE }, async () => {
+  const page = CHALLENGE_PAGE;
   const alice = await env.person(null);
   await alice.openNew(page.url, "herausforderung");
   const sel = await field(alice, /Verknüpft/);
@@ -109,8 +112,8 @@ test("Verknüpft: alle Treffer, Zähler stimmt, Tastatur erreicht den letzten un
   assert.equal((await state(alice, sel)).hidden, true);
 });
 
-test("Volltext (Pagefind): Treffer kommen in Zehnerschritten – beim Scrollen und über „Mehr laden“", async () => {
-  const page = editPage("herausforderung");
+test("Volltext (Pagefind): Treffer kommen in Zehnerschritten – beim Scrollen und über „Mehr laden“", { skip: NO_CHALLENGE }, async () => {
+  const page = CHALLENGE_PAGE;
   const alice = await env.person(null);
   await alice.open(page.url);
   // a fake Pagefind module with 25 hits; formular.js reads the configuration only once, when it first needs it

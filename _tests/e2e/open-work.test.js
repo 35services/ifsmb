@@ -6,9 +6,11 @@ const { test, before, after, beforeEach, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { startEnv, editPage, ROOT } = require("./lib/helpers.js");
+const { startEnv, editPage, hasPage, ROOT, CONFIG } = require("./lib/helpers.js");
 
 const URL_PATH = "/mitmachen/offen/";
+// instances without the page (it is content, not part of the shared code) skip these tests
+const NO_PAGE = !hasPage(URL_PATH) && "keine Seite " + URL_PATH;
 let env;
 before(async () => { env = await startEnv(); });
 after(async () => { if (env) await env.close(); });
@@ -68,7 +70,7 @@ async function openOverview(person) {
   await person.page.waitFor(() => document.querySelectorAll("#open-work [data-group]").length === 6, [], { message: "Übersicht lädt nicht" });
 }
 
-test("Offen: ohne Verbindung nur Erklärung und „GitHub verbinden“ – keine Anfrage an GitHub", async () => {
+test("Offen: ohne Verbindung nur Erklärung und „GitHub verbinden“ – keine Anfrage an GitHub", { skip: NO_PAGE }, async () => {
   seedWork();
   env.control.clearRequests();
   const guest = await env.person(null);
@@ -100,7 +102,7 @@ test("Offen: ohne Verbindung nur Erklärung und „GitHub verbinden“ – keine
   assert.deepEqual((await groups(guest.page)).ready, [1]);
 });
 
-test("Offen: Pull Requests nach Checks/Konflikt gruppiert, Aufgaben nach übernehmbar / in Arbeit", async () => {
+test("Offen: Pull Requests nach Checks/Konflikt gruppiert, Aufgaben nach übernehmbar / in Arbeit", { skip: NO_PAGE }, async () => {
   const { post } = seedWork();
   const alice = await env.person("token-alice");
   await openOverview(alice);
@@ -117,7 +119,7 @@ test("Offen: Pull Requests nach Checks/Konflikt gruppiert, Aufgaben nach überne
   assert.match(green.text, /#1 Beitrag ergänzt/);
   assert.match(green.text, /von @bob · vor 2 Tagen/);
   assert.match(green.text, /3 Checks grün/);
-  assert.ok(green.links.includes("https://github.com/falkorichter/ifsmb.de/pull/1"), "Link zum PR auf GitHub");
+  assert.ok(green.links.includes("https://github.com/" + CONFIG.repository + "/pull/1"), "Link zum PR auf GitHub");
   assert.ok(green.links.includes(post.url), "geänderte Seite verlinkt: " + post.url + " in " + green.links);
   const red = await item('[data-pull="2"]');
   assert.match(red.text, /Fehlgeschlagen: Prüfen/, "der fehlgeschlagene Check steht mit Namen da");
@@ -137,7 +139,7 @@ test("Offen: Pull Requests nach Checks/Konflikt gruppiert, Aufgaben nach überne
     "mit Verbindung erscheint 🧩 Offen in der Bearbeiten-Zeile");
 });
 
-test("Offen: „Übernehmen“ weist die Aufgabe zu; ohne Issue-Recht eine deutsche Erklärung", async () => {
+test("Offen: „Übernehmen“ weist die Aufgabe zu; ohne Issue-Recht eine deutsche Erklärung", { skip: NO_PAGE }, async () => {
   seedWork();
   const alice = await env.person("token-alice");
   await openOverview(alice);
@@ -158,14 +160,14 @@ test("Offen: „Übernehmen“ weist die Aufgabe zu; ohne Issue-Recht eine deuts
   assert.equal(await bob.page.evaluate(() => document.querySelector('[data-issue="9"] [data-claim]').disabled), false, "nochmal versuchen geht");
 });
 
-test("Offen: ohne Schreibrechte kein „Übernehmen“-Knopf", async () => {
+test("Offen: ohne Schreibrechte kein „Übernehmen“-Knopf", { skip: NO_PAGE }, async () => {
   seedWork();
   const carol = await env.person("token-carol");
   await openOverview(carol);
   assert.equal(await carol.page.evaluate(() => document.querySelectorAll("[data-claim]").length), 0);
 });
 
-test("Offen: Ergebnis kurz im Sitzungsspeicher, „🔄 Aktualisieren“ lädt neu", async () => {
+test("Offen: Ergebnis kurz im Sitzungsspeicher, „🔄 Aktualisieren“ lädt neu", { skip: NO_PAGE }, async () => {
   seedWork();
   const alice = await env.person("token-alice");
   await openOverview(alice);
@@ -180,7 +182,7 @@ test("Offen: Ergebnis kurz im Sitzungsspeicher, „🔄 Aktualisieren“ lädt n
   assert.equal(pullsRequests(), 2);
 });
 
-test("Offen: Fehler von GitHub erscheinen auf Deutsch (abgelaufenes Token, Serverfehler)", async () => {
+test("Offen: Fehler von GitHub erscheinen auf Deutsch (abgelaufenes Token, Serverfehler)", { skip: NO_PAGE }, async () => {
   seedWork();
   env.control.fail({ method: "GET", path: "/issues\\?", status: 502 });
   const alice = await env.person("token-alice");
@@ -196,7 +198,7 @@ test("Offen: Fehler von GitHub erscheinen auf Deutsch (abgelaufenes Token, Serve
   assert.equal(await alice.page.evaluate(() => !document.querySelector("[data-open-work-intro] [data-open-work-connect]").hidden), true, "„GitHub verbinden“ wird wieder angeboten");
 });
 
-test("Offen: Token ohne Leserecht für Checks → „Checks nicht lesbar“ statt Fehler", async () => {
+test("Offen: Token ohne Leserecht für Checks → „Checks nicht lesbar“ statt Fehler", { skip: NO_PAGE }, async () => {
   seedWork();
   env.control.setUser({ token: "token-alice", login: "alice", checks: false });
   const alice = await env.person("token-alice");
@@ -207,7 +209,7 @@ test("Offen: Token ohne Leserecht für Checks → „Checks nicht lesbar“ stat
   assert.match(await alice.page.text('[data-pull="1"]'), /Checks nicht lesbar/);
 });
 
-test("Offen: ✏️ Im Formular weiterarbeiten – neue Seite, die es nur im PR gibt → Formular lädt sie vom Branch, Speichern ergänzt den PR", async () => {
+test("Offen: ✏️ Im Formular weiterarbeiten – neue Seite, die es nur im PR gibt → Formular lädt sie vom Branch, Speichern ergänzt den PR", { skip: NO_PAGE }, async () => {
   const c = env.control;
   const file = "_projects/e2e-nur-im-pr.md";
   const src = "---\ntitle: E2E nur im PR\nstatus: aktuell\nteam: [falko-richter]\nuuid: 11111111-2222-4333-8444-555555555555\n---\n\nErster Text.\n";
@@ -233,7 +235,7 @@ test("Offen: ✏️ Im Formular weiterarbeiten – neue Seite, die es nur im PR 
   assert.match(text, /^title: E2E nur im PR$/m, "Rest unverändert");
 });
 
-test("Offen: PR mit mehreren Formular-Dateien → ein ✏️-Knopf pro Datei zur Auswahl", async () => {
+test("Offen: PR mit mehreren Formular-Dateien → ein ✏️-Knopf pro Datei zur Auswahl", { skip: NO_PAGE }, async () => {
   const c = env.control;
   c.commit({ branch: "web/alice-zwei", from: "main", files: {
     "_projects/e2e-eins.md": "---\ntitle: E2E Eins\nstatus: aktuell\nuuid: 11111111-2222-4333-8444-000000000001\n---\n\nA\n",
@@ -249,7 +251,7 @@ test("Offen: PR mit mehreren Formular-Dateien → ein ✏️-Knopf pro Datei zur
   assert.equal(await alice.value("title"), "E2E Zwei");
 });
 
-test("Offen: ✏️ weiterarbeiten – Fotos, die es nur im PR gibt, zeigt das Formular aus dem Branch an", async () => {
+test("Offen: ✏️ weiterarbeiten – Fotos, die es nur im PR gibt, zeigt das Formular aus dem Branch an", { skip: NO_PAGE }, async () => {
   const c = env.control;
   const file = "_projects/e2e-mit-foto.md", dir = "assets/images/projekte/e2e-mit-foto/";
   const png = require("node:fs").readFileSync(env.makePng("pr-foto.png", { width: 300, height: 200 }));

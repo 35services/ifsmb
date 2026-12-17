@@ -2,7 +2,9 @@
 "use strict";
 const { test, before, after, beforeEach, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
-const { startEnv } = require("./lib/helpers.js");
+const { startEnv, pageWithNewButton } = require("./lib/helpers.js");
+// /projects/ – or, on an instance without projects, another page with „➕ Projekt“ (e.g. a team profile)
+const NEW_PROJECT = pageWithNewButton("projekt");
 
 let env;
 before(async () => { env = await startEnv(); });
@@ -15,9 +17,9 @@ const ticked = (person) => person.page.evaluate(() => {
   return e ? e.checked : null;
 });
 
-test("➕ Neues Projekt ist standardmäßig persönlich", async () => {
+test("➕ Neues Projekt ist standardmäßig persönlich", { skip: !NEW_PROJECT && "keine Seite mit ➕ Projekt" }, async () => {
   const alice = await env.person(null);
-  await alice.openNew("/projects/", "projekt");
+  await alice.openNew(NEW_PROJECT.url, "projekt");
   assert.equal(await ticked(alice), true);
 });
 

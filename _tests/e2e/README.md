@@ -17,6 +17,14 @@ CHROME=/pfad/zu/chrome _scripts/test_e2e.sh
 
 Oder direkt: `node --test _tests/e2e/*.test.js` (nach `bundle exec jekyll build`). Braucht **Node ≥ 22** (eingebautes `WebSocket`) und **Google Chrome/Chromium** – beides in `DEPENDENCIES.md`. Läuft auch in GitHub Actions (`.github/workflows/e2e.yml`).
 
+### Auf jeder Instanz
+
+Die Tests laufen unverändert auch auf anderen Instanzen aus demselben Code (z. B. [35services.ifsmb.de](https://35services.ifsmb.de/)) – mit deren Inhalten und `_config.yml`. Deshalb nie Namen, Adressen oder Inhalte von ifsmb.de fest einbauen:
+
+- **Konfiguration** aus `CONFIG` (`lib/helpers.js`, gelesen aus `_config.yml`): `repository`, `owner`/`repo`, `branch`, `url`/`host`, `defaultTheme`, `commentsEndpoint`. Das Fake-GitHub nimmt Owner und Repo von dort.
+- **Seiten** aus der gebauten Seite suchen statt fest verdrahten: `editPage(typ)`/`findEditPage(typ)` (✏️-Seite eines Typs), `pageWithNewButton(typ)` (Seite mit ➕ dieses Typs), `hasPage(adresse)`, `builtPages(ordner)`, `findBuiltPage(regex)`.
+- **Fehlt etwas** (keine Projekte, kein `/mitmachen/offen/`, leerer `comments.endpoint`), wird der Test mit `{ skip: "Grund" }` übersprungen – der Grund steht in der Ausgabe.
+
 ## Aufbau
 
 | Datei | Was |

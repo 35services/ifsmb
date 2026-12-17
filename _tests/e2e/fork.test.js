@@ -5,7 +5,9 @@ const { test, before, after, beforeEach, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { startEnv, editPage, ROOT } = require("./lib/helpers.js");
+const { startEnv, editPage, ROOT, CONFIG } = require("./lib/helpers.js");
+const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const CAROL_FORK = "carol/" + CONFIG.repo;
 const { diffLines } = require("./lib/text-diff.js");
 
 let env;
@@ -28,7 +30,7 @@ test("Collaborator (Schreibrechte, nicht Owner): Pull Request direkt im Reposito
   await dana.waitStatus(/Pull Request #1.*angelegt/);
   const pr = env.control.state().pulls[0];
   assert.equal(pr.login, "dana");
-  assert.equal(pr.head.repo.full_name, "falkorichter/ifsmb.de");
+  assert.equal(pr.head.repo.full_name, CONFIG.repository);
   assert.deepEqual(env.control.state().forks, [], "kein Fork nötig");
 });
 
@@ -41,11 +43,11 @@ test("Ohne Schreibrechte, klassischer Token: Fork wird angelegt, Pull Request au
   await carol.page.click("#neu-dialog [data-github]").catch(() => {});
   await carol.fill({ title: "E2E aus Carols Fork" });
   await carol.submit();
-  await carol.waitStatus(/Pull Request #1.*aus deinem Fork carol\/ifsmb\.de/);
+  await carol.waitStatus(new RegExp("Pull Request #1.*aus deinem Fork " + reEsc(CAROL_FORK)));
   const { pulls, forks } = env.control.state();
-  assert.deepEqual(forks, ["carol/ifsmb.de"]);
+  assert.deepEqual(forks, [CAROL_FORK]);
   assert.equal(pulls.length, 1);
-  assert.equal(pulls[0].head.repo.full_name, "carol/ifsmb.de");
+  assert.equal(pulls[0].head.repo.full_name, CAROL_FORK);
   assert.deepEqual(upstreamWebBranches(), [], "kein Branch im Repository selbst");
   const [[branch, sha]] = forkWebBranches("carol");
   assert.equal(pulls[0].head.ref, branch);
@@ -62,11 +64,11 @@ test("Ohne Schreibrechte, fine-grained Token: Branch im Fork, Pull Request über
   await carol.openEdit(page.url);
   await carol.fill({ title: "E2E fine-grained" });
   await carol.submit();
-  await carol.waitStatus(/Deine Änderung liegt in deinem Fork carol\/ifsmb\.de/);
+  await carol.waitStatus(new RegExp("Deine Änderung liegt in deinem Fork " + reEsc(CAROL_FORK)));
   assert.equal(env.control.state().pulls.length, 0, "GitHub verweigert den PR per API – kein PR");
   const [[branch]] = forkWebBranches("carol");
   const href = await carol.page.evaluate(() => document.querySelector("#neu-dialog [data-compare-link]").getAttribute("href"));
-  assert.ok(href.startsWith("https://github.com/falkorichter/ifsmb.de/compare/main...carol:ifsmb.de:" + branch.split("/").map(encodeURIComponent).join("/") + "?expand=1"), href);
+  assert.ok(href.startsWith("https://github.com/" + CONFIG.repository + "/compare/" + CONFIG.branch + "...carol:" + CONFIG.repo + ":" + branch.split("/").map(encodeURIComponent).join("/") + "?expand=1"), href);
   assert.match(decodeURIComponent(href), /title=Beitrag geändert: E2E fine-grained/);
 });
 
@@ -83,7 +85,7 @@ test("Vorhandener Fork wird wiederverwendet und vorher auf den neuesten Stand ge
   await carol.waitStatus(/Pull Request #1.*aus deinem Fork/);
   const posts = env.control.requests().filter((r) => r.method === "POST").map((r) => r.path);
   assert.ok(!posts.some((p) => /\/forks$/.test(p)), "kein zweiter Fork: " + posts.join(", "));
-  assert.ok(posts.some((p) => /^\/repos\/carol\/ifsmb\.de\/merge-upstream$/.test(p)), "Fork abgeglichen");
+  assert.ok(posts.some((p) => p === "/repos/" + CAROL_FORK + "/merge-upstream"), "Fork abgeglichen");
   assert.equal(env.control.forkBranches({ login: "carol" }).main, env.control.state().branches.main);
 });
 
@@ -107,7 +109,7 @@ test("Verbinden-Dialog: ein Token-Weg (klassisch, public_repo), ohne Schreibrech
   await carol.page.evaluate(() => window.ladeSkripte(["formular.js", "neu.js"]).then(() => window.NeuFormular.connect()));
   await carol.page.waitFor(() => /beim ersten Senden wird dein eigener Fork angelegt/.test((document.querySelector("#github-connect .github-who") || {}).textContent || ""));
   const links = await carol.page.evaluate(() => [...document.querySelectorAll("#github-connect [data-token-link]")].map((a) => a.getAttribute("href")));
-  assert.deepEqual(links, ["https://github.com/settings/tokens/new?scopes=public_repo&description=ifsmb.de%20bearbeiten"]);
+  assert.deepEqual(links, ["https://github.com/settings/tokens/new?scopes=public_repo&description=" + encodeURIComponent(CONFIG.host + " bearbeiten")]);
   const text = await carol.page.text("#github-connect");
   assert.doesNotMatch(text, /kommen später|target_name|Fine-grained Token für/);
 });
@@ -120,7 +122,7 @@ test("Veralteter Fork: Hinweis im Verbinden-Dialog", async () => {
   await carol.open(editPage("beitrag").url);
   await carol.page.evaluate(() => window.ladeSkripte(["formular.js", "neu.js"]).then(() => window.NeuFormular.connect()));
   await carol.page.waitFor(() => !!document.querySelector("#github-connect [data-fork-behind]"));
-  assert.match(await carol.page.text("#github-connect .github-who"), /Fork carol\/ifsmb\.de.*nicht auf dem neuesten Stand/s);
+  assert.match(await carol.page.text("#github-connect .github-who"), new RegExp("Fork " + reEsc(CAROL_FORK) + ".*nicht auf dem neuesten Stand", "s"));
 });
 
 test("Fork lässt sich nicht abgleichen: Warnung mit „Sync fork“, Änderung baut trotzdem auf dem aktuellen Stand auf", async () => {
@@ -152,7 +154,7 @@ test("Collaborator mit fine-grained Token: Hinweis auf neuen (klassischen) Token
   await susi.page.evaluate(() => document.getElementById("github-connect").close());
   await susi.fill({ title: "E2E Susi fine-grained" });
   await susi.submit();
-  await susi.waitStatus(/Deine Änderung liegt in deinem Fork susi\/ifsmb\.de/);
+  await susi.waitStatus(new RegExp("Deine Änderung liegt in deinem Fork " + reEsc("susi/" + CONFIG.repo)));
   assert.deepEqual(upstreamWebBranches(), [], "nichts direkt im Repository");
   assert.equal(forkWebBranches("susi").length, 1);
 });

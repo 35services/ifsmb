@@ -5,7 +5,13 @@ const { test, before, after, beforeEach, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { startEnv, ROOT } = require("./lib/helpers.js");
+const { startEnv, findEditPage, ROOT } = require("./lib/helpers.js");
+// a Markdown page with the form „Seite“: the partner page RFFLabs (has its own theme) – or the first one the instance has
+const SEITE = findEditPage("seite", (p) => p.path === "partners/rfflabs/index.md") || findEditPage("seite");
+const frontMatter = (text, key) => {
+  const m = text.match(new RegExp("^" + key + ":[ \\t]*(.*)$", "m"));
+  return m ? m[1].trim().replace(/^(["'])(.*)\1$/, "$2") : null;
+};
 const { diffLines } = require("./lib/text-diff.js");
 
 let env;
@@ -49,19 +55,21 @@ test("✏️ Übersichtsseite: kaputtes HTML wird nicht gespeichert, Meldung nen
   assert.equal(env.control.state().pulls.length, 0, "kein Pull Request");
 });
 
-test("✏️ Markdown-Seite /partners/rfflabs/: Formular „Seite“ mit Text", async () => {
-  const file = "partners/rfflabs/index.md", original = read(file);
+test("✏️ Markdown-Seite (z. B. /partners/rfflabs/): Formular „Seite“ mit Text", { skip: !SEITE && "keine Markdown-Seite mit ✏️" }, async () => {
+  const file = SEITE.path, original = read(file);
+  const title = frontMatter(original, "title"), theme = frontMatter(original, "theme");
   env.seedSource([file]);
   const alice = await env.person("token-alice");
-  await alice.openEdit("/partners/rfflabs/");
-  assert.equal(await alice.value("title"), "RFFLabs");
-  assert.equal(await alice.value("theme"), "rfflabs");
-  await alice.fill({ title: "RFFLabs (E2E)" });
+  await alice.openEdit(SEITE.url);
+  assert.equal(await alice.value("title"), title);
+  if (theme) assert.equal(await alice.value("theme"), theme);
+  await alice.fill({ title: title + " (E2E)" });
   await alice.submit();
   await alice.waitStatus(/Pull Request #1.*angelegt/);
   const pr = env.control.state().pulls[0];
   const d = diffLines(original, env.control.readFile({ ref: pr.head.ref, path: file }).text);
-  assert.deepEqual(d.added, ['title: RFFLabs (E2E)'], d.patch);
+  assert.equal(d.added.length, 1, d.patch);
+  assert.match(d.added[0], new RegExp("^title: \"?" + title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + " \\(E2E\\)\"?$"), d.patch);
 });
 
 test("✏️ Startseite: HTML von index.html ändern → Pull Request mit genau dieser Zeile", async () => {

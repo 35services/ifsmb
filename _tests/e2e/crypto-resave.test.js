@@ -3,7 +3,13 @@
 "use strict";
 const { test, before, after, beforeEach, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
-const { startEnv } = require("./lib/helpers.js");
+const fs = require("node:fs");
+const path = require("node:path");
+const { startEnv, pageWithNewButton, findEditPage, ROOT } = require("./lib/helpers.js");
+// a page with „➕ Projekt“ and an unencrypted project to edit – instances without projects skip these tests
+const NEW_PROJECT = pageWithNewButton("projekt");
+const PLAIN_PROJECT = findEditPage("projekt", (p) => !/^encrypted: true$/m.test(fs.readFileSync(path.join(ROOT, p.path), "utf8")));
+const NO_PROJECT = !PLAIN_PROJECT && "kein unverschlüsseltes Projekt mit ✏️";
 
 let env;
 before(async () => { env = await startEnv(); });
@@ -11,9 +17,9 @@ after(() => env.close());
 beforeEach(() => env.reset());
 afterEach(async (t) => { if (!t.passed) env.logs().forEach((l) => console.log(l)); await env.closePeople(); });
 
-test("🔒 verschlüsseltes Projekt: gespeichert, Text geändert, sofort nochmal speichern → Commit im selben PR", async () => {
+test("🔒 verschlüsseltes Projekt: gespeichert, Text geändert, sofort nochmal speichern → Commit im selben PR", { skip: !NEW_PROJECT && "keine Seite mit ➕ Projekt" }, async () => {
   const alice = await env.person("token-alice");
-  await alice.openNew("/projects/", "projekt");
+  await alice.openNew(NEW_PROJECT.url, "projekt");
   await alice.fill({ title: "E2E Geheimes Projekt", text: "Erste Fassung.\n", encrypted: true });
   await alice.page.waitForSelector("#neu-dialog [data-crypto-pw]");
   await alice.page.fill("#neu-dialog [data-crypto-pw]", "pidgeonhole");
@@ -37,11 +43,9 @@ test("🔒 verschlüsseltes Projekt: gespeichert, Text geändert, sofort nochmal
 
 // Encryption switched off: the page becomes plain Markdown AND its .blob attachments become normal files again
 // (NN.jpg + NN-600w.jpg), the .blob files are deleted (#298: the blobs stayed, the images were broken).
-test("🔓 Verschlüsselung ausschalten → Klartext, Fotos wieder als NN.jpg + NN-600w.jpg, .blob-Dateien gelöscht", async () => {
-  const fs = require("node:fs"), path = require("node:path");
-  const { editPage, ROOT } = require("./lib/helpers.js");
+test("🔓 Verschlüsselung ausschalten → Klartext, Fotos wieder als NN.jpg + NN-600w.jpg, .blob-Dateien gelöscht", { skip: NO_PROJECT }, async () => {
   const CP = require("../../assets/js/crypto-page.js");
-  const page = editPage("projekt", (p) => !/^encrypted: true$/m.test(fs.readFileSync(path.join(ROOT, p.path), "utf8")));
+  const page = PLAIN_PROJECT;
   const slug = page.path.replace(/^_projects\/|\.md$/g, "");
   const dir = "assets/images/projekte/" + slug + "/";
   const photo = fs.readFileSync(env.makePng("geheim.png", { width: 900, height: 600 }));
@@ -80,10 +84,8 @@ test("🔓 Verschlüsselung ausschalten → Klartext, Fotos wieder als NN.jpg + 
 // Encrypted page with an own open pull request: opening ✏️ continues in that PR (pickUp). The form must show the
 // decrypted text of the PR's version – not the encrypted JSON – and stay encrypted (screenshot from #338).
 async function encryptedWithOwnPull(remembered) {
-  const fs = require("node:fs"), path = require("node:path");
-  const { editPage, ROOT } = require("./lib/helpers.js");
   const CP = require("../../assets/js/crypto-page.js");
-  const page = editPage("projekt", (p) => !/^encrypted: true$/m.test(fs.readFileSync(path.join(ROOT, p.path), "utf8")));
+  const page = PLAIN_PROJECT;
   const original = fs.readFileSync(path.join(ROOT, page.path), "utf8");
   const fm = original.match(/^---\n([\s\S]*?)\n---\n/)[1].split("\n").filter((l) => !/^(encrypted|search):/.test(l)).join("\n");
   const make = async (body) => "---\n" + fm + "\nencrypted: true\nsearch: false\n---\n\n" + CP.formatEncryptedBody((await CP.encryptPage(body, "pidgeonhole", [])).payload) + "\n";
@@ -130,5 +132,5 @@ async function encryptedWithOwnPull(remembered) {
     fs.writeFileSync(sitePath, before);
   }
 }
-test("🔒 verschlüsselte Seite mit eigenem offenem PR → ✏️ zeigt den entschlüsselten Stand aus dem PR, bleibt verschlüsselt", () => encryptedWithOwnPull(false));
-test("🔒 … dasselbe mit gemerktem Passwort (entsperrt sich selbst, dann Wechsel in den PR)", () => encryptedWithOwnPull(true));
+test("🔒 verschlüsselte Seite mit eigenem offenem PR → ✏️ zeigt den entschlüsselten Stand aus dem PR, bleibt verschlüsselt", { skip: NO_PROJECT }, () => encryptedWithOwnPull(false));
+test("🔒 … dasselbe mit gemerktem Passwort (entsperrt sich selbst, dann Wechsel in den PR)", { skip: NO_PROJECT }, () => encryptedWithOwnPull(true));

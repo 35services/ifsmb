@@ -1,6 +1,7 @@
 // „💬 Frage oder Kommentar?“ (_includes/comment-button.html, assets/js/comment.js) against the real PHP endpoint
 // (_server/comment/comment.php), started here with PHP's built-in server and a test config (mails → log file).
-// Skipped without a `php` binary. The endpoint's own rules are tested by _server/comment/test_endpoint.php.
+// Skipped without a `php` binary; the form tests also when the instance has no endpoint (`comments.endpoint` empty in
+// _config.yml – then the dialog only offers the GitHub issue, which is still tested). The endpoint's own rules are tested by _server/comment/test_endpoint.php.
 // Explained in COMMENTS.md.
 "use strict";
 const { test, before, after, afterEach } = require("node:test");
@@ -11,10 +12,12 @@ const net = require("node:net");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { spawn, spawnSync } = require("node:child_process");
-const { startEnv, ROOT, SITE } = require("./lib/helpers.js");
+const { startEnv, builtPages, ROOT, SITE, CONFIG } = require("./lib/helpers.js");
 
 const PHP = process.env.PHP || "php";
 const hasPhp = spawnSync(PHP, ["-v"]).status === 0;
+// the form (and with it the PHP endpoint) is only built when _config.yml has comments.endpoint
+const FORM_SKIP = !hasPhp ? "kein php" : !CONFIG.commentsEndpoint ? "kein Kommentar-Endpunkt (comments.endpoint in _config.yml leer)" : false;
 
 let env, php, dir, endpoint, siteOrigin;
 
@@ -25,21 +28,22 @@ function freePort() {
   });
 }
 
-// a project page of the built site that has the comment dialog and Microdata → its path
-function pageWithComments() {
-  const dir = path.join(SITE, "projects");
-  for (const name of fs.readdirSync(dir).sort()) {
-    const f = path.join(dir, name, "index.html");
-    if (!fs.existsSync(f)) continue;
-    const html = fs.readFileSync(f, "utf8");
-    if (html.includes('id="comment"') && html.includes('class="comment-form"') && html.includes('class="microdata"')) return "/projects/" + name + "/";
+// a page of the built site (preferably a project) whose comment dialog matches → its path, or null
+function findCommentPage(ok) {
+  for (const p of [...builtPages("projects"), ...builtPages()]) {
+    const html = fs.readFileSync(p.file, "utf8");
+    if (html.includes('id="comment"') && ok(html)) return p.url;
   }
   return null;
 }
+// … with the form and Microdata
+const pageWithComments = () => findCommentPage((html) => html.includes('class="comment-form"') && html.includes('class="microdata"'));
+const COMMENT_PAGE = findCommentPage(() => true);
 
 before(async () => {
-  if (!hasPhp) return;
+  if (!COMMENT_PAGE) return;
   env = await startEnv();
+  if (FORM_SKIP) return;
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "ifsmb-comment-"));
   fs.copyFileSync(path.join(ROOT, "_server/comment/comment.php"), path.join(dir, "index.php"));
   // test config, written by PHP itself (var_export) from JSON
@@ -78,7 +82,7 @@ async function openDialog(url, action) {
   return alice;
 }
 
-test("💬 Formular: absenden → Danke-Hinweis, Mail mit Seite, uuid und Microdata", { skip: !hasPhp && "kein php" }, async () => {
+test("💬 Formular: absenden → Danke-Hinweis, Mail mit Seite, uuid und Microdata", { skip: FORM_SKIP }, async () => {
   const url = pageWithComments();
   assert.ok(url, "eine Projektseite mit Kommentar-Formular");
   const alice = await openDialog(url, endpoint);
@@ -102,7 +106,7 @@ test("💬 Formular: absenden → Danke-Hinweis, Mail mit Seite, uuid und Microd
   assert.match(md.type, /^https:\/\/schema\.org\//);
 });
 
-test("💬 Öffentlicher Kommentar: mit Zustimmung senden → Link aus der Mail freigeben → steht im Fenster", { skip: !hasPhp && "kein php" }, async () => {
+test("💬 Öffentlicher Kommentar: mit Zustimmung senden → Link aus der Mail freigeben → steht im Fenster", { skip: FORM_SKIP }, async () => {
   const url = pageWithComments();
   const logFile = path.join(dir, "data/mail.log");
   fs.rmSync(logFile, { force: true });
@@ -138,7 +142,7 @@ test("💬 Öffentlicher Kommentar: mit Zustimmung senden → Link aus der Mail 
   assert.match(await alice.page.text(".comment-count a"), /1/);
 });
 
-test("💬 Version: Endpunkt = Stand der Website → still; abweichend → Markierung „outdated“", { skip: !hasPhp && "kein php" }, async () => {
+test("💬 Version: Endpunkt = Stand der Website → still; abweichend → Markierung „outdated“", { skip: FORM_SKIP }, async () => {
   let alice = await openDialog(pageWithComments(), endpoint);
   await alice.page.waitFor(() => document.querySelector("form.comment-form").dataset.version, [], { message: "keine erwartete Version am Formular" });
   await new Promise((r) => setTimeout(r, 800));
@@ -151,7 +155,7 @@ test("💬 Version: Endpunkt = Stand der Website → still; abweichend → Marki
   await alice.page.waitFor(() => document.documentElement.getAttribute("data-comment-endpoint") === "outdated", [], { message: "keine Warnung bei anderer Version" });
 });
 
-test("💬 Formular: Endpunkt nicht erreichbar → Fehlerhinweis, Formular bleibt", { skip: !hasPhp && "kein php" }, async () => {
+test("💬 Formular: Endpunkt nicht erreichbar → Fehlerhinweis, Formular bleibt", { skip: FORM_SKIP }, async () => {
   const alice = await openDialog(pageWithComments(), "http://127.0.0.1:9/");
   await alice.page.fill("form.comment-form textarea[name=message]", "Geht nicht an.");
   await alice.page.click("form.comment-form button[type=submit]");
@@ -161,14 +165,14 @@ test("💬 Formular: Endpunkt nicht erreichbar → Fehlerhinweis, Formular bleib
   assert.equal(await alice.page.evaluate(() => document.querySelector("form.comment-form textarea").value), "Geht nicht an.", "Text bleibt stehen");
 });
 
-test("💬 GitHub-Weg: Issue-Link mit Adresse und uuid; keine Box auf Übersichtsseiten", { skip: !hasPhp && "kein php" }, async () => {
-  const url = pageWithComments();
+test("💬 GitHub-Weg: Issue-Link mit Adresse und uuid; keine Box auf Übersichtsseiten", { skip: !COMMENT_PAGE && "keine Seite mit 💬" }, async () => {
+  const url = COMMENT_PAGE;
   const alice = await env.person(null);
   await alice.open(url);
   const { href, uuid } = await alice.page.evaluate(() => ({ href: document.querySelector("#comment .cal-subscribe a").href, uuid: document.body.dataset.uuid }));
   const u = new URL(href);
   assert.match(u.pathname, /\/issues\/new$/);
   assert.ok(u.searchParams.get("body").includes(uuid), "uuid im Issue-Text");
-  await alice.open("/projects/");
+  await alice.open("/news/");
   assert.equal(await alice.page.evaluate(() => !!document.getElementById("comment")), false, "Übersicht ohne Kommentar-Fenster");
 });

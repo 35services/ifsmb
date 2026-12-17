@@ -6,7 +6,7 @@ const { test, before, after, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { startEnv, findEditPages } = require("./lib/helpers.js");
+const { startEnv, findEditPages, hasPage } = require("./lib/helpers.js");
 
 let env;
 before(async () => { env = await startEnv(); });
@@ -81,12 +81,15 @@ test("🌐 Browser in einer anderen Sprache (Spanisch) → Englisch", async () =
   const s = await state(es);
   assert.equal(s.lang, "en");
   assert.equal(s.nav, "News");
-  assert.equal(await es.page.text('[data-i18n="home.next_events"]'), "Upcoming events");
+  // the start page is the instance's own (index.html) – check a UI text that every build has
+  await es.open("/calendar/");
+  await state(es);
+  assert.equal(await es.page.text('[data-i18n="calendar.upcoming"]'), "Upcoming events");
 });
 
 test("🌐 Browser auf Deutsch → bleibt Deutsch wie ohne JavaScript", async () => {
   const de = await env.person(null, { language: null, locale: "de-DE,de" });
-  await de.open("/projects/");
+  await de.open("/calendar/");
   const s = await state(de);
   assert.equal(s.lang, "de");
   assert.equal(s.nav, "Neuigkeiten");
@@ -95,7 +98,7 @@ test("🌐 Browser auf Deutsch → bleibt Deutsch wie ohne JavaScript", async ()
 
 test("🌐 Umschalter DE/EN/FR: Wahl bleibt nach dem Neuladen, zurück auf Deutsch zeigt den Text der Seite", async () => {
   const p = await env.person(null); // stored choice: German
-  await p.open("/projects/");
+  await p.open("/calendar/");
   const german = await p.page.evaluate(() => [...document.querySelectorAll("[data-i18n]")].map((e) => e.textContent));
   assert.equal((await state(p)).nav, "Neuigkeiten");
 
@@ -105,13 +108,13 @@ test("🌐 Umschalter DE/EN/FR: Wahl bleibt nach dem Neuladen, zurück auf Deuts
   assert.equal(s.nav, "News");
   assert.equal(s.pressed, "en");
   assert.equal(s.stored, "en");
-  assert.equal(await p.page.text('.site-nav [data-i18n="nav.projects"]'), "Projects");
+  assert.equal(await p.page.text('.site-nav [data-i18n="nav.calendar"]'), "Calendar");
 
-  await p.page.goto(env.siteUrl + "/projects/");
+  await p.page.goto(env.siteUrl + "/calendar/");
   s = await state(p);
   assert.equal(s.lang, "en", "nach dem Neuladen weiter Englisch");
   assert.equal(s.nav, "News");
-  assert.equal(s.h1, "Projects");
+  assert.equal(s.h1, "Calendar");
 
   await p.page.click('[data-language="de"]');
   s = await state(p);
@@ -142,6 +145,7 @@ test("🌐 ➕-Formular: Titel, Hinweis und Knöpfe in der gewählten Sprache (a
   assert.equal(await en.page.text("#neu-dialog [data-submit]"), "📋 Create on GitHub");
   assert.equal(await en.page.text("#neu-dialog [data-github]"), "🔑 Connect GitHub");
 
+  if (!hasPage("/challenges/")) return; // instance without challenges: no Eisenhower matrix
   const fr = await env.person(null, { language: "fr" });
   await fr.open("/challenges/");
   await fr.page.evaluate(() => document.querySelector(".hm-q1 .neu-btn-klein").click());
