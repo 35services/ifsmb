@@ -16,8 +16,9 @@
     {%- if es >= now_s %}{% assign n_up = n_up | plus: 1 %}{% endif -%}
   {%- endif -%}
 {%- endfor -%}
-{%- assign n_upd = pa.updates.size | default: 0 -%}
-{%- if pa.event_tag -%}{%- for x in site.posts -%}{%- if x.tags contains pa.event_tag %}{% assign n_upd = n_upd | plus: 1 %}{% endif -%}{%- endfor -%}{%- endif -%}
+{%- comment -%}updates = posts with the event_tag or with the project in `linked`, each counted once{%- endcomment -%}
+{%- assign n_upd = 0 -%}
+{%- for x in site.posts -%}{%- if x.linked contains pa.url or pa.event_tag and x.tags contains pa.event_tag %}{% assign n_upd = n_upd | plus: 1 %}{% endif -%}{%- endfor -%}
 {%- assign n_eq = 0 -%}
 {%- if pa.event_tag -%}{%- for x in site.equipment -%}{%- if x.tags contains pa.event_tag %}{% assign n_eq = n_eq | plus: 1 %}{% endif -%}{%- endfor -%}{%- endif -%}
 {%- assign n_ch = 0 -%}

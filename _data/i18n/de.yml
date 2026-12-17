@@ -37,6 +37,7 @@ nav:
 
 footer:
   machine_readable: "Maschinenlesbar"
+  share_previews: "Vorschaubilder"
   donate: Spenden
   imprint: Impressum & Datenschutz
   past_projects: Vergangene Projekte
@@ -64,6 +65,9 @@ home:
   more_partners: Mehr über unsere Partner →
 
 pages:
+  follow_up:
+    title: Wiedervorlage
+    lead: Was wann wieder auf den Tisch kommt – alles mit einem Datum zur Wiedervorlage.
   news:
     title: Neuigkeiten
     lead: Was gerade im Institut passiert.
@@ -412,6 +416,24 @@ open_work:
   button_title: Offene Pull Requests und Aufgaben auf GitHub
   all_open_prs: Alle offenen Pull Requests
 
+# follow-up list (/wiedervorlage/, assets/js/follow-up.js; button in the edit row only with a GitHub connection)
+follow_up:
+  button: 📅 Wiedervorlage
+  button_title: Alles mit einem Datum zur Wiedervorlage
+  filter_period: "Zeitraum:"
+  filter_type: "Art:"
+  all: Alle
+  due: Fällig
+  week: Nächste 7 Tage
+  month: Nächste 30 Tage
+  later: Später
+  search: Suchen …
+  count: "{shown} von {total}"
+  none: Nichts in dieser Auswahl.
+  empty: Gerade liegt nichts auf Wiedervorlage.
+  type_page: Seite
+  edit: Bearbeiten – fragt nach der nächsten Wiedervorlage
+
 # theme picker in the footer (assets/js/theme.js)
 theme:
   label: "Aussehen:"
@@ -557,6 +579,11 @@ form:
   new_files: Neue Dateien
   files_title: Dateien
   files_photos_title: Fotos und Dateien
+  gallery_help: "Galerie-Optionen"
+  gallery_help_default: "Raster mit Bildunterschrift (Alt-Text); ein einzelnes Bild wird groß"
+  gallery_help_small: "kleine Vorschaubilder ohne Unterschrift – ein Klick öffnet das Foto groß"
+  gallery_help_single: "jedes Bild in voller Breite, untereinander"
+  gallery_help_rules: "Bilder ohne Leerzeile untereinander, die Zeile mit {: …} direkt darunter; eine Leerzeile beginnt eine neue Galerie. Jedes Bild braucht einen Alt-Text."
   file_existing: schon auf der Seite
   file_will_delete: "🗑️ wird mit dem Pull Request gelöscht"
   file_unlinked: "nicht mehr eingebunden (Datei bleibt, sie liegt nicht im Ordner dieser Seite)"
@@ -582,6 +609,7 @@ form:
   submit_pr_recycle: "♻️ An #{number} anhängen"
   fill_in: Bitte „{field}“ ausfüllen.
   unchanged: Noch nichts geändert.
+  already_saved_html: "Alles ist schon in {link} gespeichert – seitdem nichts geändert."
   unchanged_short: Noch nichts geändert
   too_long: Die Datei ist zu lang für die Adresse – sie ist kopiert, bitte im GitHub-Editor einfügen.
   edit_title: ✏️ {type} bearbeiten
@@ -596,6 +624,22 @@ form:
   steps_pr_new: „Als Pull Request“ legt einen neuen Branch mit der neuen Datei und allen verwendeten Fotos an und öffnet einen Pull Request.
   steps_pr_edit: „Als Pull Request“ legt einen neuen Branch mit der geänderten Datei und allen verwendeten Fotos an und öffnet einen Pull Request.
   steps_pr_review: Jemand aus dem Team sieht ihn durch und mergt ihn – dann ist alles nach ein paar Minuten auf der Website.
+  follow_up:
+    title: "📅 Wiedervorlage: {date}"
+    question: Soll es eine weitere Wiedervorlage geben – oder hat es sich erledigt?
+    done: ✅ Erledigt
+    plus_week: +1 Woche
+    plus_month: +1 Monat
+    plus_quarter: +3 Monate
+    new_date: Neues Datum
+    chosen_date: "Nächste Wiedervorlage: {date}"
+    chosen_done: Erledigt – die Wiedervorlage wird beim Speichern entfernt.
+    answer_first: Die Wiedervorlage ist fällig – bitte ein neues Datum wählen oder „Erledigt“.
+    overdue: seit {n} Tagen überfällig
+    overdue_one: seit gestern überfällig
+    today: heute fällig
+    tomorrow: morgen fällig
+    in_days: in {n} Tagen fällig
   types:
     post: Beitrag
     event: Termin
@@ -668,9 +712,15 @@ microdata:
   intro: "Diese Seite beschreibt sich auch für Programme und andere Websites – unsichtbar im HTML, als Microdata nach schema.org:"
   type: "Art"
   id: "Adresse (itemid)"
+  short_link: "Kurzlink"
   uuid: "Kennung (uuid)"
   name: "Name"
   more: "Was ist das? →"
+  social_heading: "Social-Media-Vorschau"
+  social_intro: "So erscheint ein Link auf diese Seite in WhatsApp, Signal, Mastodon, LinkedIn oder X – aus den Open-Graph- und Twitter-Card-Angaben im HTML:"
+  social_source_chosen: "Eigens gewählt (social_media_preview_image)"
+  social_source_auto: "Automatisch: das erste Bild der Seite"
+  social_source_default: "Standardbild der Website – mit social_media_preview_image lässt sich ein eigenes wählen"
 
 files:
   title: "📎 Dateien"
@@ -686,3 +736,91 @@ modell3d:
   loading: "3D-Ansicht wird geladen …"
   failed: "Die 3D-Ansicht ließ sich nicht anzeigen – unten herunterladen."
   load: "🧊 3D-Ansicht laden ({size})"
+
+diashow:
+  button:
+    one: "▶ Diashow: 1 Foto"
+    other: "▶ Diashow: {n} Fotos"
+  title: Diashow
+  previous: Vorheriges Foto
+  next: Nächstes Foto
+  seconds: Sekunden pro Foto
+  fullscreen: Vollbild
+  close: Diashow schließen
+  pause: Pause
+  play: Abspielen
+  keys: "Leertaste: Pause · ← →: blättern · L: Logo · Esc: schließen"
+  logo: Logo ein/aus (L)
+  link: Link zu diesem Foto kopieren
+  copied: Link kopiert
+
+# „💬 Frage oder Kommentar?“ under content pages (_includes/comment-button.html, assets/js/comment.js)
+comment:
+  encrypted_note: "Diese Seite ist verschlüsselt – dein Kommentar nicht: Er geht unverschlüsselt per Mail (oder als öffentliches GitHub-Issue), und freigegebene Kommentare kann jede*r lesen. Bitte nichts aus dem geschützten Inhalt zitieren."
+  button: 💬 Frage oder Kommentar?
+  title: Frage oder Kommentar zu „{name}“
+  intro: Fehlt etwas, stimmt etwas nicht oder ist unklar? Du hast eine Idee oder willst mitmachen? Schreib uns!
+  form_heading: Per Formular
+  form_text: Ohne Anmeldung – deine Nachricht kommt per E-Mail bei uns an und ist nicht öffentlich, außer du erlaubst es unten. Mit E-Mail-Adresse können wir dir antworten.
+  name: Name (freiwillig)
+  email: E-Mail (freiwillig, für eine Antwort)
+  message: Nachricht
+  send: Absenden
+  privacy: "Die Nachricht geht an unseren eigenen Server und von dort per E-Mail an uns – ohne fremde Dienste, ohne Captcha. Gegen Spam rechnet dein Browser vorher kurz eine kleine Aufgabe. Mitgeschickt werden die Adresse dieser Seite und ihre maschinenlesbare Beschreibung. Nur wenn du die Veröffentlichung erlaubst, speichern wir Name, Text und Datum (nie die E-Mail-Adresse) und zeigen sie nach unserer Freigabe hier an. {0}"
+  privacy_link: Mehr dazu im Datenschutz
+  github_heading: Öffentlich auf GitHub
+  github_text: Mit einem GitHub-Konto legst du ein Issue an – Adresse und Kennung dieser Seite sind schon eingetragen. Alle können es lesen und mitdiskutieren.
+  github_button: Issue auf GitHub anlegen ↗
+  sending: Wird gesendet …
+  error: Das hat leider nicht geklappt. Bitte später noch einmal versuchen – oder über GitHub schreiben.
+  rate_limited: Gerade kamen zu viele Nachrichten von hier – bitte in einer Stunde noch einmal versuchen.
+  thanks: Danke! Deine Nachricht ist bei uns angekommen.
+  thanks_pending: Danke! Deine Nachricht ist bei uns angekommen. Sobald wir sie freigegeben haben, erscheint sie hier.
+  publish: Darf nach unserer Freigabe mit Name und Datum öffentlich bei dieser Seite erscheinen (die E-Mail-Adresse nie).
+  list_heading: Kommentare
+  anonymous: Ohne Namen
+  count:
+    one: "💬 1 Kommentar"
+    other: "💬 {n} Kommentare"
+  subject: "Kommentar: {name}"
+  issue_title: "Frage/Kommentar: {name}"
+  issue_body: "Seite: {url}\nArt: {type}\nKennung (uuid): {uuid}\n\n"
+
+word_swap_editor:
+  heading: Dein Wort mit {letter}
+  label: Ein Wort, das mit „{letter}“ anfängt
+  placeholder: Ideenschmiede
+  random: 🎲 Beispiel
+  preview: Vorschau
+  suggest: 📋 Kopieren und auf GitHub vorschlagen
+  no_github: Kein GitHub-Konto? Schick uns dein Wort per E-Mail an
+  list:
+    one: Das bisherige Wort
+    other: Alle {n} bisherigen Wörter
+  hint_letter: Fängt nicht mit „{letter}“ an – das ist eigentlich der Witz.
+  hint_known: „{word}“ gibt es schon.
+  hint_spaces: Mehrere Wörter gehen auch – ein einzelnes Wort passt aber besser in den Satz.
+  status_empty: Schreib zuerst dein Wort ins Feld.
+  status_file: Kopiert – die ganze Datei mit deinem Wort. Auf GitHub alles markieren, einfügen und „Propose changes“ klicken.
+  status_entry: Kopiert – dein Eintrag. Auf GitHub ans Ende der Liste unter „replacements:“ einfügen und „Propose changes“ klicken.
+  status_manual: Kopieren ging nicht – bitte den Text unten kopieren und auf GitHub einfügen.
+
+crypto:
+  no_access_link: "🔗 Keinen Zugangslink erlauben (Passwort nie per URL)"
+  no_access_link_help: "nur bei verschlüsselten Seiten: kein Knopf „🔗 Zugangslink“, Links mit Passwort öffnen die Seite nicht"
+  link_disabled: "Für diese Seite sind Zugangslinks ausgeschaltet. Bitte gib das Passwort ein."
+  lock: "Wieder sperren"
+  share_button: "🔗 Zugangslink"
+  share_title: "Zugangslink erzeugen"
+  share_intro: "Ein Zugangslink enthält das Passwort: Wer ihn öffnet, sieht den Inhalt sofort, ohne etwas einzutippen. Das ist bequemer, aber ein bisschen unsicherer."
+  share_warning: "Bitte bedenke:"
+  share_risk_anyone: "Jede*r mit dem Link kann alles lesen – auch wenn er weitergeleitet wird oder in einem Gruppenchat landet."
+  share_risk_traces: "Der Link bleibt in Chatverläufen, E-Mails, im Browserverlauf und in Lesezeichen gespeichert."
+  share_risk_encoding: "Das Passwort steht nur umkodiert (Base64) im Link, nicht verschlüsselt – wer den Link sieht, kann es herauslesen."
+  share_risk_revoke: "Zurücknehmen lässt sich ein verschickter Link nur, indem die Seite ein neues Passwort bekommt."
+  share_fragment: "Gut zu wissen: Der Teil hinter # wird vom Browser nicht an den Server geschickt, und die Seite nimmt das Passwort beim Öffnen sofort aus der Adresszeile."
+  share_tip: "Sicherer bleibt: Adresse und Passwort auf zwei verschiedenen Wegen verschicken."
+  share_confirm: "Verstanden – Link anzeigen"
+  share_link_label: "Zugangslink (enthält das Passwort)"
+  opened_by_link: "🔗 Mit einem Zugangslink geöffnet. Das Passwort ist jetzt auf diesem Gerät gemerkt – „Wieder sperren“ vergisst es."
+  link_wrong: "Das Passwort im Zugangslink passt nicht (mehr). Bitte gib es selbst ein."

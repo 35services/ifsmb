@@ -34,6 +34,7 @@ nav:
 
 footer:
   machine_readable: "Machine-readable"
+  share_previews: "Share previews"
   donate: Donate
   imprint: Legal notice & privacy
   past_projects: Past projects
@@ -61,6 +62,9 @@ home:
   more_partners: More about our partners →
 
 pages:
+  follow_up:
+    title: Follow-ups
+    lead: What comes back on the table and when – everything with a follow-up date.
   news:
     title: News
     lead: What’s happening at the institute right now.
@@ -408,6 +412,24 @@ open_work:
   button_title: Open pull requests and tasks on GitHub
   all_open_prs: All open pull requests
 
+# follow-up list (/wiedervorlage/, assets/js/follow-up.js; button in the edit row only with a GitHub connection)
+follow_up:
+  button: 📅 Follow-ups
+  button_title: Everything with a follow-up date
+  filter_period: "When:"
+  filter_type: "Type:"
+  all: All
+  due: Due
+  week: Next 7 days
+  month: Next 30 days
+  later: Later
+  search: Search …
+  count: "{shown} of {total}"
+  none: Nothing matches this selection.
+  empty: Nothing is waiting for a follow-up right now.
+  type_page: Page
+  edit: Edit – asks for the next follow-up
+
 theme:
   label: "Look:"
   like_page: As the page sets it ({name})
@@ -549,6 +571,11 @@ form:
   new_files: New files
   files_title: Files
   files_photos_title: Photos and files
+  gallery_help: "Gallery options"
+  gallery_help_default: "grid with captions (alt text); a single image is shown large"
+  gallery_help_small: "small thumbnails without captions – click to open the photo large"
+  gallery_help_single: "each image full width, one below the other"
+  gallery_help_rules: "Put the images on consecutive lines with the {: …} line right below; a blank line starts a new gallery. Every image needs alt text."
   file_existing: already on the page
   file_will_delete: "🗑️ will be deleted with the pull request"
   file_unlinked: "no longer embedded (the file stays – it isn't in this page's folder)"
@@ -574,6 +601,7 @@ form:
   submit_pr_recycle: "♻️ Add to #{number}"
   fill_in: Please fill in “{field}”.
   unchanged: Nothing changed yet.
+  already_saved_html: "Everything is already saved in {link} – nothing changed since."
   unchanged_short: Nothing changed yet
   too_long: The file is too long for the address – it has been copied, please paste it in the GitHub editor.
   edit_title: "✏️ Edit: {type}"
@@ -588,6 +616,22 @@ form:
   steps_pr_new: “As pull request” creates a new branch with the new file and all photos used, and opens a pull request.
   steps_pr_edit: “As pull request” creates a new branch with the changed file and all photos used, and opens a pull request.
   steps_pr_review: Someone from the team reviews and merges it – a few minutes later everything is on the website.
+  follow_up:
+    title: "📅 Follow-up: {date}"
+    question: Set another follow-up – or is it done?
+    done: ✅ Done
+    plus_week: +1 week
+    plus_month: +1 month
+    plus_quarter: +3 months
+    new_date: New date
+    chosen_date: "Next follow-up: {date}"
+    chosen_done: Done – the follow-up is removed when you save.
+    answer_first: This follow-up is due – please pick a new date or “Done”.
+    overdue: overdue for {n} days
+    overdue_one: overdue since yesterday
+    today: due today
+    tomorrow: due tomorrow
+    in_days: due in {n} days
   types:
     post: Post
     event: Event
@@ -659,9 +703,15 @@ microdata:
   intro: "This page also describes itself for programs and other websites – invisibly in the HTML, as Microdata based on schema.org:"
   type: "Type"
   id: "Address (itemid)"
+  short_link: "Short link"
   uuid: "Identifier (uuid)"
   name: "Name"
   more: "What is this? →"
+  social_heading: "Social media preview"
+  social_intro: "This is how a link to this page appears in WhatsApp, Signal, Mastodon, LinkedIn or X – from the Open Graph and Twitter Card tags in the HTML:"
+  social_source_chosen: "Chosen for this page (social_media_preview_image)"
+  social_source_auto: "Automatic: the first image on the page"
+  social_source_default: "The site’s default image – set social_media_preview_image to choose your own"
 
 files:
   title: "📎 Files"
@@ -677,3 +727,91 @@ modell3d:
   loading: "Loading 3D view …"
   failed: "The 3D view couldn't be shown – download the file below."
   load: "🧊 Load 3D view ({size})"
+
+diashow:
+  button:
+    one: "▶ Slideshow: 1 photo"
+    other: "▶ Slideshow: {n} photos"
+  title: Slideshow
+  previous: Previous photo
+  next: Next photo
+  seconds: seconds per photo
+  fullscreen: Full screen
+  close: Close slideshow
+  pause: Pause
+  play: Play
+  keys: "Space: pause · ← →: browse · L: logo · Esc: close"
+  logo: Logo on/off (L)
+  link: Copy link to this photo
+  copied: Link copied
+
+# „💬 Frage oder Kommentar?“ under content pages (_includes/comment-button.html, assets/js/comment.js)
+comment:
+  encrypted_note: "This page is encrypted – your comment is not: it is sent unencrypted by e-mail (or as a public GitHub issue), and approved comments can be read by anyone. Please don't quote anything from the protected content."
+  button: 💬 Question or comment?
+  title: Question or comment about “{name}”
+  intro: Something missing, wrong or unclear? Got an idea or want to join in? Let us know!
+  form_heading: Use the form
+  form_text: No sign-up needed – your message reaches us by e-mail and is not public unless you allow it below. Leave your e-mail address if you'd like a reply.
+  name: Name (optional)
+  email: E-mail (optional, for a reply)
+  message: Message
+  send: Send
+  privacy: "Your message goes to our own server and from there to us by e-mail – no third-party services, no captcha. To keep spam out, your browser solves a small puzzle first. The address of this page and its machine-readable description are sent along. Only if you allow publication do we store your name, text and date (never your e-mail address) and show them here once we've approved them. {0}"
+  privacy_link: More in the privacy policy
+  github_heading: Publicly on GitHub
+  github_text: With a GitHub account you can open an issue – the address and ID of this page are already filled in. Everyone can read it and join the discussion.
+  github_button: Open an issue on GitHub ↗
+  sending: Sending …
+  error: Sorry, that didn't work. Please try again later – or write to us on GitHub.
+  rate_limited: Too many messages from here just now – please try again in an hour.
+  thanks: Thank you! Your message has reached us.
+  thanks_pending: Thank you! Your message has reached us. It will appear here once we've approved it.
+  publish: May appear publicly on this page with name and date once we've approved it (never the e-mail address).
+  list_heading: Comments
+  anonymous: No name
+  count:
+    one: "💬 1 comment"
+    other: "💬 {n} comments"
+  subject: "Kommentar: {name}"
+  issue_title: "Frage/Kommentar: {name}"
+  issue_body: "Seite: {url}\nArt: {type}\nKennung (uuid): {uuid}\n\n"
+
+word_swap_editor:
+  heading: Your word starting with {letter}
+  label: A word that starts with “{letter}”
+  placeholder: Ideenschmiede
+  random: 🎲 Example
+  preview: Preview
+  suggest: 📋 Copy and suggest on GitHub
+  no_github: No GitHub account? Email us your word at
+  list:
+    one: The current word
+    other: All {n} current words
+  hint_letter: It doesn't start with “{letter}” – and that's kind of the joke.
+  hint_known: “{word}” is already on the list.
+  hint_spaces: Several words work too, but a single word fits the sentence better.
+  status_empty: Type your word into the field first.
+  status_file: Copied – the whole file with your word. On GitHub, select everything, paste and click “Propose changes”.
+  status_entry: Copied – your entry. On GitHub, paste it at the end of the list under “replacements:” and click “Propose changes”.
+  status_manual: Copying didn't work – please copy the text below and paste it on GitHub.
+
+crypto:
+  no_access_link: "🔗 Don't allow access links (never send the password in a URL)"
+  no_access_link_help: "only for encrypted pages: no “🔗 Access link” button, and links with the password don't open the page"
+  link_disabled: "Access links are switched off for this page. Please enter the password."
+  lock: "Lock again"
+  share_button: "🔗 Access link"
+  share_title: "Create an access link"
+  share_intro: "An access link contains the password: anyone who opens it sees the content right away, without typing anything. That's more convenient, but a bit less secure."
+  share_warning: "Please keep in mind:"
+  share_risk_anyone: "Anyone with the link can read everything – even if it gets forwarded or ends up in a group chat."
+  share_risk_traces: "The link stays in chat histories, e-mails, browser history and bookmarks."
+  share_risk_encoding: "The password is only encoded (Base64) in the link, not encrypted – anyone who sees the link can read it."
+  share_risk_revoke: "The only way to take back a link you've sent is to give the page a new password."
+  share_fragment: "Good to know: browsers never send the part after # to the server, and the page removes the password from the address bar as soon as it opens."
+  share_tip: "Safer: send the address and the password through two different channels."
+  share_confirm: "Got it – show the link"
+  share_link_label: "Access link (contains the password)"
+  opened_by_link: "🔗 Opened with an access link. The password is now remembered on this device – “Lock again” forgets it."
+  link_wrong: "The password in the access link doesn't match (any more). Please enter it yourself."

@@ -108,3 +108,20 @@ test("Theme: das Theme steht schon vor dem ersten Zeichnen fest (Skript im <head
   await p.open("/projects/");
   assert.equal(await p.page.evaluate(() => window.__themeAtBody), "rfflabs");
 });
+
+test("Theme: eine Seite mit theme: augenrahmen bringt ihr Aussehen mit, die Wahl im Footer geht vor", async () => {
+  const p = await env.person(null);
+  await p.open("/team/alexander-riedel/");
+  let s = await state(p.page);
+  assert.equal(s.theme, "augenrahmen");
+  assert.equal(s.pageTheme, "augenrahmen");
+  assert.equal(s.stored, null);
+  assert.match(s.font, /Lexend/);
+  assert.equal(await p.page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(10, 10, 10)");
+
+  await choose(p.page, "ifsmb");
+  s = await state(p.page);
+  assert.equal(s.theme, "ifsmb");
+  assert.equal(s.pageTheme, "augenrahmen");
+  await choose(p.page, "");
+});

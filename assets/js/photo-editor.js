@@ -12,6 +12,8 @@
 // PhotoEditor.open(file) → Promise<null | { full: Blob, thumb: Blob, alt: string, preview: objectURL, width, height }>
 // PhotoEditor.open(file, { size: [1200, 630], title }) → fixed format (social media preview): the crop keeps the aspect
 //   ratio, the result is exactly that size, no alt text → Promise<null | { full: Blob, preview, width, height }>
+//   { overlay: url } draws that image (same size, transparent) on top before saving – the ➕ form passes
+//   /assets/images/og-logo.png, so NN-social.jpg already carries the logo (#345); if it does not load, no overlay
 var PhotoEditor = (function () {
   "use strict";
   var F = window.Formular, esc = F.esc;
@@ -107,6 +109,11 @@ var PhotoEditor = (function () {
     var o = document.createElement("canvas"); o.width = Math.round(c.width * s); o.height = Math.round(c.height * s);
     var x = o.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(c, 0, 0, o.width, o.height);
     return o;
+  }
+  // image drawn on top of a fixed-format result (e.g. the logo); null if none or it fails to load
+  function overlay(url) {
+    if (!url) return Promise.resolve(null);
+    return new Promise(function (ok) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ok(null); }; i.src = url; });
   }
   function jpeg(c) { return new Promise(function (ok) { c.toBlob(ok, "image/jpeg", QUALITY); }); }
   function clip(r, c) {
@@ -215,7 +222,10 @@ var PhotoEditor = (function () {
     if (state.opts.size) { // fixed format: exactly size[0] × size[1]
       var src = result(), out = document.createElement("canvas"); out.width = state.opts.size[0]; out.height = state.opts.size[1];
       var ox = out.getContext("2d"); ox.imageSmoothingQuality = "high"; ox.drawImage(src, 0, 0, out.width, out.height);
-      return jpeg(out).then(function (b) {
+      return overlay(state.opts.overlay).then(function (o) {
+        if (o) ox.drawImage(o, 0, 0, out.width, out.height);
+        return jpeg(out);
+      }).then(function (b) {
         var r = resolveFn; resolveFn = null; URL.revokeObjectURL(state.img.src);
         r({ full: b, preview: URL.createObjectURL(b), width: out.width, height: out.height }); d.close();
       });

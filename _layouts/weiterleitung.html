@@ -17,6 +17,10 @@
   <script>(function () { var z = {{ ziel_url | jsonify }}; if (z.indexOf("#") < 0) { location.replace(z + location.search + location.hash); } })();</script>
 </head>
 <body>
+  {%- if page.short_link %}
+  <p>Kurzlink – weiter zu <a href="{{ ziel_url }}">{{ page.target_title | default: ziel_url }}</a>.</p>
+  {%- else %}
   <p>Diese Seite gibt es nicht mehr – weiter zu <a href="{{ ziel_url }}">{{ page.target_title | default: ziel_url }}</a>.</p>
+  {%- endif %}
 </body>
 </html>

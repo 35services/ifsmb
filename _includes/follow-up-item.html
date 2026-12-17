@@ -1,0 +1,12 @@
+{%- comment -%}
+  One entry of the follow-up list (wiedervorlage/index.html, #425).
+  Params: date (follow_up), type (key in form.types.* or "page"), url, title, personal, edit (true = ✏️ link that opens
+  the edit form via <url>#bearbeiten). The type label and "overdue / in n days" are filled in by assets/js/follow-up.js.
+{%- endcomment -%}
+{%- if include.type == "page" -%}{%- assign type_key = "follow_up.type_page" -%}{%- else -%}{%- assign type_key = "form.types." | append: include.type -%}{%- endif -%}
+<li class="follow-up-item" data-follow-up-date="{{ include.date | date: '%Y-%m-%d' }}" data-follow-up-type="{{ include.type }}"{% if include.personal %} data-follow-up-personal{% endif %}>
+  <span class="follow-up-date">{{ include.date | i18n_date }} <span class="follow-up-when" data-follow-up-when></span></span>
+  <span class="follow-up-type badge" data-i18n="{{ type_key }}">{{ type_key | t }}</span>
+  <a class="follow-up-title" href="{{ include.url | default: '/' | relative_url }}">{{ include.title | default: include.url }}</a>{% if include.personal %} <span class="link-private" data-i18n="connections.personal">{{ "connections.personal" | t }}</span>{% endif %}
+  {%- if include.edit and include.url %} <a class="btn btn-small btn-ghost follow-up-edit" href="{{ include.url | relative_url }}#bearbeiten" title="{{ 'follow_up.edit' | t }}" data-i18n-attr="title:follow_up.edit"><span aria-hidden="true">✏️</span><span class="sr-only" data-i18n="edit.edit">{{ "edit.edit" | t }}</span></a>{% endif %}
+</li>

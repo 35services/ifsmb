@@ -16,6 +16,7 @@ require 'cgi'
 #   <div class="gallery"><a class="lightbox" href="01.jpg"><img src="01-600w.jpg" alt="…" loading="lazy"></a>…</div>
 #
 # - Thumbnail: "<name>-600w.<ext>" next to the image is used if it exists, otherwise the image itself.
+# - Each photo shows its alt text below it (<figure class="gallery-item">, not in gallery-small, not for "...").
 # - A gallery with a single image gets "gallery-single" (unless another size class like gallery-small is set).
 # - Every image needs an alt text, otherwise the build stops.
 # - Videos: a Markdown image pointing to .mp4/.webm becomes <video class="post-video">, with "<name>.jpg" as poster if
@@ -54,6 +55,11 @@ module Galerie
     exists?(site, thumb) ? thumb : src
   end
 
+  # a real description (not empty and not a placeholder like "...", "…", "-")
+  def caption?(alt)
+    !alt.to_s.strip.gsub(/[.…\-–\s]/, '').empty?
+  end
+
   def esc(s)
     s.to_s.gsub('&', '&amp;').gsub('"', '&quot;').gsub('<', '&lt;').gsub('>', '&gt;')
   end
@@ -70,7 +76,13 @@ module Galerie
       if alt.strip.empty?
         raise Jekyll::Errors::FatalException, "Galerie: Bild ohne Alt-Text in #{doc.relative_path}: #{src}"
       end
-      %(  <a class="lightbox" href="#{src}"><img src="#{thumb_for(site, src)}" alt="#{alt}" loading="lazy"></a>)
+      link = %(<a class="lightbox" href="#{src}"><img src="#{thumb_for(site, src)}" alt="#{alt}" loading="lazy"></a>)
+      # the alt text below the photo – not for tiny previews (gallery-small) or placeholders like "..."
+      if classes.include?('gallery-small') || !caption?(alt)
+        %(  #{link})
+      else
+        %(  <figure class="gallery-item">#{link}<figcaption>#{alt}</figcaption></figure>)
+      end
     end
     %(<div class="#{classes.uniq.join(' ')}">\n#{links.join("\n")}\n</div>)
   end

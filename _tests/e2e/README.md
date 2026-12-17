@@ -29,6 +29,7 @@ Oder direkt: `node --test _tests/e2e/*.test.js` (nach `bundle exec jekyll build`
 | `baseline.test.js` | Grundszenarien (neuer Beitrag, Bearbeiten, Fotos, offener PR, doppelt senden, ohne Token) |
 | `i18n.test.js` | Sprachen der Bedienung: Erkennung aus den Browsersprachen, Umschalter (bleibt nach dem Neuladen), `?lang=`, Inhalte bleiben deutsch, ➕-Formular |
 | `fake-github.test.js` | Tests für das Fake selbst (Statuscodes, Merges, Konflikte, Fehler einschleusen) |
+| `follow-up.test.js` | Wiedervorlage (#425): Frage im ✏️-Formular (fällig → erst antworten, „Erledigt“ entfernt `follow_up`, „+1 Woche“), Feld im ➕-Formular, Filter auf `/wiedervorlage/` |
 | `open-work.test.js` | Übersicht „Offen“ (`/mitmachen/offen/`): PRs nach Checks/Konflikt gruppiert, Issues übernehmbar/in Arbeit, „Übernehmen“, Cache, Fehler, ohne Token keine Anfrage |
 
 Wie die Seite das Fake findet: `github-api.js` nimmt statt `https://api.github.com` die Adresse aus `localStorage["ifsmb-github-api"]` – **nur**, wenn die Seite auf `localhost`/`127.0.0.1` läuft und die Adresse selbst lokal ist. Auf ifsmb.de geht ein Token also nie woandershin. `env.person()` setzt das und das Token (`ifsmb-github-token`, Standard: `sessionStorage`) auf einer leeren Seite des Servers, bevor der Test eine echte Seite öffnet.

@@ -1,0 +1,61 @@
+---
+search: false # Übersichtsseite, nicht im Suchindex
+layout: page
+title: Wiedervorlage
+i18n_title: pages.follow_up.title
+i18n_lead: pages.follow_up.lead
+lead: Was wann wieder auf den Tisch kommt – alles mit einem Datum zur Wiedervorlage.
+---
+{%- comment -%}
+  Follow-up list (#425): every page, document and data entry with `follow_up: YYYY-MM-DD` in its front matter, sorted
+  by date. assets/js/follow-up.js adds "overdue / today / in n days" and filters (period, type, text) in the browser;
+  without JS the full list stays. ✏️ opens the edit form (<page>#bearbeiten), which asks for the next follow-up date.
+  Each entry is first captured as "<date>@@<li …>" so a plain `sort` orders them by date.
+{%- endcomment -%}
+<div class="prose intro">
+  <p>Alles lässt sich zur Wiedervorlage ablegen – Termine, Projekte, Beiträge, Geräte, Herausforderungen, Partner, Teamprofile, Presse und Seiten: Im ➕/✏️-Formular unter „Weitere Felder“ ein Datum bei <strong>📅 Wiedervorlage</strong> eintragen. Immer nur ein Datum pro Eintrag.</p>
+  <p>Wer einen Eintrag mit Wiedervorlage bearbeitet, wird oben im Formular gefragt: <strong>weitere Wiedervorlage</strong> (neues Datum) <strong>oder erledigt</strong>? Ist das Datum erreicht, muss die Frage vor dem Speichern beantwortet werden.</p>
+</div>
+
+{%- assign entries = "" | split: "" -%}
+{%- assign type_keys = "posts:post,events:event,projects:project,equipment:device,challenges:challenge,team:team_profile,press:press_release" | split: "," -%}
+{%- for d in site.documents -%}
+  {%- if d.follow_up -%}
+    {%- assign type = "page" -%}
+    {%- for pair in type_keys -%}{%- assign kv = pair | split: ":" -%}{%- if kv[0] == d.collection -%}{%- assign type = kv[1] -%}{%- endif -%}{%- endfor -%}
+    {%- capture e -%}{{ d.follow_up | date: "%Y-%m-%d" }}@@{% include follow-up-item.html date=d.follow_up type=type url=d.url title=d.title personal=d.personal edit=true %}{%- endcapture -%}
+    {%- assign entries = entries | push: e -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- for p in site.pages -%}
+  {%- if p.follow_up -%}
+    {%- capture e -%}{{ p.follow_up | date: "%Y-%m-%d" }}@@{% include follow-up-item.html date=p.follow_up type="page" url=p.url title=p.title edit=true %}{%- endcapture -%}
+    {%- assign entries = entries | push: e -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- for pt in site.data.partners -%}
+  {%- if pt.follow_up -%}
+    {%- capture e -%}{{ pt.follow_up | date: "%Y-%m-%d" }}@@{% include follow-up-item.html date=pt.follow_up type="partner" url=pt.page title=pt.name edit=true %}{%- endcapture -%}
+    {%- assign entries = entries | push: e -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- for r in site.data.press_reports -%}
+  {%- if r.follow_up -%}
+    {%- capture e -%}{{ r.follow_up | date: "%Y-%m-%d" }}@@{% include follow-up-item.html date=r.follow_up type="press_report" url="/press/" title=r.title %}{%- endcapture -%}
+    {%- assign entries = entries | push: e -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- assign entries = entries | sort %}
+
+<div class="follow-up" data-follow-up-list>
+  <div class="follow-up-filter" data-follow-up-filter hidden></div>
+  {%- if entries.size > 0 %}
+  <ol class="follow-up-items">
+    {%- for e in entries %}
+    {{ e | split: "@@" | last }}
+    {%- endfor %}
+  </ol>
+  {%- endif %}
+  <p class="muted" data-follow-up-empty{% if entries.size > 0 %} hidden{% endif %}><span data-i18n="follow_up.empty">{{ "follow_up.empty" | t }}</span></p>
+</div>
+<script src="{{ '/assets/js/follow-up.js' | relative_url }}" defer></script>

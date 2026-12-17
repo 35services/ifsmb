@@ -1,6 +1,6 @@
 // assets/js/safe-markdown.js
 // Minimal, safe Markdown renderer (0 dependencies).
-// Escapes raw HTML to prevent XSS, resolves decrypted attachment blobs, and renders {: .gallery} blocks and tables.
+// Escapes raw HTML to prevent XSS, resolves decrypted attachment blobs, and renders {: .gallery} blocks, tables and task lists.
 (function (root, factory) {
   if (typeof module !== "undefined" && module.exports) module.exports = factory();
   else root.SafeMarkdown = factory();
@@ -56,9 +56,10 @@
       var resolved = resolveAttachment(href, attachments);
       var isBlob = resolved.startsWith("blob:");
       var downloadName = isBlob ? href.split("/").pop() : "";
+      // jump links within the page ("#anchor") stay in the tab
       var attr = isBlob
         ? ' download="' + escapeHtml(downloadName) + '"'
-        : ' target="_blank" rel="noopener"';
+        : (resolved.charAt(0) === "#" ? "" : ' target="_blank" rel="noopener"');
       if (!/^(https?:\/\/|blob:|mailto:|\/|#)/.test(resolved)) return label;
       return '<a href="' + resolved + '"' + attr + ">" + label + "</a>";
     });
@@ -151,7 +152,7 @@
   function render(md, attachments) {
     attachments = attachments || {};
     var lines = (md || "").replace(/\r\n/g, "\n").split("\n");
-    var html = [], inCode = false, codeBuf = [], listType = null;
+    var html = [], inCode = false, codeBuf = [], listType = null, ulIndex = -1;
 
     function closeList() {
       if (listType === "ul") html.push("</ul>");
@@ -201,10 +202,13 @@
             if (imgs.length === 1 && classes.indexOf("gallery-small") < 0 && classes.indexOf("gallery-single") < 0) {
               classes.push("gallery-single");
             }
+            var small = classes.indexOf("gallery-small") >= 0;
             var links = imgs.map(function (imgTag) {
-              var srcMatch = imgTag.match(/\bsrc="([^"]*)"/);
-              var href = srcMatch ? srcMatch[1] : "";
-              return '  <a class="lightbox" href="' + href + '">' + imgTag + "</a>";
+              var srcMatch = imgTag.match(/\bsrc="([^"]*)"/), altMatch = imgTag.match(/\balt="([^"]*)"/);
+              var href = srcMatch ? srcMatch[1] : "", alt = altMatch ? altMatch[1] : "";
+              var link = '<a class="lightbox" href="' + href + '">' + imgTag + "</a>";
+              // alt text below the photo, like _plugins/galerie.rb (alt is already escaped)
+              return small || !alt.replace(/[.…\-–\s]/g, "") ? "  " + link : '  <figure class="gallery-item">' + link + "<figcaption>" + alt + "</figcaption></figure>";
             });
             html.push('<div class="' + classes.join(" ") + '">\n' + links.join("\n") + "\n</div>");
           }
@@ -234,7 +238,11 @@
       if (hMatch) {
         closeList();
         var level = hMatch[1].length;
-        html.push("<h" + level + ">" + renderInline(hMatch[2], attachments) + "</h" + level + ">");
+        // "## Heading {#anchor}" (kramdown syntax) → id for jump links; only letters, digits, - and _
+        var hText = hMatch[2], hId = "";
+        var idMatch = hText.match(/\s*\{#([A-Za-z][\w-]*)\}\s*$/);
+        if (idMatch) { hId = ' id="' + idMatch[1] + '"'; hText = hText.slice(0, idMatch.index); }
+        html.push("<h" + level + hId + ">" + renderInline(hText, attachments) + "</h" + level + ">");
         continue;
       }
 
@@ -252,8 +260,17 @@
           closeList();
           html.push("<ul>");
           listType = "ul";
+          ulIndex = html.length - 1;
         }
-        html.push("<li>" + renderInline(ulMatch[1], attachments) + "</li>");
+        // Task list item "- [ ] …" / "- [x] …": disabled checkbox, same markup as kramdown (GFM) on normal pages
+        var task = ulMatch[1].match(/^\[([ xX])\]\s+(.*)$/);
+        if (task) {
+          html[ulIndex] = '<ul class="task-list">';
+          html.push('<li class="task-list-item"><input type="checkbox" class="task-list-item-checkbox" disabled="disabled"' +
+            (task[1] === " " ? "" : ' checked="checked"') + " />" + renderInline(task[2], attachments) + "</li>");
+        } else {
+          html.push("<li>" + renderInline(ulMatch[1], attachments) + "</li>");
+        }
         continue;
       }
 

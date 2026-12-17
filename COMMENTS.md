@@ -1,0 +1,196 @@
+# Fragen und Kommentare – „💬 Frage oder Kommentar?“
+
+Unter jeder Inhaltsseite (Beitrag, Termin, Projekt, Gerät, Herausforderung, Teamprofil, Presse, Partner- und Textseite) steht der Knopf **„💬 Frage oder Kommentar?“**. Er öffnet ein Fenster mit zwei Wegen, uns etwas zu sagen:
+
+1. **Formular** – ohne Anmeldung, nicht öffentlich. Die Nachricht geht an ein kleines PHP-Skript auf unserem eigenen Webspace und von dort per E-Mail an uns. Kein fremder Dienst, kein Captcha.
+2. **GitHub-Issue** – öffentlich, mit GitHub-Konto; Adresse, Art und Kennung (uuid) der Seite sind schon eingetragen.
+
+Dieses Dokument erklärt, wie das funktioniert, wie man es testet und was man bei Fehlern tut. Einrichten auf dem Webspace: [`_server/comment/README.md`](_server/comment/README.md). Für Besucher*innen erklärt im Beitrag [„Fragen und Kommentare zu jeder Seite“](https://ifsmb.de/news/2026/12/13/fragen-und-kommentare/), Datenschutz im [Impressum](https://ifsmb.de/impressum/#kommentare).
+
+## Überblick
+
+```
+ Browser (ifsmb.de, statisch)                       Webspace (deadfalkon.de/formsubmit/, PHP 8)
+ ────────────────────────────                       ─────────────────────────────────────────────
+ Klick auf 💬 / Tippen im Formular
+   │  GET ?action=challenge   (Origin: https://ifsmb.de) ──►  prüft Origin, signiert {Zeit, Zufall, Schwierigkeit}
+   │  ◄── {"challenge": "<daten>.<hmac>", "difficulty": 16}      mit dem Geheimnis (HMAC-SHA256)
+   │
+ rechnet im Hintergrund: Zahl n, sodass
+ SHA-256("<challenge>:<n>") mit 16 Null-Bits beginnt  (≈ 65 000 Versuche, unter 1 s)
+   │
+ „Absenden“
+   │  POST Formularfelder + Microdata-JSON + challenge + n ──►  prüft: Origin · Signatur · Alter (3 s … 2 h) ·
+   │                                                            einmalig · Rechenaufgabe · Honigtopf leer ·
+   │                                                            Seite gehört zu ifsmb.de · ≤ 3 Links ·
+   │                                                            ≤ 5 Nachrichten/Stunde pro IP
+   │  ◄── {"ok": true}  oder  {"ok": false, "error": "…"}      → mail() an die Adresse aus config.php
+ Danke-Hinweis / Fehlerhinweis
+```
+
+Ohne JavaScript (oder ohne `fetch`/`crypto.subtle`) bleibt das Formular ausgeblendet; der Knopf führt dann direkt zum GitHub-Issue.
+
+## Dateien
+
+| Datei | Was |
+|---|---|
+| `_includes/comment-button.html` | Knopf und Fenster (Formular nur mit `comments.endpoint`, GitHub nur mit `repository`); versteckte Felder: Adresse, Titel, Art (schema.org), uuid |
+| `assets/js/comment.js` | holt die Aufgabe, löst sie (Web Crypto, in Paketen zu 512, die Seite bleibt bedienbar), schickt das Formular mit den Microdata der Seite (`_includes/microdata.html`) als JSON, zeigt Danke oder Fehler |
+| `assets/js/abo.js` | öffnet das Fenster (gemeinsam mit Kalender- und RSS-Fenster); `<seite>#comment` öffnet es direkt |
+| `_server/comment/comment.php` | der Endpunkt – auf dem Webspace als `index.php` |
+| `_server/comment/config.example.php` | Vorlage für `config.php` (Empfänger, Absender, erlaubte Herkunft, Geheimnis, Grenzen) – `config.php` nie einchecken |
+| `_server/comment/test_endpoint.php` | Tests des Endpunkts (siehe unten) |
+| `_tests/e2e/comment.test.js` | Browser-Test des Fensters gegen einen echten lokalen Endpunkt |
+| `_config.yml` → `comments.endpoint` | Adresse des Endpunkts; leer = nur GitHub |
+| `_plugins/comments.rb` | holt beim Bauen die freigegebenen Kommentare (`?action=export`) → `site.data.comments_public` |
+| `_includes/comment-count.html` | „💬 3 Kommentare“ oben auf der Seite (nur mit mindestens einem), öffnet das Fenster |
+| `.github/workflows/pages.yml` → `schedule` | baut die Seite viermal am Tag neu, damit neue Freigaben auch ohne Push gezählt werden |
+| `_data/i18n/*.yml` → `comment.*` | Texte auf Deutsch, Englisch, Französisch |
+| `impressum/index.md` (`#kommentare`) | Datenschutz |
+
+Der Knopf steht direkt unter dem Inhalt, über den „Verbindungen“, und ist so breit wie der Text: `_includes/verbindungen.html` bindet ihn ein (`inline=true`); auf Seiten ohne „Verbindungen“ (einfache Textseiten) setzt ihn `_layouts/default.html` unter den Inhalt – nie doppelt. Seiten ohne `uuid` (Übersichten), Weiterleitungen und verschlüsselte Seiten bekommen keinen Knopf; `comments: false` im Front Matter blendet ihn auf einer Seite aus.
+
+## Öffentliche Kommentare
+
+Wer im Formular **„Darf nach unserer Freigabe … öffentlich erscheinen“** ankreuzt, erlaubt die Veröffentlichung. Nur dann speichert der Endpunkt die Nachricht – ohne Haken geht sie nur per Mail an uns, wie bisher.
+
+```
+ Formular mit Haken ──► data/comments/<seiten-uuid>/<kommentar-uuid>.json   status: "pending"
+                         {id, page_uuid, page, title, name, message, date}   (nie die E-Mail-Adresse)
+                    ──► Mail mit „Darf veröffentlicht werden: ja“ und zwei Links:
+                          Freigeben: …?action=moderate&page=…&id=…&do=approve&sig=<HMAC>
+                          Löschen:   …?action=moderate&page=…&id=…&do=delete&sig=<HMAC>
+ Link öffnen (GET)  ──► Seite mit dem Kommentar und einem Knopf – ändert noch nichts
+ Knopf (POST)       ──► status: "approved"  bzw. Datei gelöscht
+```
+
+- **Warum ein Knopf statt eines direkten Links?** Mailprogramme und Virenscanner rufen Links in Mails oft selbst auf. Mit GET allein würde jeder Kommentar sofort freigegeben.
+- **Die Links sind signiert** (HMAC mit `secret`) und gelten für genau diesen Kommentar und genau diese Aktion; ohne Mail kann niemand freigeben. Der Löschen-Link funktioniert auch nach der Freigabe noch: Damit verschwindet ein veröffentlichter Kommentar wieder.
+- **Nicht freigegebene** werden nach `pending_days` (60) Tagen gelöscht. Geht die Mail nicht raus, wird der Kommentar gar nicht erst behalten (sonst hätte niemand die Links).
+- **Anzeigen:** Beim Bauen holt `_plugins/comments.rb` alle freigegebenen von `?action=export` (öffentliche Felder: `id`, `name`, `message`, `date`) und schreibt sie fest in die Seite: Zahl oben (`_includes/comment-count.html`), Liste oben im Fenster (`_includes/comment-button.html`). Erst beim Öffnen des Fensters lädt `comment.js` die aktuelle Liste (`?action=comments&uuid=…`) – so sieht man Freigaben sofort, und eine Seite stellt beim bloßen Aufrufen keine Verbindung zum Webspace her (Versprechen im Impressum). Die Zahl oben folgt mit dem nächsten Bauen (Push oder `schedule` in `pages.yml`, viermal am Tag).
+- **Ohne Endpunkt oder offline** (`IFSMB_OFFLINE=1`) baut die Seite ohne Kommentare; ist der Endpunkt nicht erreichbar, gibt es nur eine Warnung. Zum Ausprobieren: `IFSMB_COMMENTS_JSON=<datei>` liest den Export aus einer Datei.
+- **Sicherheit:** Text erscheint immer nur als Text (Liquid `escape`, im JS `textContent`), Zeilenumbrüche werden zu `<br>`. Die Seiten-uuid wird streng geprüft (kein Pfad über `../`).
+
+## Was liegt in `data/`?
+
+| Ordner/Datei | Inhalt | wie lange |
+|---|---|---|
+| `used/` | eine **leere** Datei pro benutzter Rechenaufgabe, Name = SHA-256 der Aufgabe – damit jede nur einmal gilt | 2 Stunden (`max_age`) |
+| `rate/` | eine Datei pro IP-Adresse, Name = HMAC der IP (nicht zurückrechenbar), Inhalt = Zeitpunkte der Nachrichten der letzten Stunde – für das Rate-Limit | 1 Stunde |
+| `comments/<seiten-uuid>/<id>.json` | öffentliche Kommentare (nur mit Haken): wartend oder freigegeben | wartend 60 Tage, freigegeben bis zum Löschen |
+| `error.log` | nur bei Fehlern beim Versand: Grund, PHP-Version – ohne Nachrichten und Adressen | bis man sie löscht |
+| `mail.log` | nur mit `transport: "log"` (Tests) | – |
+| `.htaccess` | `Require all denied` – der Ordner ist von außen nicht lesbar | – |
+
+Nachrichten ohne Haken liegen **nirgends** auf dem Server, nur in der Mail.
+
+## Spamschutz im Einzelnen
+
+| Regel | Warum | Fehlercode |
+|---|---|---|
+| **Herkunft:** `Origin` muss in `allowed_origins` stehen, und die mitgeschickte Seiten-Adresse muss zu einer davon gehören | Andere Websites und Skripte ohne Browser können das Formular nicht benutzen; Antworten bekommen nur erlaubte Seiten (CORS) | `origin`, `invalid` |
+| **Signierte Aufgabe** (HMAC mit `secret`) | Aufgaben kann nur der Server ausstellen; verändern fällt auf | `invalid` |
+| **Rechenaufgabe** (Proof of Work, `difficulty` Null-Bits) | Für einen Menschen unter einer Sekunde, beim Tippen schon erledigt; für tausende Nachrichten teuer | `invalid` |
+| **Zeitfenster:** frühestens `min_seconds` (3 s), spätestens `max_age` (2 h) | Bots schicken sofort; alte Aufgaben lassen sich nicht sammeln | `too_fast`, `expired` |
+| **Einmalig:** jede Aufgabe nur einmal (Hash in `data/used/`, 2 h) | Keine Wiederholung derselben Anfrage | `expired` |
+| **Honigtopf:** unsichtbares Feld `website` muss leer bleiben | Einfache Bots füllen alles aus – sie bekommen „ok“, aber es geht keine Mail raus | (scheinbar ok) |
+| **Links:** höchstens `max_links` (3) | Typischer Werbe-Spam | `spam` |
+| **Rate-Limit:** höchstens `rate_limit` (5) pro Stunde und IP; gespeichert nur HMAC(IP) in `data/rate/`, nach 1 h gelöscht | Bremst Massenversand von einer Adresse | `rate_limited` (HTTP 429) |
+| **Eingaben:** Längen begrenzt, E-Mail-Adresse geprüft, Kopfzeilen ohne Zeilenumbruch | Keine Header-Injection (z. B. versteckte `Bcc:`) | `email`, `invalid` |
+
+`comment.js` behandelt `too_fast` (wartet und schickt dieselbe Aufgabe noch einmal) und `expired`/`invalid` (holt eine neue Aufgabe) selbst; bei `rate_limited` und allen anderen Fehlern erscheint ein Hinweis mit dem Verweis auf GitHub, der Text bleibt im Formular stehen.
+
+## Testen
+
+### 1. Endpunkt (PHP) – automatisch
+
+```bash
+php _server/comment/test_endpoint.php
+```
+
+Kopiert `comment.php` mit einer Test-Konfiguration in einen temporären Ordner, startet dort PHPs eingebauten Server und prüft: Herkunft (fehlend, fremd, erlaubt + CORS-Kopf), zu schnell, falsche Lösung, veränderte Signatur, gültig (inkl. Inhalt der Mail: Betreff, Reply-To, Seite, uuid, Microdata), Header-Injection, Wiederholung, Links, fremde Seiten-Adresse, zu kurze Nachricht, Honigtopf, Rate-Limit (5. ok, 6. → 429, genau 5 Mails) und die `.htaccess` in `data/`. Danach der echte Weg über `mail()` mit nachgebauten sendmail-Programmen (PHP neu gestartet mit `-d sendmail_path=…`, wie es der Webhoster festlegt): Absender-Umschlag `-f`, Hoster, der `-f` ablehnt (zweiter Versuch ohne), sendmail kaputt (→ `mail`, Eintrag in `data/error.log` ohne Nachricht und Adressen, Aufgabe nicht verbraucht) ; dann `transport: "smtp"` gegen einen nachgebauten SMTP-Server in einem zweiten Prozess (Anmeldung, Umschlag, Kopfzeilen, Umlaute, Punkt am Zeilenanfang, CRLF, falsches Passwort, Server nicht erreichbar) ; zum Schluss `mailtest.php` (ohne/mit falschem/mit richtigem Schlüssel, Adressen maskiert) – 40 Fälle. Sonst landen Mails nur in einer Log-Datei. Dauert etwa 8 Sekunden, Exit-Code 1 bei Fehlern. Läuft im Workflow **„Prüfen“** bei jedem Pull Request.
+
+Andere PHP-Version ausprobieren (z. B. die des Webspace) – mit Docker, ohne sie zu installieren:
+
+```bash
+docker run --rm -v "$PWD":/app -w /app php:8.3-cli php _server/comment/test_endpoint.php
+```
+
+### 2. Fenster im Browser (E2E) – automatisch
+
+```bash
+bundle exec jekyll build
+node --test _tests/e2e/comment.test.js        # oder alle: _scripts/test_e2e.sh --no-build
+```
+
+Startet die gebaute Seite, einen echten lokalen Endpunkt und Chrome (headless) und prüft: Fenster öffnen → ausfüllen → absenden → Danke-Hinweis, Formular verschwindet, Mail enthält Adresse, uuid, Nachricht mit Umlauten und die Microdata der Seite; Endpunkt nicht erreichbar → Fehlerhinweis, Text bleibt; GitHub-Link mit uuid; Übersichtsseiten ohne Fenster. Ohne `php` werden die Tests übersprungen. Läuft im Workflow **„E2E-Tests“** (auch bei Änderungen unter `_server/`).
+
+### 3. Von Hand, lokal
+
+```bash
+cp _server/comment/config.example.php _server/comment/config.php
+#   → transport: "log", allowed_origins: ["http://127.0.0.1:4005", "https://ifsmb.de"], secret setzen
+php -S 127.0.0.1:4011 -t _server/comment
+printf 'comments:\n  endpoint: "http://127.0.0.1:4011/comment.php"\n' > /tmp/kommentar.yml
+bundle exec jekyll serve --port 4005 --config _config.yml,/tmp/kommentar.yml
+```
+
+Dann <http://127.0.0.1:4005/angebot/#comment> öffnen und absenden; die Mail steht in `_server/comment/data/mail.log`. (`https://ifsmb.de` gehört in `allowed_origins`, weil die gebaute Seite absolute Adressen mit der echten Domain mitschickt.) `config.php` und `data/` stehen in `.gitignore`.
+
+### 4. Live auf dem Webspace
+
+```bash
+curl -s 'https://deadfalkon.de/formsubmit/?action=challenge'
+#   → {"ok":false,"error":"origin"}                         richtig: ohne Herkunft abgelehnt
+curl -s -H 'Origin: https://ifsmb.de' 'https://deadfalkon.de/formsubmit/?action=challenge'
+#   → {"challenge":"…","difficulty":16}                      richtig: Aufgabe für ifsmb.de
+curl -s -o /dev/null -w '%{http_code}\n' https://deadfalkon.de/formsubmit/data/.htaccess
+#   → 403 (oder 404/500)                                      richtig: Ordner nicht lesbar
+curl -s https://deadfalkon.de/formsubmit/config.php
+#   → (leer)                                                   richtig: wird ausgeführt, nicht angezeigt
+```
+
+Zum Schluss auf ifsmb.de selbst einen Kommentar schicken und das Postfach prüfen (Betreff „Kommentar: <Titel>“, Antworten gehen an die angegebene Adresse).
+
+## Fehlersuche
+
+| Symptom | Ursache | Abhilfe |
+|---|---|---|
+| HTTP 500 **ohne Inhalt** | PHP bricht vor dem Skript ab – meist eine zu alte PHP-Version | PHP 8 im Hosting-Panel wählen; Version prüfen mit einer Datei `<?php echo PHP_VERSION;` (danach löschen) |
+| `{"ok":false,"error":"server"}` – auch ohne Origin | Startprüfung: `secret` fehlt/kürzer als 32 Zeichen, oder PHP darf `data/`, `data/used/`, `data/rate/` nicht anlegen/beschreiben | `config.php` prüfen; die drei Ordner per FTP anlegen, Rechte 777 |
+| `{"ok":false,"error":"mail"}` beim Absenden (früher `server`) | `mail()` liefert `false`: sendmail fehlt, ist gesperrt oder lehnt Absender/Empfänger ab | `data/error.log` per FTP ansehen (Grund, PHP-Version, `sendmail_path` – keine Nachrichten, keine Adressen). `mailtest.php` (siehe unten) hochladen und aufrufen. Oft hilft: `from` = **existierendes Postfach** der Domain des Webspace; im Hosting-Panel Mailversand für PHP aktivieren. Ist das sendmail-Programm nicht ausführbar (so bei deadfalkon.de unter PHP 8.3-FPM): **`transport: "smtp"`** (siehe unten) |
+| `origin` im Browser | Die Seite läuft unter einer Adresse, die nicht in `allowed_origins` steht (z. B. `www.`) | Adresse ergänzen |
+| HTTP 503 | Webspace startet neu (z. B. nach PHP-Wechsel) | ein paar Minuten warten |
+| Mails im Spam | `from` gehört nicht zur Domain des Webspace | eine Adresse der eigenen Domain als `from` |
+| Fenster ohne Formular | `comments.endpoint` leer, JavaScript aus, oder Browser ohne `crypto.subtle` (nur über https/localhost) | – GitHub-Weg bleibt |
+
+### Versand per SMTP (`transport: "smtp"`)
+
+Funktioniert `mail()` auf dem Webspace nicht, meldet sich das Skript selbst bei einem Mailserver an – wie ein Mailprogramm, ohne Bibliothek (`stream_socket_client`, STARTTLS auf Port 587 oder TLS auf 465, `AUTH PLAIN`). In `config.php`:
+
+```php
+'transport' => 'smtp',
+'smtp' => ['host' => 'mail.example.org', 'port' => 587, 'secure' => 'tls', 'user' => 'postfach@example.org', 'pass' => '…'],
+```
+
+Am besten das Postfach von `from` beim eigenen Hoster (der Mailserver steht im MX-Eintrag der Domain: `dig +short MX example.org`). Das Passwort steht nur in `config.php` auf dem Server. Fehler (z. B. `smtp: AUTH: 535 …`) landen ohne Passwort und Adressen in `data/error.log`. Getestet mit einem nachgebauten SMTP-Server (`test_endpoint.php`); die Verschlüsselung (STARTTLS und TLS) mit PHP 8.3 gegen einen echten Mailserver bis zur Anmeldung.
+
+### Mailversand auf dem Webspace prüfen
+
+Die Tests bauen den Webhoster nur nach. Ob dort wirklich Mails rausgehen, zeigt [`_server/comment/mailtest.php`](_server/comment/mailtest.php):
+
+1. In `config.php` auf dem Server einen Schlüssel eintragen: `'mailtest_key' => '…'` (`php -r 'echo bin2hex(random_bytes(8));'`).
+2. `mailtest.php` neben `index.php` hochladen und `https://<webspace>/<ordner>/mailtest.php` öffnen. Ohne Schlüssel zeigt es nur: PHP-Version, `transport`, `sendmail_path` und ob das Programm ausführbar ist, gesperrte Funktionen, `openssl`, die letzten Zeilen von `data/error.log` und einen Verbindungstest zum SMTP-Server (aus `config.php` oder dem MX-Eintrag der Absender-Domain; verschlüsselt, ohne Anmeldung – eine Ablehnung wie 530/550/554 ist hier richtig). Adressen sind in der Ausgabe maskiert.
+3. Mit `?key=<schlüssel>` geht eine Testmail an `to` – per SMTP, wenn Zugangsdaten in `config.php` stehen, sonst über `mail()` mit und ohne `-f`.
+4. Danach `mailtest.php` **löschen** und den Schlüssel aus `config.php` entfernen.
+
+`mailtest.php` nutzt die Funktionen aus `index.php` (`COMMENT_ENDPOINT_FUNCTIONS_ONLY`), es gibt also keine zweite SMTP-Umsetzung. Getestet in `test_endpoint.php`. Vor dem Hochladen lässt es sich in Docker mit derselben PHP-Version ausprobieren (`php:8.3-cli` hat kein sendmail – zeigt also den Fehlerfall).
+
+**Fall deadfalkon.de (Dezember 2026):** `mailtest.php` zeigte unter PHP 8.3-FPM `sendmail-Programm ausführbar: NEIN`, `mail()` lieferte immer `false`. Mit `transport: "smtp"` beim Mailserver des Hosters (MX der Domain, Port 587, STARTTLS) und dem Postfach von `from` kam die Testmail im Posteingang an.
+
+## Ändern und entfernen
+
+- **Schwieriger machen:** `difficulty` in `config.php` um 1 erhöhen verdoppelt die Rechenzeit im Browser (17 ≈ 1–2 s, 18 ≈ 2–4 s auf älteren Handys).
+- **Anderer Webspace:** Skript dort einrichten, `comments.endpoint` in `_config.yml` ändern, Impressum nennt den Host automatisch.
+- **Nur GitHub:** `comments.endpoint: ""` – das Formular verschwindet, alles andere bleibt.
+- **Ganz entfernen:** `{% include comment-button.html … %}` aus `_layouts/default.html` und `_includes/verbindungen.html`, `{% include comment-count.html %}` aus den Layouts, `_plugins/comments.rb`, den `schedule` in `pages.yml`, dann `_includes/comment-button.html`, `assets/js/comment.js`, `_server/comment/`, `_tests/e2e/comment.test.js`, die `comment.*`-Texte, den Absatz im Impressum, die Schritte in den Workflows und den Eintrag in `DEPENDENCIES.md`.

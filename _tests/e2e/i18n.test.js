@@ -4,6 +4,8 @@
 "use strict";
 const { test, before, after, afterEach } = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { startEnv, findEditPages } = require("./lib/helpers.js");
 
 let env;
@@ -14,7 +16,9 @@ afterEach(async (t) => {
   await env.closePeople();
 });
 
-const POST = () => findEditPages().find((p) => p.type === "beitrag" && p.url.startsWith("/news/"));
+// a post of the institute: personal posts link back to /news/personal/ ("post.back_personal") instead of /news/
+const POST = () => findEditPages().find((p) => p.type === "beitrag" && p.url.startsWith("/news/") &&
+  fs.readFileSync(path.join(__dirname, "../../_site", p.url, "index.html"), "utf8").includes('data-i18n="post.back"'));
 // waits until i18n.js ran (the pending class is gone) → { lang, nav, h1, pressed, stored, mainLang }
 async function state(person) {
   await person.page.waitFor(() => window.I18n && !document.documentElement.classList.contains("i18n-pending"));

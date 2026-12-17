@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="70mm" height="86mm" viewBox="0 0 70 86">
+  <!-- Demo ornament for /ornament-macher/ (ifsmb.de): Christmas tree with loose islands (loop, star, trunk, baubles in holes). Units: mm. -->
+  <path id="loop" fill="#1d3b2f" fill-rule="evenodd" d="M30.5,6.5a4.5,4.5 0 1,0 9,0a4.5,4.5 0 1,0 -9,0ZM32.6,6.5a2.4,2.4 0 1,0 4.8,0a2.4,2.4 0 1,0 -4.8,0Z"/>
+  <path id="star" fill="#1d3b2f" d="M35,12.5L36.587,16.816L41.182,16.991L37.568,19.834L38.821,24.259L35,21.7L31.179,24.259L32.432,19.834L28.818,16.991L33.413,16.816Z"/>
+  <path id="tree" fill="#1d3b2f" fill-rule="evenodd" d="M35,28L46,40L41,40L52,54L46,54L58,70L12,70L24,54L18,54L29,40L24,40ZM30.8,47a4.2,4.2 0 1,0 8.4,0a4.2,4.2 0 1,0 -8.4,0ZM24.9,61a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0ZM37.9,61a3.6,3.6 0 1,0 7.2,0a3.6,3.6 0 1,0 -7.2,0Z"/>
+  <path id="baubles" fill="#1d3b2f" d="M32.69,47a2.31,2.31 0 1,0 4.62,0a2.31,2.31 0 1,0 -4.62,0ZM26.52,61a1.98,1.98 0 1,0 3.96,0a1.98,1.98 0 1,0 -3.96,0ZM39.52,61a1.98,1.98 0 1,0 3.96,0a1.98,1.98 0 1,0 -3.96,0Z"/>
+  <path id="trunk" fill="#1d3b2f" d="M31,73L39,73L39,81L31,81Z"/>
+</svg>

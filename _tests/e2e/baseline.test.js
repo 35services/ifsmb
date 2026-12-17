@@ -80,6 +80,8 @@ test("📷 Foto für Galerie und Social-Media-Vorschau → NN.jpg, NN-600w.jpg, 
   await alice.toggleUse(0, "social"); // opens the editor again with a fixed 1200×630 crop, no alt text
   await alice.acceptPhoto(null);
   await alice.page.waitFor(() => /-social\.jpg$/.test(document.querySelector('#neu-dialog [name="social_media_preview_image"]').value));
+  // the logo is drawn into NN-social.jpg in the browser (#345), so the build leaves it as it is
+  assert.ok(await alice.page.evaluate(() => performance.getEntriesByType("resource").some((e) => /\/assets\/images\/og-logo\.png$/.test(e.name))), "og-logo.png nicht geladen");
 
   await alice.submit();
   await alice.waitStatus(/Pull Request #1.*angelegt/, { timeout: 20000 });
@@ -152,7 +154,7 @@ test("doppelt senden: während des Sendens und danach entsteht kein zweiter PR (
   await alice.page.evaluate(() => { const b = document.querySelector("#neu-dialog [data-submit]"); b.click(); b.click(); });
   await alice.waitStatus(/Pull Request #1.*angelegt/);
   await alice.submit();
-  await alice.waitStatus(/^Schon gesendet: Pull Request #1\.$/);
+  await alice.waitStatus(/^✅ Alles ist schon in #1 gespeichert – seitdem nichts geändert\.$/);
   assert.equal(env.control.state().pulls.length, 1);
   assert.equal(apiCalls("POST", /\/pulls$/).length, 1);
   assert.equal(apiCalls("POST", /\/git\/refs$/).length, 1);

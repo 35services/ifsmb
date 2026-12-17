@@ -280,6 +280,7 @@ Jede Seite kann ein eigenes Aussehen haben. Welches gilt, entscheidet (das erste
 | `offene-werkstaetten` | Offene Werkstätten | [offene-werkstaetten.org](https://offene-werkstaetten.org/de) |
 | `rfflabs` | RFFLabs | [rfflabs.fr](https://www.rfflabs.fr/) |
 | `slop` | Slop ✨ | [Slopstrap](https://slopstrap.mikelacher.com/) (Parodie auf den „vibecoded“-Look; nur nachgebaut, kein Code übernommen) |
+| `augenrahmen` | augenrahmen | [augenrahmen.de](https://augenrahmen.de/) (Alexander Riedel; dunkel mit Gold und Petrol, nur der Look nachgebaut, keine Dateien übernommen) – auf seinem Teamprofil und seinen eigenen Projekten und Beiträgen |
 
 - Liste: `_data/themes.yml`; das Layout schreibt `data-theme` und `data-page-theme` auf `<html>`, Stile in
   `assets/css/themes.css`, Auswahl im Footer `assets/js/theme.js`.
@@ -318,6 +319,28 @@ footer:
 ```
 
 Links auf Seiten, die eine Instanz nicht hat (`/spenden/`, `/angebot/`, `/todos/` …), stehen in den Layouts in `{% ifpage … %}` und fallen dann weg (`_plugins/instanz.rb`).
+
+## Wiedervorlage
+
+Jede Ressource (Beitrag, Termin, Projekt, Gerät, Herausforderung, Teamprofil, Presse, Seite) und jeder Partner bzw. Pressebericht in `_data/` kann **ein** Datum zur Wiedervorlage tragen. Es verbindet nichts – es ist nur ein Merker zum Planen.
+
+```
+   follow_up: 2027-01-15  ──► /wiedervorlage/  (nach Datum, Filter: Zeitraum, Art, Text)
+                          ──► ✏️-Formular: „weitere Wiedervorlage oder erledigt?“
+                                 ✅ Erledigt  → Zeile verschwindet aus der Datei
+                                 +1 Woche …   → neues Datum (ab heute)
+```
+
+## Kurzlinks
+
+Eine Seite mit `short_link` im Front Matter ist zusätzlich unter `/s/<code>/` erreichbar (`_plugins/short_links.rb`, Weiterleitung). Ohne `short_link` gibt es keinen Kurzlink.
+
+```
+ _projects/3d-druck-ag-ktg.md
+   short_link: ktg   ──► /s/ktg/  ──► /projects/3d-druck-ag-ktg/
+```
+
+Jeder Code nur einmal (sonst Build-Fehler).
 
 ## Sichtbarkeit
 

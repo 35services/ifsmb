@@ -15,3 +15,7 @@ _pr-vorschau/
 # review notes before pushing (see CLAUDE.md)
 _review.md
 _feedback.md
+
+# Comment endpoint (_server/comment/): local settings and data, never committed
+_server/comment/config.php
+_server/comment/data/

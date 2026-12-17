@@ -1,7 +1,11 @@
 {%- comment -%}
   Visible summary of the page's Microdata at the bottom of every resource page („🤖 Maschinenlesbar“, collapsed):
-  what this page tells programs and other sites (schema.org type, address = itemid, uuid, name) – the same values as
-  the hidden block of _includes/microdata.html. Explained on /maschinenlesbar/. Params: page, narrow (true/false).
+  what this page tells programs and other sites (schema.org type, address = itemid, short link from
+  _plugins/short_links.rb, uuid, name) – the same values as
+  the hidden block of _includes/microdata.html. Below that, a separate section „Social-Media-Vorschau“: the card messengers show for a link to this page and
+  the Open Graph / Twitter Card values behind it (computed in the <head> of _layouts/default.html).
+  Explained on /maschinenlesbar/. Params: page, narrow (true/false), og_src (image for <img>), og_abs (absolute image
+  address), og_desc, og_source (chosen / auto / default).
 {%- endcomment -%}
 {%- include microdata-type.html page=include.page -%}
 {%- if md_type -%}
@@ -14,6 +18,10 @@
       <dd><a href="https://schema.org/{{ md_type }}" target="_blank" rel="noopener"><code>schema.org/{{ md_type }}</code></a></dd>
       <dt data-i18n="microdata.id">{{ "microdata.id" | t }}</dt>
       <dd><code>{{ md_p.url | absolute_url }}</code></dd>
+      {%- if md_p.short_url %}
+      <dt data-i18n="microdata.short_link">{{ "microdata.short_link" | t }}</dt>
+      <dd><a href="{{ md_p.short_url | relative_url }}" class="short-link"><code>{{ md_p.short_url | absolute_url }}</code></a></dd>
+      {%- endif %}
       {%- if md_p.uuid %}
       <dt data-i18n="microdata.uuid">{{ "microdata.uuid" | t }}</dt>
       <dd><code>{{ md_p.uuid }}</code></dd>
@@ -21,6 +29,27 @@
       <dt data-i18n="microdata.name">{{ "microdata.name" | t }}</dt>
       <dd lang="de">{{ md_p.title }}</dd>
     </dl>
+    {%- if include.og_abs %}
+    <section class="microdata-social" aria-labelledby="microdata-social-titel">
+      <h3 id="microdata-social-titel"><span aria-hidden="true">📣</span> <span data-i18n="microdata.social_heading">{{ "microdata.social_heading" | t }}</span></h3>
+      <p class="small" data-i18n="microdata.social_intro">{{ "microdata.social_intro" | t }}</p>
+      <div class="neu-social-karte microdata-social-karte">
+        <img class="neu-social-bild" src="{{ include.og_src }}" alt="" loading="lazy" width="1200" height="630">
+        <div class="neu-social-text"><span class="neu-social-domain">{{ site.url | remove: "https://" | remove: "http://" }}</span><strong class="neu-social-titel" lang="de">{{ md_p.title | default: site.title }}</strong><span class="neu-social-beschr" lang="de">{{ include.og_desc }}</span></div>
+      </div>
+      <dl>
+        <dt><code>og:title</code></dt>
+        <dd lang="de">{{ md_p.title | default: site.title }}</dd>
+        <dt><code>og:description</code></dt>
+        <dd lang="de">{{ include.og_desc }}</dd>
+        <dt><code>og:image</code></dt>
+        <dd><a href="{{ include.og_src }}"><code>{{ include.og_abs }}</code></a>{% unless include.og_source == "auto" %} <span class="small">(1200 × 630)</span>{% endunless %}<br>
+          <span class="small microdata-social-quelle" data-i18n="microdata.social_source_{{ include.og_source }}">{{ "microdata.social_source_" | append: include.og_source | t }}</span></dd>
+        <dt><code>twitter:card</code></dt>
+        <dd><code>summary_large_image</code></dd>
+      </dl>
+    </section>
+    {%- endif %}
     {% ifpage /maschinenlesbar/ %}<p class="small"><a href="{{ '/maschinenlesbar/' | relative_url }}" data-i18n="microdata.more">{{ "microdata.more" | t }}</a></p>{% endifpage %}
   </details>
 </div>

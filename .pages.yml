@@ -118,19 +118,32 @@ content:
         type: text
       - name: theme
         label: Theme (Aussehen, optional)
-        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap). Liste: _data/themes.yml"
+        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap), „augenrahmen“ = dunkel mit Gold, im Stil von augenrahmen.de (Alexander Riedel). Liste: _data/themes.yml"
         type: select
         options:
-          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop]
+          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop, augenrahmen]
       - name: encrypted
         label: Inhalt verschlüsseln (Passwort im Browser)
         description: Der Text der Seite ist im Browser mit einem Passwort verschlüsselt (AES-GCM); das Front Matter bleibt öffentlich.
+        type: boolean
+        default: false
+      - name: no_access_link
+        label: Keinen Zugangslink erlauben
+        description: "Nur bei verschlüsselten Seiten: kein Knopf „🔗 Zugangslink“, und Links mit dem Passwort in der Adresse (#a=…) öffnen die Seite nicht – das Passwort muss eingetippt werden."
         type: boolean
         default: false
       - name: social_media_preview_image
         label: Social-Media-Vorschaubild (1200×630 px, optional)
         description: Vorschaubild beim Teilen auf WhatsApp, Signal, Mastodon, LinkedIn, Facebook oder X (og:image). Ohne Angabe wird das erste Seitenbild oder das Standardbild genutzt. Ohne GPS-Metadaten hochladen!
         type: image
+      - name: short_link
+        label: Kurzlink (optional)
+        description: Die Seite ist zusätzlich unter /s/<code>/ erreichbar, z. B. ktg → /s/ktg/. Nur Buchstaben, Ziffern, - und _; jeder Code nur einmal.
+        type: string
+      - name: follow_up
+        label: Wiedervorlage (optional)
+        description: Datum, an dem du dir das wieder ansehen willst – erscheint auf /wiedervorlage/. Beim Bearbeiten im ✏️-Formular fragt die Website dann, ob es eine weitere Wiedervorlage gibt oder ob es sich erledigt hat.
+        type: date
       - name: body
         label: Beschreibung
         type: rich-text
@@ -232,19 +245,32 @@ content:
         type: string
       - name: theme
         label: Theme (Aussehen, optional)
-        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap). Liste: _data/themes.yml"
+        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap), „augenrahmen“ = dunkel mit Gold, im Stil von augenrahmen.de (Alexander Riedel). Liste: _data/themes.yml"
         type: select
         options:
-          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop]
+          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop, augenrahmen]
       - name: encrypted
         label: Inhalt verschlüsseln (Passwort im Browser)
         description: Der Text der Seite ist im Browser mit einem Passwort verschlüsselt (AES-GCM); das Front Matter bleibt öffentlich.
+        type: boolean
+        default: false
+      - name: no_access_link
+        label: Keinen Zugangslink erlauben
+        description: "Nur bei verschlüsselten Seiten: kein Knopf „🔗 Zugangslink“, und Links mit dem Passwort in der Adresse (#a=…) öffnen die Seite nicht – das Passwort muss eingetippt werden."
         type: boolean
         default: false
       - name: social_media_preview_image
         label: Social-Media-Vorschaubild (1200×630 px, optional)
         description: Vorschaubild beim Teilen auf WhatsApp, Signal, Mastodon, LinkedIn, Facebook oder X (og:image). Ohne Angabe wird das erste Beitragsbild oder das Standardbild genutzt. Ohne GPS-Metadaten hochladen!
         type: image
+      - name: short_link
+        label: Kurzlink (optional)
+        description: Die Seite ist zusätzlich unter /s/<code>/ erreichbar, z. B. ktg → /s/ktg/. Nur Buchstaben, Ziffern, - und _; jeder Code nur einmal.
+        type: string
+      - name: follow_up
+        label: Wiedervorlage (optional)
+        description: Datum, an dem du dir das wieder ansehen willst – erscheint auf /wiedervorlage/. Beim Bearbeiten im ✏️-Formular fragt die Website dann, ob es eine weitere Wiedervorlage gibt oder ob es sich erledigt hat.
+        type: date
       - name: body
         label: Text
         type: rich-text
@@ -311,38 +337,37 @@ content:
         label: Termine-Kategorie (z. B. ktg)
         description: Alle Termine mit dieser Kategorie werden auf der Projektseite aufgelistet.
         type: string
-      - name: updates
-        label: Stand / Updates
-        description: Kurze Notizen zum Fortschritt – neuestes zuerst wird automatisch sortiert. Längere Updates mit Fotos lieber als Beitrag mit dem Stichwort aus „Termine-Kategorie“ schreiben, die erscheinen hier automatisch. Links bitte als normale Markdown-Links.
-        type: object
-        list: true
-        fields:
-          - name: date
-            label: Datum
-            type: date
-            options:
-              format: "yyyy-MM-dd"
-          - name: text
-            label: Text
-            type: text
       - name: image
         label: Bild
         type: image
       - name: theme
         label: Theme (Aussehen, optional)
-        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap). Liste: _data/themes.yml"
+        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap), „augenrahmen“ = dunkel mit Gold, im Stil von augenrahmen.de (Alexander Riedel). Liste: _data/themes.yml"
         type: select
         options:
-          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop]
+          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop, augenrahmen]
       - name: encrypted
         label: Inhalt verschlüsseln (Passwort im Browser)
         description: Der Text der Seite ist im Browser mit einem Passwort verschlüsselt (AES-GCM); das Front Matter bleibt öffentlich.
+        type: boolean
+        default: false
+      - name: no_access_link
+        label: Keinen Zugangslink erlauben
+        description: "Nur bei verschlüsselten Seiten: kein Knopf „🔗 Zugangslink“, und Links mit dem Passwort in der Adresse (#a=…) öffnen die Seite nicht – das Passwort muss eingetippt werden."
         type: boolean
         default: false
       - name: social_media_preview_image
         label: Social-Media-Vorschaubild (1200×630 px, optional)
         description: Vorschaubild beim Teilen auf WhatsApp, Signal, Mastodon, LinkedIn, Facebook oder X (og:image). Ohne Angabe wird das Projektbild, das erste Galeriebild oder das Standardbild genutzt. Ohne GPS-Metadaten hochladen!
         type: image
+      - name: short_link
+        label: Kurzlink (optional)
+        description: Die Seite ist zusätzlich unter /s/<code>/ erreichbar, z. B. ktg → /s/ktg/. Nur Buchstaben, Ziffern, - und _; jeder Code nur einmal.
+        type: string
+      - name: follow_up
+        label: Wiedervorlage (optional)
+        description: Datum, an dem du dir das wieder ansehen willst – erscheint auf /wiedervorlage/. Beim Bearbeiten im ✏️-Formular fragt die Website dann, ob es eine weitere Wiedervorlage gibt oder ob es sich erledigt hat.
+        type: date
       - name: team
         label: Team (Kürzel, z. B. falko-richter)
         type: string
@@ -433,19 +458,32 @@ content:
         type: image
       - name: theme
         label: Theme (Aussehen, optional)
-        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap). Liste: _data/themes.yml"
+        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap), „augenrahmen“ = dunkel mit Gold, im Stil von augenrahmen.de (Alexander Riedel). Liste: _data/themes.yml"
         type: select
         options:
-          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop]
+          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop, augenrahmen]
       - name: encrypted
         label: Inhalt verschlüsseln (Passwort im Browser)
         description: Der Text der Seite ist im Browser mit einem Passwort verschlüsselt (AES-GCM); das Front Matter bleibt öffentlich.
+        type: boolean
+        default: false
+      - name: no_access_link
+        label: Keinen Zugangslink erlauben
+        description: "Nur bei verschlüsselten Seiten: kein Knopf „🔗 Zugangslink“, und Links mit dem Passwort in der Adresse (#a=…) öffnen die Seite nicht – das Passwort muss eingetippt werden."
         type: boolean
         default: false
       - name: social_media_preview_image
         label: Social-Media-Vorschaubild (1200×630 px, optional)
         description: Vorschaubild beim Teilen des Profils (og:image). Ohne Angabe wird das Profilfoto oder das Standardbild genutzt.
         type: image
+      - name: short_link
+        label: Kurzlink (optional)
+        description: Die Seite ist zusätzlich unter /s/<code>/ erreichbar, z. B. ktg → /s/ktg/. Nur Buchstaben, Ziffern, - und _; jeder Code nur einmal.
+        type: string
+      - name: follow_up
+        label: Wiedervorlage (optional)
+        description: Datum, an dem du dir das wieder ansehen willst – erscheint auf /wiedervorlage/. Beim Bearbeiten im ✏️-Formular fragt die Website dann, ob es eine weitere Wiedervorlage gibt oder ob es sich erledigt hat.
+        type: date
       - name: links
         label: Links
         type: object
@@ -547,19 +585,32 @@ content:
         type: boolean
       - name: theme
         label: Theme (Aussehen, optional)
-        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap). Liste: _data/themes.yml"
+        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap), „augenrahmen“ = dunkel mit Gold, im Stil von augenrahmen.de (Alexander Riedel). Liste: _data/themes.yml"
         type: select
         options:
-          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop]
+          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop, augenrahmen]
       - name: encrypted
         label: Inhalt verschlüsseln (Passwort im Browser)
         description: Der Text der Seite ist im Browser mit einem Passwort verschlüsselt (AES-GCM); das Front Matter bleibt öffentlich.
+        type: boolean
+        default: false
+      - name: no_access_link
+        label: Keinen Zugangslink erlauben
+        description: "Nur bei verschlüsselten Seiten: kein Knopf „🔗 Zugangslink“, und Links mit dem Passwort in der Adresse (#a=…) öffnen die Seite nicht – das Passwort muss eingetippt werden."
         type: boolean
         default: false
       - name: social_media_preview_image
         label: Social-Media-Vorschaubild (1200×630 px, optional)
         description: Vorschaubild beim Teilen auf WhatsApp, Signal, Mastodon, LinkedIn, Facebook oder X (og:image). Ohne Angabe wird das Gerätefoto oder das Standardbild genutzt. Ohne GPS-Metadaten hochladen!
         type: image
+      - name: short_link
+        label: Kurzlink (optional)
+        description: Die Seite ist zusätzlich unter /s/<code>/ erreichbar, z. B. ktg → /s/ktg/. Nur Buchstaben, Ziffern, - und _; jeder Code nur einmal.
+        type: string
+      - name: follow_up
+        label: Wiedervorlage (optional)
+        description: Datum, an dem du dir das wieder ansehen willst – erscheint auf /wiedervorlage/. Beim Bearbeiten im ✏️-Formular fragt die Website dann, ob es eine weitere Wiedervorlage gibt oder ob es sich erledigt hat.
+        type: date
       - name: linked
         label: Verlinkt mit (Adressen, z. B. /projects/openpress-bauen/ oder /team/anton/)
         description: Beliebige Seiten verlinken – Projekte, Termine, Beiträge, Personen, Ausstattung, Partnerseiten. Die Verbindung erscheint unten auf beiden Seiten; ein Eintrag auf einer Seite reicht.
@@ -592,20 +643,6 @@ content:
         description: Alles mit denselben Stichworten wird automatisch verknüpft.
         type: string
         list: true
-      - name: updates
-        label: Stand / Updates
-        description: "Kurze Notizen, was sich am Gerät getan hat – neuestes zuerst wird automatisch sortiert. Text in Markdown; Fotos (ohne GPS-Metadaten) als Markdown-Galerie mit {: .gallery} darunter."
-        type: object
-        list: true
-        fields:
-          - name: date
-            label: Datum
-            type: date
-            options:
-              format: "yyyy-MM-dd"
-          - name: text
-            label: Text
-            type: text
       - name: body
         label: Beschreibung
         type: rich-text
@@ -704,19 +741,32 @@ content:
         type: text
       - name: theme
         label: Theme (Aussehen, optional)
-        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap). Liste: _data/themes.yml"
+        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap), „augenrahmen“ = dunkel mit Gold, im Stil von augenrahmen.de (Alexander Riedel). Liste: _data/themes.yml"
         type: select
         options:
-          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop]
+          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop, augenrahmen]
       - name: encrypted
         label: Inhalt verschlüsseln (Passwort im Browser)
         description: Der Text der Seite ist im Browser mit einem Passwort verschlüsselt (AES-GCM); das Front Matter bleibt öffentlich.
+        type: boolean
+        default: false
+      - name: no_access_link
+        label: Keinen Zugangslink erlauben
+        description: "Nur bei verschlüsselten Seiten: kein Knopf „🔗 Zugangslink“, und Links mit dem Passwort in der Adresse (#a=…) öffnen die Seite nicht – das Passwort muss eingetippt werden."
         type: boolean
         default: false
       - name: social_media_preview_image
         label: Social-Media-Vorschaubild (1200×630 px, optional)
         description: Vorschaubild beim Teilen (og:image). Ohne Angabe wird das Standardbild genutzt.
         type: image
+      - name: short_link
+        label: Kurzlink (optional)
+        description: Die Seite ist zusätzlich unter /s/<code>/ erreichbar, z. B. ktg → /s/ktg/. Nur Buchstaben, Ziffern, - und _; jeder Code nur einmal.
+        type: string
+      - name: follow_up
+        label: Wiedervorlage (optional)
+        description: Datum, an dem du dir das wieder ansehen willst – erscheint auf /wiedervorlage/. Beim Bearbeiten im ✏️-Formular fragt die Website dann, ob es eine weitere Wiedervorlage gibt oder ob es sich erledigt hat.
+        type: date
       - name: body
         label: Beschreibung
         type: rich-text
@@ -792,19 +842,32 @@ content:
         type: string
       - name: theme
         label: Theme (Aussehen, optional)
-        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap). Liste: _data/themes.yml"
+        description: "Wie die Seite aussieht, wenn Besucher*innen nichts anderes gewählt haben (Auswahl unten auf jeder Seite). Leer = wie die ganze Website (IfsMB). „offene-werkstaetten“ = im Stil des Verbunds Offener Werkstätten, „rfflabs“ = im Stil des Réseau Français des FabLabs, „slop“ = absichtlich wie hastig „vibecoded“ (Parodie nach Slopstrap), „augenrahmen“ = dunkel mit Gold, im Stil von augenrahmen.de (Alexander Riedel). Liste: _data/themes.yml"
         type: select
         options:
-          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop]
+          values: ["", ifsmb, offene-werkstaetten, rfflabs, slop, augenrahmen]
       - name: encrypted
         label: Inhalt verschlüsseln (Passwort im Browser)
         description: Der Text der Seite ist im Browser mit einem Passwort verschlüsselt (AES-GCM); das Front Matter bleibt öffentlich.
+        type: boolean
+        default: false
+      - name: no_access_link
+        label: Keinen Zugangslink erlauben
+        description: "Nur bei verschlüsselten Seiten: kein Knopf „🔗 Zugangslink“, und Links mit dem Passwort in der Adresse (#a=…) öffnen die Seite nicht – das Passwort muss eingetippt werden."
         type: boolean
         default: false
       - name: social_media_preview_image
         label: Social-Media-Vorschaubild (1200×630 px, optional)
         description: Vorschaubild beim Teilen der Pressemitteilung (og:image). Ohne Angabe wird das erste Bild oder das Standardbild genutzt. Ohne GPS-Metadaten hochladen!
         type: image
+      - name: short_link
+        label: Kurzlink (optional)
+        description: Die Seite ist zusätzlich unter /s/<code>/ erreichbar, z. B. ktg → /s/ktg/. Nur Buchstaben, Ziffern, - und _; jeder Code nur einmal.
+        type: string
+      - name: follow_up
+        label: Wiedervorlage (optional)
+        description: Datum, an dem du dir das wieder ansehen willst – erscheint auf /wiedervorlage/. Beim Bearbeiten im ✏️-Formular fragt die Website dann, ob es eine weitere Wiedervorlage gibt oder ob es sich erledigt hat.
+        type: date
       - name: body
         label: Text
         type: rich-text
@@ -898,3 +961,7 @@ content:
       - name: description
         label: Beschreibung
         type: string
+      - name: follow_up
+        label: Wiedervorlage (optional)
+        description: Datum, an dem du dir das wieder ansehen willst – erscheint auf /wiedervorlage/. Beim Bearbeiten im ✏️-Formular fragt die Website dann, ob es eine weitere Wiedervorlage gibt oder ob es sich erledigt hat.
+        type: date

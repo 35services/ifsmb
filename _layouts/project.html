@@ -5,7 +5,7 @@ layout: default
   <article>
     <header class="page-header">
       <p class="meta">
-        {% if page.personal %}<span class="badge badge-personal" data-i18n="badge.personal">{{ "badge.personal" | t }}</span> {% endif %}{% if page.status == 'abgeschlossen' %}<span class="badge badge-past" data-i18n="badge.completed">{{ "badge.completed" | t }}</span>{% elsif page.status == 'anfrage' %}<span class="badge badge-inquiry" data-i18n="badge.inquiry">{{ "badge.inquiry" | t }}</span>{% elsif page.status == 'idee' %}<span class="badge badge-idea" data-i18n="badge.idea">{{ "badge.idea" | t }}</span>{% else %}<span class="badge badge-active" data-i18n="badge.active">{{ "badge.active" | t }}</span>{% endif %}
+        {% if page.personal %}<span class="badge badge-personal" data-i18n="badge.personal">{{ "badge.personal" | t }}</span> {% endif %}{% if page.status == 'abgeschlossen' %}<span class="badge badge-past" data-i18n="badge.completed">{{ "badge.completed" | t }}</span>{% elsif page.status == 'anfrage' %}<span class="badge badge-inquiry" data-i18n="badge.inquiry">{{ "badge.inquiry" | t }}</span>{% elsif page.status == 'idee' %}<span class="badge badge-idea" data-i18n="badge.idea">{{ "badge.idea" | t }}</span>{% else %}<span class="badge badge-active" data-i18n="badge.active">{{ "badge.active" | t }}</span>{% endif %}{% include comment-count.html inline=true before=" " %}
         {% if page.period %} · {{ page.period }}{% endif %}
         {% if page.location %} · {{ page.location }}{% endif %}
         {%- capture last_update %}{% include projekt-letztes-update.html project=page %}{% endcapture -%}
@@ -23,6 +23,7 @@ layout: default
       {%- endif %}
       {%- endif %}
     </header>
+    {% include diashow-knopf.html %}
     {% if page.image and page.encrypted != true %}<img class="project-image" src="{{ page.image | relative_url }}" alt="{{ page.title }}">{% endif %}
     {% if page.personal %}
     {%- assign owners = "" | split: "" -%}{%- for slug in page.team -%}{%- assign m = site.team | where: "slug", slug | first -%}{%- if m -%}{%- assign owners = owners | push: m -%}{%- endif -%}{%- endfor %}
@@ -73,11 +74,10 @@ layout: default
     <h2 id="todos" data-i18n="todos.heading">{{ "todos.heading" | t }}</h2>
     {%- assign tk_titel = "Todos – " | append: page.title -%}
     {% ifpage /todos/ %}{% include todos-knopf.html projekt=page.slug tag=page.event_tag team=page.team titel=tk_titel label_key="todos.project_button" %}{% endifpage %}
-    {%- comment -%}Stand / Updates: manuelle `updates` und alle Beiträge mit dem event_tag als eine Zeitleiste – so kann jede*r aus dem Team mit einem kleinen Beitrag zum Projekt beitragen.{%- endcomment -%}
+    {%- comment -%}Stand / Updates: alle Beiträge mit dem event_tag oder mit dieser Seite in `linked` als Zeitleiste – jedes Update ist ein Beitrag (früher gab es `updates:` im Projekt, #335).{%- endcomment -%}
     {%- assign tl_keys = "" | split: "" -%}
-    {%- for u in page.updates -%}{%- capture k %}{{ u.date | date: "%Y-%m-%d" }} 00:00|u|{{ forloop.index0 }}{% endcapture %}{%- assign tl_keys = tl_keys | push: k -%}{%- endfor -%}
     {%- assign tagged_posts = "" | split: "" -%}
-    {%- if page.event_tag -%}{%- for po in site.posts -%}{%- if po.tags contains page.event_tag -%}{%- assign tagged_posts = tagged_posts | push: po -%}{%- endif -%}{%- endfor -%}{%- endif -%}
+    {%- for po in site.posts -%}{%- if po.linked contains page.url -%}{%- assign tagged_posts = tagged_posts | push: po -%}{%- elsif page.event_tag and po.tags contains page.event_tag -%}{%- assign tagged_posts = tagged_posts | push: po -%}{%- endif -%}{%- endfor -%}
     {%- for po in tagged_posts -%}{%- capture k %}{{ po.date | date: "%Y-%m-%d %H:%M" }}|p|{{ forloop.index0 }}{% endcapture %}{%- assign tl_keys = tl_keys | push: k -%}{%- endfor -%}
     {%- assign tl_keys = tl_keys | sort | reverse -%}
     {% if tl_keys.size > 0 %}
@@ -91,12 +91,7 @@ layout: default
       <ol class="update-list">
         {%- for k in tl_keys %}
         {%- assign kp = k | split: "|" -%}{%- assign idx = kp[2] | plus: 0 %}
-        {%- if kp[1] == "u" %}{%- assign u = page.updates[idx] %}
-        <li class="update-item">
-          <span class="meta update-date">{{ u.date | i18n_date }}</span>
-          <div class="update-text">{{ u.text | markdownify }}</div>
-        </li>
-        {%- else %}{%- assign po = tagged_posts[idx] -%}
+        {%- assign po = tagged_posts[idx] -%}
         <li class="update-item update-post">
           <span class="meta update-date">{{ po.date | i18n_date }}{% if po.author %} · {% include autoren.html author=po.author %}{% endif %}{% if po.personal and page.personal != true %} · <span class="badge badge-personal" data-i18n="badge.personal">{{ "badge.personal" | t }}</span>{% endif %}</span>
           <div class="update-text">
@@ -104,7 +99,6 @@ layout: default
             {%- assign ex = po.excerpt | strip_html | strip -%}{% if ex != "" %}<p>{{ ex | truncatewords: 30 }}</p>{% endif %}
           </div>
         </li>
-        {%- endif %}
         {%- endfor %}
       </ol>
     </section>

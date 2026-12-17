@@ -2,7 +2,7 @@
 
 Alles, worauf ifsmb.de angewiesen ist – im Browser, beim Bauen, in den Tests und in lokalen Skripten. Regeln in `CLAUDE.md` unter „Abhängigkeiten“: **Was hier nicht steht, wird nicht benutzt.** Neue, aktualisierte und entfernte Einträge kommen mit genauer Version auch ins `CHANGELOG.md` und in die PR-Beschreibung.
 
-Stand: 27.11.2026
+Stand: 16.12.2026
 
 ## 1. Im Browser (wird an Besucher*innen ausgeliefert)
 
@@ -23,6 +23,60 @@ Stand: 27.11.2026
 | Änderungen | keine – unveränderte Kopie. Anpassungen nur von außen: Optionen und eigene Knöpfe in `neu.js`, CSS in `style.css` (`.form-md…`, inkl. `!important` gegen OverTypes Werkzeugleisten-Stil) |
 | Aktualisieren | neue Version wie oben holen, beide Dateien ersetzen, Version/SHA-256 hier und in der README daneben eintragen, Bundle wieder auf externe Adressen prüfen, Formulare im Browser testen (Editor da, Werkzeugleiste und 🛠️-Schalter, Kürzel aus dem Beitrag `_posts/2026-11-17-mitschreiben-leicht-gemacht.md`, ✏️ markiert nur geänderte Zeilen), `CHANGELOG.md` |
 | Entfernen | Ordner löschen und `markdown: true` bzw. `createMarkdownEditors()` in `neu.js` entfernen – die Formulare fallen dann auf das normale Textfeld zurück |
+
+### polygon-clipping – Flächen-Boolesche Operationen (Ornament-Macher)
+
+| | |
+|---|---|
+| Zweck | Schneidet die Verbinder mit dem Körper und vereinigt sie (`intersection`, `union`) – ohne sie gibt es keine Verbinder-Geometrie |
+| Version | **0.15.7** – npm `polygon-clipping@0.15.7` |
+| Herkunft | https://github.com/mfogel/polygon-clipping · geholt mit `npm pack polygon-clipping@0.15.7` in einen leeren Ordner, daraus `dist/polygon-clipping.umd.min.js` und `LICENSE.md` (01.12.2026). Bytegleich mit https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js, das `editor.html` im Repo `falkorichter/2d` lädt |
+| Liegt in | `assets/js/third-party/polygon-clipping/` (`polygon-clipping.umd.min.js`, `LICENSE`, `README.md`) |
+| SHA-256 | `7f8619e84a86ce8dd400c9b50430e9c8cf8f26027b19eeb479f109f5c1a9d688` (`polygon-clipping.umd.min.js`) |
+| Lizenz | MIT (© 2018 Mike Fogel, Teile © 2016 Alexander Milevski); das Bundle enthält `splaytree` mit Apache-2.0-Hinweis im Code |
+| Größe | 28 KB minifiziert |
+| Benutzt von | `assets/js/ornament-editor.js` auf `/ornament-macher/` (`ornament-macher/index.html` bindet die Datei ein) |
+| Wann geladen | nur auf `/ornament-macher/` – keine andere Seite lädt sie |
+| Geprüft | keine externen Adressen außer dem Apache-Lizenz-Link als Text, kein `fetch`/XHR/Beacon |
+| Änderungen | keine – unveränderte Kopie |
+| Aktualisieren | gleiche Version des Pakets mit `npm pack` in einen leeren Ordner holen, Datei ersetzen, wieder auf externe Adressen prüfen. Danach auf `/ornament-macher/` das Beispiel laden, einen Verbinder verschieben, 3MF herunterladen und mit `python3 check_3mf.py` (Repo `falkorichter/2d`) prüfen: 0 offene Kanten. Version und SHA-256 hier und in der README daneben, `CHANGELOG.md` |
+| Entfernen | Ordner löschen – dann funktioniert der Ornament-Macher nicht mehr (Seite und `ornament-editor.js` müssten mit weg oder eine andere Bibliothek bekommen) |
+
+### earcut – Dreiecke für die 3MF-Netze (Ornament-Macher)
+
+| | |
+|---|---|
+| Zweck | Zerlegt die Flächen (mit Löchern) in Dreiecke für Ober- und Unterseite der Netze im 3MF-Export |
+| Version | **2.2.4** – npm `earcut@2.2.4` |
+| Herkunft | https://github.com/mapbox/earcut · geholt mit `npm pack earcut@2.2.4` in einen leeren Ordner, daraus `dist/earcut.min.js` und `LICENSE` (01.12.2026). Bytegleich mit https://cdn.jsdelivr.net/npm/earcut@2.2.4/dist/earcut.min.js |
+| Liegt in | `assets/js/third-party/earcut/` (`earcut.min.js`, `LICENSE`, `README.md`) |
+| SHA-256 | `1444195270d4358ef8dd1a448074f555d7ac3c83c850f5648b611ea1d2090ff3` (`earcut.min.js`) |
+| Lizenz | ISC (© Mapbox) |
+| Größe | 7 KB minifiziert |
+| Benutzt von | `assets/js/ornament-editor.js` auf `/ornament-macher/` (`ornament-macher/index.html` bindet die Datei ein) |
+| Wann geladen | nur auf `/ornament-macher/` – keine andere Seite lädt sie |
+| Geprüft | keine Adressen im Code, kein `fetch`/XHR/Beacon |
+| Änderungen | keine – unveränderte Kopie |
+| Aktualisieren | gleiche Version des Pakets mit `npm pack` in einen leeren Ordner holen, Datei ersetzen, wieder auf externe Adressen prüfen. Danach auf `/ornament-macher/` das Beispiel laden, einen Verbinder verschieben, 3MF herunterladen und mit `python3 check_3mf.py` (Repo `falkorichter/2d`) prüfen: 0 offene Kanten. Version und SHA-256 hier und in der README daneben, `CHANGELOG.md` |
+| Entfernen | Ordner löschen – dann kann der Ornament-Macher keine 3MF-Datei mehr speichern |
+
+### JSZip – 3MF-Datei packen (Ornament-Macher)
+
+| | |
+|---|---|
+| Zweck | Packt die 3MF-Datei (ein ZIP-Archiv) im Browser |
+| Version | **3.10.1** – npm `jszip@3.10.1`; Kopfzeile der Datei: `JSZip v3.10.1` |
+| Herkunft | https://github.com/Stuk/jszip · geholt mit `npm pack jszip@3.10.1` in einen leeren Ordner, daraus `dist/jszip.min.js` und `LICENSE.markdown` (als `LICENSE`, 01.12.2026). Bytegleich mit https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js |
+| Liegt in | `assets/js/third-party/jszip/` (`jszip.min.js`, `LICENSE`, `README.md`) |
+| SHA-256 | `acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e` (`jszip.min.js`) |
+| Lizenz | MIT oder GPL-3.0-or-later (wir nutzen sie unter MIT); enthält pako (MIT) |
+| Größe | 95 KB minifiziert |
+| Benutzt von | `assets/js/ornament-editor.js` auf `/ornament-macher/` (`ornament-macher/index.html` bindet die Datei ein) |
+| Wann geladen | nur auf `/ornament-macher/` – keine andere Seite lädt sie |
+| Geprüft | nur Links als Text im Lizenzkopf; ein Treffer für `importScripts` ist eine Weiche für `setImmediate` (prüft nur, ob es die Funktion gibt), kein Laden von außen; kein `fetch`/XHR/Beacon |
+| Änderungen | keine – unveränderte Kopie |
+| Aktualisieren | gleiche Version des Pakets mit `npm pack` in einen leeren Ordner holen, Datei ersetzen, wieder auf externe Adressen prüfen. Danach auf `/ornament-macher/` das Beispiel laden, einen Verbinder verschieben, 3MF herunterladen und mit `python3 check_3mf.py` (Repo `falkorichter/2d`) prüfen: 0 offene Kanten. Version und SHA-256 hier und in der README daneben, `CHANGELOG.md` |
+| Entfernen | Ordner löschen – dann kann der Ornament-Macher keine 3MF-Datei mehr speichern |
 
 ### Pagefind – Volltextsuche (`/search/`)
 
@@ -76,7 +130,7 @@ Stand: 27.11.2026
 
 | | |
 |---|---|
-| Zweck | Theme „RFFLabs“: alle Texte (wie auf rfflabs.fr) |
+| Zweck | Theme „RFFLabs“: alle Texte (wie auf rfflabs.fr); Theme „augenrahmen“: alle Texte in dünnen Schnitten (300) als freier Ersatz für Century Gothic von augenrahmen.de |
 | Version | **5.3.0** – npm `@fontsource-variable/lexend@5.3.0` (Fontsource, nur das Teilset „latin“ – enthält Umlaute, ß, „“ und –) |
 | Herkunft | https://fontsource.org · geholt mit `npm pack @fontsource-variable/lexend@5.3.0` in einen leeren Ordner, daraus `files/lexend-latin-wght-normal.woff2 (variable Schrift, Gewichte 100–900)` und `LICENSE` (21.11.2026) – **nicht** von der Website der Organisation |
 | Liegt in | `assets/fonts/lexend/` (Schrift, `LICENSE`, `README.md`) |
@@ -141,6 +195,7 @@ Stand: 27.11.2026
 | `actions/deploy-pages` | `@v4` | `pages.yml` | ⚠️ Major-Tag |
 | `actions/setup-node` | `@v4`, Node **22.12.0** | `e2e.yml` | ⚠️ Major-Tag; Node-Version genau festgelegt (E2E-Tests brauchen ≥ 22) |
 | Pagefind | 1.5.2 | `pages.yml` | siehe oben |
+| Python 3 + Pillow (`python3-pil`) | wie Ubuntu auf dem Runner mitbringt | `pages.yml`, `pruefen.yml` (`apt-get install python3-pil`) | ⚠️ keine genaue Version; nur für `_scripts/og_bilder.py` (Logo in die Social-Media-Vorschaubilder, #345). Die meisten Logo-Bilder sind eingecheckt (`assets/images/og/`); der Schritt ergänzt nur fehlende (neue Seiten aus den Web-Formularen). Ohne ihn bleiben nur diese ohne Logo. Entfernen: die beiden Schritte „Logo in Vorschaubilder einbrennen“ löschen |
 
 ## 3. Tests und Prüfskripte (laufen auch in CI)
 
@@ -168,12 +223,18 @@ Stand: 27.11.2026
 
 | Was | Version | Benutzt von | Hinweis |
 |---|---|---|---|
-| Python 3 + Pillow | aktuell installierte | `_scripts/pr_vorschau.py` (Screenshots), Bildbearbeitung für Beiträge (Metadaten entfernen, verkleinern) | mit `python3 -I` aufrufen |
+| Python 3 + Pillow | aktuell installierte | `_scripts/pr_vorschau.py` (Screenshots), `_scripts/og_logo.py` (zeichnet `assets/images/og-logo.png` mit Chrome), Bildbearbeitung für Beiträge (Metadaten entfernen, verkleinern) | mit `python3 -I` aufrufen |
 | Google Chrome (headless) | aktuell installierte | `_scripts/pr_vorschau.py`, E2E-Tests (siehe 3.) | Pfad über `$CHROME` änderbar |
 | ffmpeg + ffprobe | 7.1 getestet (`brew install ffmpeg`) | E2E-Test „📎 4K-Video → 1080p“ (`_tests/e2e/attachments.test.js`: erzeugt ein 4K-Testvideo und prüft das Ergebnis); Videos für Beiträge von Hand verkleinern | optional: ohne ffmpeg (oder wenn Chrome kein MP4 aufnimmt) wird der eine Test übersprungen. **In CI** installiert `.github/workflows/e2e.yml` das Ubuntu-Paket (`apt-get install ffmpeg`, ⚠️ Version nicht festgelegt – steht im Log des Schritts „ffmpeg installieren“). Die Formulare selbst brauchen kein ffmpeg – sie verkleinern Videos mit Bordmitteln des Browsers (`MediaRecorder`, `assets/js/video-verkleinern.js`) |
 | OpenSCAD | 2021.01 getestet | `_logo/badge/` (Badge zum Drucken) | – |
 | SF Mono Heavy (Schrift von macOS) | mit macOS | `_logo/badge/ifsmb-badge.scad` (nur für Namen auf Badges) | liegt nicht im Repo; andere Systeme: `name_font` |
 | Python 3 (ohne Zusatzpakete) | – | `_logo/badge/wordmark_from_svg.py`, `export_colored.py` | – |
+
+## 5. Auf dem eigenen Server (PHP-Webspace)
+
+| Was | Version | Benutzt von | Hinweis |
+|---|---|---|---|
+| PHP mit `mail()` oder SMTP (`openssl`-Erweiterung für STARTTLS/TLS) | 8 (auf dem Webspace 8.3.37, lokal 8.5.10 getestet) | `_server/comment/comment.php` – Kommentar-Formular „💬 Frage oder Kommentar?“ | keine Pakete, keine Datenbank, nur PHP-Bordmittel (`hash_hmac`, `random_bytes`, `mail`). Läuft auf einem eigenen Webspace, nicht auf GitHub Pages; Adresse in `_config.yml` → `comments.endpoint`. Einrichten, Testen, Entfernen: `COMMENTS.md` und `_server/comment/README.md`. Ohne Endpunkt bietet das Fenster nur GitHub an. **Tests:** `_server/comment/test_endpoint.php` (Workflow „Prüfen“) und `_tests/e2e/comment.test.js` (E2E, ohne `php` übersprungen) nutzen in CI das auf `ubuntu-latest` vorinstallierte PHP – ⚠️ Version nicht festgelegt, steht im Log |
 
 ## Offene Punkte
 
@@ -183,4 +244,5 @@ Bekannte Lücken – nicht stillschweigend lassen, sondern hier abhaken, wenn er
 - [ ] **GitHub Actions nur mit Major-Tag** (`@v4` …) – Vorschlag: auf Commit-SHA festlegen (mit Kommentar zur Version).
 - [ ] **Node-Version in CI nicht festgelegt** (`pruefen.yml`, `pages.yml`) – Vorschlag: `actions/setup-node` mit fester Version wie in `e2e.yml` (dort 22.12.0).
 - [ ] **ffmpeg-Version in CI nicht festgelegt** (`e2e.yml` installiert das Ubuntu-Paket von `ubuntu-latest`) – nur für den einen Video-Test; bei Problemen eine feste statische Version holen.
+- [ ] **PHP-Version in CI nicht festgelegt** (`pruefen.yml`, `e2e.yml` nehmen das PHP von `ubuntu-latest`) – für die Tests des Kommentar-Endpunkts; bei Problemen `shivammathur/setup-php` mit fester Version (vorher hier eintragen).
 - [ ] **Chrome-Version für die E2E-Tests nicht festgelegt** (lokal und auf `ubuntu-latest` die installierte) – bisher unkritisch, das DevTools-Protokoll ist stabil; bei Problemen in CI eine feste Version installieren (z. B. Chrome for Testing).

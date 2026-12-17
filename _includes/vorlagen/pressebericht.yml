@@ -10,3 +10,4 @@ medium: "Name der Zeitung, Website oder des Kanals"   # z. B. „Bezirksamt Mitt
 url: https://beispiel.de/artikel   # Pflicht: Link zum Bericht, ohne Tracking-Parameter (?si=, utm_ …)
 occasion:   # optional: unsere eigene Seite zum Anlass, z. B. /calendar/…/ oder /news/…/
 note:   # optional: Anmerkung, erscheint in Klammern hinter dem Eintrag
+follow_up:   # Wiedervorlage: Datum (z. B. 2027-01-15), an dem du dir das wieder ansehen willst – erscheint auf /wiedervorlage/; leer = keine

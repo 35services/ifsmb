@@ -10,3 +10,4 @@ logo:   # /assets/images/partner/<name>.png – leer lassen, solange es kein Log
 logo_dark: false   # true, wenn das Logo helle Elemente hat und einen dunklen Hintergrund braucht
 page:   # optional: eigene Partnerseite, z. B. /partners/<name>/ (Datei partners/<name>/index.md)
 description: Ein Satz, wer der Partner ist und wie wir zusammenarbeiten.
+follow_up:   # Wiedervorlage: Datum (z. B. 2027-01-15), an dem du dir das wieder ansehen willst – erscheint auf /wiedervorlage/; leer = keine

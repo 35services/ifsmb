@@ -7,7 +7,7 @@ layout: default
       {%- assign ics_name = page.url | split: "/" | last %}
       {%- assign ics_url = "/calendar/" | append: ics_name | append: ".ics" %}
       <div class="termin-meta">
-        <p class="meta">{% include termin-datum.html event=page %}</p>
+        <p class="meta">{% include termin-datum.html event=page %}{% include comment-count.html inline=true before=" · " %}</p>
         {% include kalender-abo.html ics=ics_url event=page %}
       </div>
       <h1>{{ page.title }}</h1>
@@ -17,6 +17,7 @@ layout: default
       {% if page.summary %}<p class="lead">{{ page.summary }}</p>{% endif %}
       {% include stichworte.html tags=page.tags %}
     </header>
+    {% include diashow-knopf.html %}
     {%- if page.personal %}
     {%- assign owners = "" | split: "" -%}{%- for slug in page.team -%}{%- assign m = site.team | where: "slug", slug | first -%}{%- if m -%}{%- assign owners = owners | push: m -%}{%- endif -%}{%- endfor %}
     <p class="personal-note"><span data-i18n="event.personal">{{ "event.personal" | t }}</span>{% if owners.size > 0 %} <span data-i18n="common.by">{{ "common.by" | t }}</span> {% for m in owners %}<a href="{{ m.url | relative_url }}">{{ m.title }}</a>{% unless forloop.last %}, {% endunless %}{% endfor %}{% endif %} <span data-i18n="event.personal_note">{{ "event.personal_note" | t }}</span></p>

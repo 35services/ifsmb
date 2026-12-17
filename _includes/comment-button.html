@@ -1,0 +1,91 @@
+{%- comment -%}
+  „💬 Frage oder Kommentar?“ under every content page (pages with a uuid; not on redirects or with `comments: false`
+  in the front matter). On encrypted pages a note says that the comment itself is not encrypted. The button opens a dialog (assets/js/abo.js; <page>#comment opens it directly)
+  with two ways to answer:
+  - Form (only with site.comments.endpoint): sent by assets/js/comment.js to our own PHP endpoint
+    (_server/comment/comment.php), which mails it on – no third-party service. Hidden fields carry the page address,
+    title, type and uuid; comment.js adds the page's Microdata (_includes/microdata.html) as JSON and solves the
+    proof-of-work challenge against spam. The form needs JavaScript and stays hidden without it.
+  - GitHub: a new issue in site.repository, prefilled with the page address, type and uuid (public, needs an account).
+  Without JS the button links to the GitHub issue. Described in the Impressum under Datenschutz (#kommentare).
+  Placed between the content and „Verbindungen“: _includes/verbindungen.html includes it with inline=true (inside the
+  page's own container); _layouts/default.html adds it below the content only on pages without „Verbindungen“.
+  Approved public comments (only with the visitor's consent, checkbox „publish“, and after approval via the link in
+  the mail) are listed at the top of the dialog: from site.data.comments_public (_plugins/comments.rb, fetched at
+  build time) and refreshed by comment.js when the dialog is opened. _includes/comment-count.html shows the number
+  at the top of the page.
+  Params: page, narrow (true/false), inline (true = no own container).
+{%- endcomment -%}
+{%- assign cm_p = include.page -%}
+{%- assign cm_endpoint = site.comments.endpoint | default: "" | strip -%}
+{%- if cm_p.uuid and cm_p.layout != "weiterleitung" and cm_p.comments != false -%}
+{%- if site.repository or cm_endpoint != "" -%}
+{%- include microdata-type.html page=cm_p -%}
+{%- assign cm_type = md_type | default: "WebPage" -%}
+{%- assign cm_url = cm_p.url | absolute_url -%}
+{%- assign cm_title = cm_p.title | default: site.title | strip_html | strip -%}
+{%- if site.repository -%}
+{%- assign cm_issue_title = "comment.issue_title" | t: "name", cm_title -%}
+{%- assign cm_issue_body = "comment.issue_body" | t: "url", cm_url, "type", cm_type, "uuid", cm_p.uuid -%}
+{%- capture cm_issue -%}https://github.com/{{ site.repository }}/issues/new?title={{ cm_issue_title | url_encode }}&body={{ cm_issue_body | url_encode }}{%- endcapture -%}
+{%- endif -%}
+<div class="{% if include.inline %}comment-box comment-inline{% else %}container comment-box{% if include.narrow %} narrow{% endif %}{% endif %}" data-pagefind-ignore>
+  <a class="btn abo-open comment-open" href="{% if cm_issue %}{{ cm_issue }}{% else %}#comment{% endif %}" data-abo="comment" aria-haspopup="dialog" data-i18n="comment.button">{{ "comment.button" | t }}</a>
+  <dialog class="abo-dialog comment-dialog" id="comment" aria-labelledby="comment-title">
+    <form method="dialog" class="abo-close-form"><button class="abo-close" aria-label="{{ 'common.close' | t }}" data-i18n-attr="aria-label:common.close">×</button></form>
+    <h2 id="comment-title" data-i18n="comment.title" data-i18n-params="{{ "name" | i18n_params: cm_title }}">{{ "comment.title" | t: "name", cm_title }}</h2>
+    <p class="comment-thanks note" role="status" hidden data-i18n="comment.thanks">{{ "comment.thanks" | t }}</p>
+    <p class="comment-thanks-pending note" role="status" hidden data-i18n="comment.thanks_pending">{{ "comment.thanks_pending" | t }}</p>
+    {%- comment -%}approved public comments: static from the build (_plugins/comments.rb), refreshed by comment.js on opening{%- endcomment -%}
+    {%- assign cm_list = site.data.comments_public[cm_p.uuid] | default: empty %}
+    <section class="comment-list"{% if cm_list.size == 0 %} hidden{% endif %}>
+      <h3><span data-i18n="comment.list_heading">{{ "comment.list_heading" | t }}</span> (<span class="comment-list-n">{{ cm_list.size }}</span>)</h3>
+      <ol class="comment-items">
+        {%- for c in cm_list %}
+        <li class="comment-item" id="kommentar-{{ c.id }}"><p class="comment-meta"><strong>{% if c.name != "" %}{{ c.name | escape }}{% else %}<span data-i18n="comment.anonymous">{{ "comment.anonymous" | t }}</span>{% endif %}</strong> · {{ c.date | i18n_date }}</p>
+          <p class="comment-text">{{ c.message | escape | newline_to_br }}</p></li>
+        {%- endfor %}
+      </ol>
+    </section>
+    <p data-i18n="comment.intro">{{ "comment.intro" | t }}</p>
+    {%- if cm_p.encrypted %}
+    <p class="note small comment-encrypted-note" data-i18n="comment.encrypted_note">{{ "comment.encrypted_note" | t }}</p>
+    {%- endif %}
+    {%- if cm_endpoint != "" %}
+    <div class="comment-form-part" hidden>
+    <h3 data-i18n="comment.form_heading">{{ "comment.form_heading" | t }}</h3>
+    <p class="small" data-i18n="comment.form_text">{{ "comment.form_text" | t }}</p>
+    <form class="comment-form" action="{{ cm_endpoint }}" method="POST" accept-charset="UTF-8">
+      <input type="hidden" name="page" value="{{ cm_url }}">
+      <input type="hidden" name="title" value="{{ cm_title | escape }}">
+      <input type="hidden" name="type" value="{{ cm_type }}">
+      <input type="hidden" name="uuid" value="{{ cm_p.uuid }}">
+      <input type="text" name="website" class="comment-honey" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label><span data-i18n="comment.name">{{ "comment.name" | t }}</span>
+        <input type="text" name="name" autocomplete="name" maxlength="200"></label>
+      <label><span data-i18n="comment.email">{{ "comment.email" | t }}</span>
+        <input type="email" name="email" autocomplete="email" maxlength="200"></label>
+      <label><span data-i18n="comment.message">{{ "comment.message" | t }}</span>
+        <textarea name="message" rows="6" required minlength="3" maxlength="5000"></textarea></label>
+      <label class="comment-publish"><input type="checkbox" name="publish" value="1">
+        <span data-i18n="comment.publish">{{ "comment.publish" | t }}</span></label>
+      <p class="muted small">{%- capture cm_privacy_link -%}{% ifpage /impressum/ %}<a href="{{ '/impressum/#kommentare' | relative_url }}" data-i18n="comment.privacy_link">{{ "comment.privacy_link" | t }}</a>{% endifpage %}{%- endcapture -%}
+        <span data-i18n="comment.privacy">{{ "comment.privacy" | t_html: cm_privacy_link }}</span></p>
+      <p class="comment-error note small" role="alert" hidden></p>
+      <button type="submit" class="btn" data-i18n="comment.send">{{ "comment.send" | t }}</button>
+    </form>
+    </div>
+    {%- endif %}
+    {%- if cm_issue %}
+    <h3 data-i18n="comment.github_heading">{{ "comment.github_heading" | t }}</h3>
+    <p class="small" data-i18n="comment.github_text">{{ "comment.github_text" | t }}</p>
+    <div class="cal-subscribe">
+      <a class="btn" href="{{ cm_issue }}" target="_blank" rel="noopener" data-i18n="comment.github_button">{{ "comment.github_button" | t }}</a>
+    </div>
+    {%- endif %}
+  </dialog>
+</div>
+<script src="{{ '/assets/js/abo.js' | relative_url }}" defer></script>
+<script src="{{ '/assets/js/comment.js' | relative_url }}" defer></script>
+{%- endif -%}
+{%- endif -%}

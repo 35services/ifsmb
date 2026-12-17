@@ -35,6 +35,7 @@ nav:
 
 footer:
   machine_readable: "Lisible par machine"
+  share_previews: "Aperçus de partage"
   donate: Faire un don
   imprint: Mentions légales & confidentialité
   past_projects: Projets passés
@@ -62,6 +63,9 @@ home:
   more_partners: En savoir plus sur nos partenaires →
 
 pages:
+  follow_up:
+    title: Relances
+    lead: Ce qui revient sur la table, et quand – tout ce qui a une date de relance.
   news:
     title: Actualités
     lead: Ce qui se passe en ce moment à l’institut.
@@ -409,6 +413,24 @@ open_work:
   button_title: Pull requests et tâches ouvertes sur GitHub
   all_open_prs: Toutes les pull requests ouvertes
 
+# follow-up list (/wiedervorlage/, assets/js/follow-up.js; button in the edit row only with a GitHub connection)
+follow_up:
+  button: 📅 Relances
+  button_title: Tout ce qui a une date de relance
+  filter_period: "Quand :"
+  filter_type: "Type :"
+  all: Tout
+  due: À traiter
+  week: 7 prochains jours
+  month: 30 prochains jours
+  later: Plus tard
+  search: Rechercher …
+  count: "{shown} sur {total}"
+  none: Rien dans cette sélection.
+  empty: Aucune relance en attente pour le moment.
+  type_page: Page
+  edit: Modifier – demande la prochaine relance
+
 theme:
   label: "Apparence :"
   like_page: Comme la page ({name})
@@ -550,6 +572,11 @@ form:
   new_files: Nouveaux fichiers
   files_title: Fichiers
   files_photos_title: Photos et fichiers
+  gallery_help: "Options de galerie"
+  gallery_help_default: "grille avec légendes (texte alternatif) ; une seule image s’affiche en grand"
+  gallery_help_small: "petites vignettes sans légende – un clic ouvre la photo en grand"
+  gallery_help_single: "chaque image en pleine largeur, l’une sous l’autre"
+  gallery_help_rules: "Mettez les images sur des lignes qui se suivent, la ligne {: …} juste en dessous ; une ligne vide commence une nouvelle galerie. Chaque image a besoin d’un texte alternatif."
   file_existing: déjà sur la page
   file_will_delete: "🗑️ sera supprimé avec la pull request"
   file_unlinked: "n’est plus intégré (le fichier reste – il n’est pas dans le dossier de cette page)"
@@ -575,6 +602,7 @@ form:
   submit_pr_recycle: "♻️ Ajouter à #{number}"
   fill_in: Merci de remplir « {field} ».
   unchanged: Rien n’a encore changé.
+  already_saved_html: "Tout est déjà enregistré dans {link} – rien n’a changé depuis."
   unchanged_short: Rien n’a encore changé
   too_long: Le fichier est trop long pour l’adresse – il a été copié, merci de le coller dans l’éditeur GitHub.
   edit_title: "✏️ Modifier : {type}"
@@ -589,6 +617,22 @@ form:
   steps_pr_new: « Pull request » crée une nouvelle branche avec le nouveau fichier et toutes les photos utilisées, puis ouvre une pull request.
   steps_pr_edit: « Pull request » crée une nouvelle branche avec le fichier modifié et toutes les photos utilisées, puis ouvre une pull request.
   steps_pr_review: Quelqu’un de l’équipe la relit et la fusionne – quelques minutes plus tard, tout est en ligne.
+  follow_up:
+    title: "📅 Relance : {date}"
+    question: "Faut-il une nouvelle relance – ou est-ce réglé ?"
+    done: ✅ Réglé
+    plus_week: +1 semaine
+    plus_month: +1 mois
+    plus_quarter: +3 mois
+    new_date: Nouvelle date
+    chosen_date: "Prochaine relance : {date}"
+    chosen_done: Réglé – la relance sera supprimée à l’enregistrement.
+    answer_first: Cette relance est arrivée à échéance – choisis une nouvelle date ou « Réglé ».
+    overdue: en retard depuis {n} jours
+    overdue_one: en retard depuis hier
+    today: à traiter aujourd’hui
+    tomorrow: à traiter demain
+    in_days: à traiter dans {n} jours
   types:
     post: Article
     event: Rendez-vous
@@ -660,9 +704,15 @@ microdata:
   intro: "Cette page se décrit aussi pour les programmes et d’autres sites – invisible dans le HTML, en Microdata selon schema.org :"
   type: "Type"
   id: "Adresse (itemid)"
+  short_link: "Lien court"
   uuid: "Identifiant (uuid)"
   name: "Nom"
   more: "Qu’est-ce que c’est ? →"
+  social_heading: "Aperçu sur les réseaux sociaux"
+  social_intro: "Voici comment un lien vers cette page apparaît dans WhatsApp, Signal, Mastodon, LinkedIn ou X – d’après les balises Open Graph et Twitter Card du HTML :"
+  social_source_chosen: "Choisie pour cette page (social_media_preview_image)"
+  social_source_auto: "Automatique : la première image de la page"
+  social_source_default: "Image par défaut du site – social_media_preview_image permet d’en choisir une autre"
 
 files:
   title: "📎 Fichiers"
@@ -678,3 +728,91 @@ modell3d:
   loading: "Chargement de la vue 3D …"
   failed: "Impossible d’afficher la vue 3D – téléchargez le fichier ci-dessous."
   load: "🧊 Charger la vue 3D ({size})"
+
+diashow:
+  button:
+    one: "▶ Diaporama : 1 photo"
+    other: "▶ Diaporama : {n} photos"
+  title: Diaporama
+  previous: Photo précédente
+  next: Photo suivante
+  seconds: secondes par photo
+  fullscreen: Plein écran
+  close: Fermer le diaporama
+  pause: Pause
+  play: Lecture
+  keys: "Espace : pause · ← → : défiler · L : logo · Échap : fermer"
+  logo: Logo oui/non (L)
+  link: Copier le lien vers cette photo
+  copied: Lien copié
+
+# „💬 Frage oder Kommentar?“ under content pages (_includes/comment-button.html, assets/js/comment.js)
+comment:
+  encrypted_note: "Cette page est chiffrée – ton commentaire ne l’est pas : il part en clair par e-mail (ou comme issue GitHub publique), et les commentaires validés sont lisibles par tout le monde. Merci de ne rien citer du contenu protégé."
+  button: 💬 Une question ou un commentaire ?
+  title: Question ou commentaire sur « {name} »
+  intro: Il manque quelque chose, une erreur, un point pas clair ? Une idée, envie de participer ? Écris-nous !
+  form_heading: Par formulaire
+  form_text: Sans inscription – ton message nous arrive par e-mail et reste privé, sauf si tu l’autorises ci-dessous. Laisse ton adresse e-mail si tu veux une réponse.
+  name: Nom (facultatif)
+  email: E-mail (facultatif, pour une réponse)
+  message: Message
+  send: Envoyer
+  privacy: "Ton message part vers notre propre serveur, puis nous arrive par e-mail – sans service tiers ni captcha. Contre le spam, ton navigateur résout d’abord un petit calcul. L’adresse de cette page et sa description lisible par machine sont jointes. Seulement si tu autorises la publication, nous enregistrons ton nom, ton texte et la date (jamais l’adresse e-mail) et les affichons ici après validation. {0}"
+  privacy_link: Plus d’infos dans la politique de confidentialité
+  github_heading: En public sur GitHub
+  github_text: Avec un compte GitHub, tu ouvres un ticket (issue) – l’adresse et l’identifiant de cette page sont déjà remplis. Tout le monde peut le lire et en discuter.
+  github_button: Ouvrir un ticket sur GitHub ↗
+  sending: Envoi en cours…
+  error: Désolé, ça n’a pas marché. Réessaie plus tard – ou écris-nous sur GitHub.
+  rate_limited: Trop de messages depuis cette connexion – réessaie dans une heure.
+  thanks: Merci ! Ton message nous est bien parvenu.
+  thanks_pending: Merci ! Ton message nous est bien parvenu. Il apparaîtra ici dès que nous l’aurons validé.
+  publish: Peut apparaître publiquement sur cette page avec nom et date après notre validation (jamais l’adresse e-mail).
+  list_heading: Commentaires
+  anonymous: Sans nom
+  count:
+    one: "💬 1 commentaire"
+    other: "💬 {n} commentaires"
+  subject: "Kommentar: {name}"
+  issue_title: "Frage/Kommentar: {name}"
+  issue_body: "Seite: {url}\nArt: {type}\nKennung (uuid): {uuid}\n\n"
+
+word_swap_editor:
+  heading: Ton mot en {letter}
+  label: Un mot qui commence par « {letter} »
+  placeholder: Ideenschmiede
+  random: 🎲 Exemple
+  preview: Aperçu
+  suggest: 📋 Copier et proposer sur GitHub
+  no_github: Pas de compte GitHub ? Envoie-nous ton mot par e-mail à
+  list:
+    one: Le mot actuel
+    other: Les {n} mots actuels
+  hint_letter: Il ne commence pas par « {letter} » – c'est pourtant tout le sel de la blague.
+  hint_known: « {word} » est déjà dans la liste.
+  hint_spaces: Plusieurs mots, c'est possible – mais un seul mot s'intègre mieux dans la phrase.
+  status_empty: Écris d'abord ton mot dans le champ.
+  status_file: Copié – le fichier entier avec ton mot. Sur GitHub, tout sélectionner, coller et cliquer sur « Propose changes ».
+  status_entry: Copié – ton entrée. Sur GitHub, la coller à la fin de la liste sous « replacements: » et cliquer sur « Propose changes ».
+  status_manual: La copie n'a pas marché – copie le texte ci-dessous et colle-le sur GitHub.
+
+crypto:
+  no_access_link: "🔗 Interdire les liens d’accès (jamais de mot de passe dans l’URL)"
+  no_access_link_help: "seulement pour les pages chiffrées : pas de bouton « 🔗 Lien d’accès », et les liens contenant le mot de passe n’ouvrent pas la page"
+  link_disabled: "Les liens d’accès sont désactivés pour cette page. Merci de saisir le mot de passe."
+  lock: "Verrouiller à nouveau"
+  share_button: "🔗 Lien d’accès"
+  share_title: "Créer un lien d’accès"
+  share_intro: "Un lien d’accès contient le mot de passe : qui l’ouvre voit le contenu immédiatement, sans rien taper. C’est plus pratique, mais un peu moins sûr."
+  share_warning: "À garder en tête :"
+  share_risk_anyone: "Quiconque a le lien peut tout lire – même s’il est transféré ou atterrit dans un groupe de discussion."
+  share_risk_traces: "Le lien reste dans les historiques de discussion, les e-mails, l’historique du navigateur et les favoris."
+  share_risk_encoding: "Le mot de passe n’est qu’encodé (Base64) dans le lien, pas chiffré – qui voit le lien peut le lire."
+  share_risk_revoke: "Le seul moyen de reprendre un lien envoyé est de donner un nouveau mot de passe à la page."
+  share_fragment: "Bon à savoir : le navigateur n’envoie jamais au serveur la partie après #, et la page retire le mot de passe de la barre d’adresse dès l’ouverture."
+  share_tip: "Plus sûr : envoyer l’adresse et le mot de passe par deux canaux différents."
+  share_confirm: "Compris – afficher le lien"
+  share_link_label: "Lien d’accès (contient le mot de passe)"
+  opened_by_link: "🔗 Ouvert avec un lien d’accès. Il est désormais mémorisé sur cet appareil – « Verrouiller à nouveau » l’oublie."
+  link_wrong: "Le mot de passe du lien d’accès ne correspond pas (ou plus). Merci de le saisir toi-même."

@@ -37,8 +37,20 @@ jobs:
         run: node _scripts/test_merge.js
       - name: Verschlüsselte Seiten (Markdown-Renderer, Krypto) testen
         run: node --test _scripts/test_crypto.js
+      - name: Slogans (fett, Links; JavaScript = Ruby) testen
+        run: node --test _scripts/test_slogan_format.js
+      # PHP comes preinstalled on ubuntu-latest (version in the log, see DEPENDENCIES.md)
+      - name: Kommentar-Endpunkt (PHP) testen
+        run: |
+          php --version | head -1
+          php _server/comment/test_endpoint.php
       - name: Seite bauen
         run: bundle exec jekyll build
+      # Bakes every preview into _site/assets/images/og/ (nothing is committed)
+      - name: Logo in Vorschaubilder einbrennen
+        run: |
+          sudo apt-get install -y -qq python3-pil >/dev/null
+          python3 -I _scripts/og_bilder.py
       - name: Links und erreichbare Seiten prüfen
         run: ruby _scripts/check_site.rb
       - name: Sprachen der Bedienung prüfen (de/en/fr)
