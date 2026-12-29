@@ -1,18 +1,13 @@
 ---
 title: Falko Richter
-role: Gründer/AG-Leiter/Netzwerker
-order: 1
+role: Mitglied, ehemaliger Vorstand
+order: 100
 photo: /assets/images/team/falko-richter-480w.jpg
 photo_icon: /assets/images/team/falko-richter-48w.jpg
 links:
-  - title: GitHub
-    url: https://github.com/falkorichter
-  - title: volkersfreunde.de als Jekyll-Seite (GitHub)
-    url: https://github.com/falkorichter/volkersfreunde-jekyll
-  - title: „Falko en Madrid“ – Vlog/Blog von früher
-    url: http://madrid.falkorichter.de/
   - title: "Interview: „3-D-Drucker in der Schule“ (Moabit-Ost, Mai 2026)"
     url: https://www.moabit-ost.de/aktuelles/interviews-von-gerald-backhaus/3-d-drucker-in-der-schule-falko-richter-mai-2026
+    category: press
 uuid: 12917a5c-7d81-49d0-8960-c930308a7079
 ---
 
